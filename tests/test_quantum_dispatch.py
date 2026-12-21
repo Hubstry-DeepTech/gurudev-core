@@ -16,8 +16,8 @@ import os
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-from src.quantum_result import QuantumResult  # noqa: E402
-from src.interpreter import Interpreter, Bloco  # noqa: E402
+from gurudev.quantum_result import QuantumResult  # noqa: E402
+from gurudev.interpreter import Interpreter, Bloco  # noqa: E402
 
 # ═══════════════════════════════════════════════════════════
 # HELPER — criar Bloco mock

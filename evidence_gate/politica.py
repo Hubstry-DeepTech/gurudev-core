@@ -11,8 +11,8 @@ from pathlib import Path
 
 from evidence_gate import VEREDITOS
 from evidence_gate.verificacao import INDICADORES_BOOL, INDICADORES_INT
-from src.interpreter import Interpreter
-from src.parser import parse
+from gurudev.interpreter import Interpreter
+from gurudev.parser import parse
 
 ARQUIVO_POLITICA = Path(__file__).resolve().parent / "politica.guru"
 _TRAVA = threading.Lock()  # o parser (PLY) nao e reentrante

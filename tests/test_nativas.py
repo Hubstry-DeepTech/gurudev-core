@@ -1,7 +1,7 @@
 """Funcoes nativas, metodos de String/Array e comportamentos restaurados."""
 
-from src.parser import parse
-from src.interpreter import Interpreter
+from gurudev.parser import parse
+from gurudev.interpreter import Interpreter
 
 
 def _run(code):

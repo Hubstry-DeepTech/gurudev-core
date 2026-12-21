@@ -67,12 +67,12 @@ class GuruDevRepl:
             self._exec(code)
 
     def _init_interpreter(self):
-        from src.interpreter import GuruDevInterpreter
+        from gurudev.interpreter import GuruDevInterpreter
 
         self.interp = GuruDevInterpreter(debug=self.debug)
 
     def _exec(self, code):
-        from src.parser import parse
+        from gurudev.parser import parse
 
         # Injetar ; automaticamente se nao termina com ; ou }
         s = code.rstrip()

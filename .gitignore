@@ -13,9 +13,9 @@ env/
 pip-log.txt
 
 # === PLY generated (NEVER commit these) ===
-src/parsetab.py
+gurudev/parsetab.py
 parser.out
-src/parser.out
+gurudev/parser.out
 
 # === Build artifacts ===
 dist/

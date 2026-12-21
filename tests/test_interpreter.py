@@ -2,8 +2,8 @@ import os
 import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-from src.parser import parse  # noqa: E402
-from src.interpreter import Interpreter, GuruDevError  # noqa: E402
+from gurudev.parser import parse  # noqa: E402
+from gurudev.interpreter import Interpreter, GuruDevError  # noqa: E402
 
 
 def _run(code):

@@ -21,7 +21,7 @@ def rodar(codigo, tmp_path):
     arquivo = tmp_path / "ref.guru"
     arquivo.write_text(codigo, "utf-8")
     r = subprocess.run(
-        [sys.executable, "-m", "src.cli", "run", str(arquivo)],
+        [sys.executable, "-m", "gurudev.cli", "run", str(arquivo)],
         cwd=av.RAIZ,
         capture_output=True,
         text=True,

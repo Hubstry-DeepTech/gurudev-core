@@ -4,13 +4,13 @@ import os
 import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-from src.parser import parse  # noqa: E402
-from src.interpreter import Interpreter, GuruDevError  # noqa: E402
-from src.semantic_analyzer import (  # noqa: E402
+from gurudev.parser import parse  # noqa: E402
+from gurudev.interpreter import Interpreter, GuruDevError  # noqa: E402
+from gurudev.semantic_analyzer import (  # noqa: E402
     SemanticAnalyzer,
     SemanticAnalysisResult,
 )
-from src.ast_nodes import (  # noqa: E402
+from gurudev.ast_nodes import (  # noqa: E402
     SubescritaLinguagem,
     DefinicaoFuncao,
     Bloco,

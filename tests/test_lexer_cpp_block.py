@@ -5,7 +5,7 @@ Em Python 3.10 isso é um erro de regex ("multiple repeat"); em Python 3.11+
 vira quantificador possessivo e a tag ?/c++? deixa de ser reconhecida.
 """
 
-from src.lexer.gurudev_lexer import tokenize
+from gurudev.lexer.gurudev_lexer import tokenize
 
 
 def _types(source):

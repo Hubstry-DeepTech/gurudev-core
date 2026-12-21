@@ -57,12 +57,12 @@ def main():
     import pytest
     import coverage
 
-    arquivos_src = sorted(glob.glob(os.path.join(REPO, "src", "**", "*.py"), recursive=True))
+    arquivos_src = sorted(glob.glob(os.path.join(REPO, "gurudev", "**", "*.py"), recursive=True))
     ambiente = {
         "registrado_em": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "commit": sh("git", "rev-parse", "HEAD").stdout.strip(),
         "branch": sh("git", "rev-parse", "--abbrev-ref", "HEAD").stdout.strip(),
-        "arvore_limpa_em_src": sh("git", "status", "--porcelain", "--", "src").stdout.strip() == "",
+        "arvore_limpa_em_src": sh("git", "status", "--porcelain", "--", "gurudev").stdout.strip() == "",
         "python": sys.version.split()[0],
         "ply": ply.__version__,
         "pytest": pytest.__version__,
@@ -73,10 +73,10 @@ def main():
     }
     json.dump(ambiente, open(os.path.join(saida, "ambiente.json"), "w"), indent=2, ensure_ascii=False)
 
-    # 1) Suíte com cobertura de linhas e ramos de src/
+    # 1) Suíte com cobertura de linhas e ramos de gurudev/
     print("Rodando a suíte com cobertura...", flush=True)
     dados_cov = os.path.join(saida, ".coverage")
-    r = sh(sys.executable, "-m", "coverage", "run", "--branch", "--source=src", "--omit=src/parsetab.py", f"--data-file={dados_cov}",
+    r = sh(sys.executable, "-m", "coverage", "run", "--branch", "--source=gurudev", "--omit=gurudev/parsetab.py", f"--data-file={dados_cov}",
            "-m", "pytest", "-q", "-p", "no:cacheprovider", "-rxXs",
            f"--junitxml={os.path.join(saida, 'pytest-junit.xml')}")
     open(os.path.join(saida, "pytest.log"), "w").write(r.stdout + r.stderr)
@@ -97,7 +97,7 @@ def main():
 
     # 3) Nós da AST que o interpretador ignora em silêncio (sem _x_<Classe>)
     sys.path.insert(0, REPO)
-    from src import ast_nodes, interpreter
+    from gurudev import ast_nodes, interpreter
     classes = [n for n, c in inspect.getmembers(ast_nodes, inspect.isclass) if c.__module__ == ast_nodes.__name__]
     sem = sorted(n for n in classes if not hasattr(interpreter.Interpreter, "_x_" + n))
     json.dump({"classes_ast": len(classes), "sem_execucao": sem}, open(os.path.join(saida, "nos-sem-execucao.json"), "w"),

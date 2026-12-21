@@ -10,10 +10,10 @@ F4  break/continue/return fora de contexto vazavam sinais internos; e
 
 import pytest
 
-from src.ast_nodes import PropAtribuicao
-from src.instancia import Instancia
-from src.interpreter import GuruDevError, Interpreter
-from src.parser import parse
+from gurudev.ast_nodes import PropAtribuicao
+from gurudev.instancia import Instancia
+from gurudev.interpreter import GuruDevError, Interpreter
+from gurudev.parser import parse
 
 
 def _run(code):

@@ -258,13 +258,13 @@ def _servidor(repo):
     import contextlib
     import io
 
-    from src import interpreter as mod_interp
-    from src import parser as mod_parser
-    from src import lexer as mod_lexer
+    from gurudev import interpreter as mod_interp
+    from gurudev import parser as mod_parser
+    from gurudev import lexer as mod_lexer
 
     with contextlib.redirect_stdout(io.StringIO()):
         parser = mod_parser.build_parser(debug=False)
-    repo_src = os.path.join(repo, "src")
+    repo_src = os.path.join(repo, "gurudev")
     _enviar(saida, {"pronto": True, "python": sys.version.split()[0]})
 
     while True:

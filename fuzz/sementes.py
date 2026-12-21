@@ -43,8 +43,8 @@ def _literais_de_python(caminho):
 
 def coletar(repo=REPO):
     sys.path.insert(0, repo)
-    from src import parser as mod_parser
-    from src.lexer import build_lexer
+    from gurudev import parser as mod_parser
+    from gurudev.lexer import build_lexer
 
     with contextlib.redirect_stdout(io.StringIO()):
         parser = mod_parser.build_parser(debug=False)

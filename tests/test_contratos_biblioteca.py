@@ -64,7 +64,7 @@ def test_contrato_executa(codigo, entrada, esperado, tmp_path):
     arquivo = tmp_path / "contrato.guru"
     arquivo.write_text(codigo + "\n", "utf-8")
     r = subprocess.run(
-        [sys.executable, "-m", "src.cli", "run", str(arquivo)],
+        [sys.executable, "-m", "gurudev.cli", "run", str(arquivo)],
         cwd=RAIZ,
         input=entrada,
         capture_output=True,

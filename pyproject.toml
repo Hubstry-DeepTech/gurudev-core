@@ -39,11 +39,11 @@ Repository = "https://github.com/Hubstry-DeepTech/gurudev-core"
 Issues = "https://github.com/Hubstry-DeepTech/gurudev-core/issues"
 
 [project.scripts]
-gurudev = "src.cli:main"
+gurudev = "gurudev.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["src*", "alexandria*"]
+include = ["gurudev*", "alexandria*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests", "assistente", "benchmarks"]

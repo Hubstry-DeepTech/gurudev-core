@@ -92,8 +92,8 @@ def _run_file(args):
         print(f"gurudev: esperado arquivo .guru, got '{filepath}'")
         sys.exit(1)
 
-    from src.parser import parse
-    from src.interpreter import Interpreter
+    from gurudev.parser import parse
+    from gurudev.interpreter import Interpreter
 
     with open(filepath, "r", encoding="utf-8") as f:
         source = f.read()
@@ -149,7 +149,7 @@ def _run_file(args):
 
 
 def _run_repl(args):
-    from src.repl import GuruDevRepl
+    from gurudev.repl import GuruDevRepl
 
     debug = "--debug" in args
     repl = GuruDevRepl(debug=debug)

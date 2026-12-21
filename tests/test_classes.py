@@ -2,9 +2,9 @@
 
 import pytest
 
-from src.instancia import Instancia
-from src.interpreter import GuruDevError, Interpreter
-from src.parser import parse
+from gurudev.instancia import Instancia
+from gurudev.interpreter import GuruDevError, Interpreter
+from gurudev.parser import parse
 
 EMPRESA = """
 NOM classe Empresa {
