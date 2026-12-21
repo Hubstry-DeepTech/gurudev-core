@@ -128,23 +128,60 @@ def _local_no_repo(tb, repo_src):
     return f"{rel}:{alvo.lineno} {alvo.name}", pilha
 
 
+def _aplicar_limite(mod_resource, recurso, soft, hard=None):
+    """Aplica um limite de recurso de forma tolerante à plataforma e ao hard limit."""
+    if hard is None:
+        hard = soft
+    try:
+        _, atual_hard = mod_resource.getrlimit(recurso)
+        if atual_hard != mod_resource.RLIM_INFINITY:
+            hard = min(hard, atual_hard)
+        soft = min(soft, hard)
+        mod_resource.setrlimit(recurso, (soft, hard))
+        return True
+    except (AttributeError, OSError, ValueError):
+        return False
+
+
+def _aplicar_limites_filho(cfg, mod_resource=None, plataforma=None):
+    """Aplica limites POSIX no processo filho sem falhar em plataformas incompatíveis."""
+    if mod_resource is None:
+        try:
+            import resource as mod_resource
+        except ImportError:
+            return {}
+    plat = sys.platform if plataforma is None else plataforma
+    aplicados = {}
+    # RLIMIT_AS é incompatível com macOS (dyld/arm64 falha com EINVAL ou aborta o filho).
+    if plat == "linux" and hasattr(mod_resource, "RLIMIT_AS"):
+        mem = cfg["memoria_mb"] * 1024 * 1024
+        aplicados["RLIMIT_AS"] = _aplicar_limite(
+            mod_resource, mod_resource.RLIMIT_AS, mem, mem
+        )
+    cpu = int(cfg["timeout"]) + 2
+    if hasattr(mod_resource, "RLIMIT_CPU"):
+        aplicados["RLIMIT_CPU"] = _aplicar_limite(
+            mod_resource, mod_resource.RLIMIT_CPU, cpu, cpu + 1
+        )
+    if hasattr(mod_resource, "RLIMIT_FSIZE"):
+        aplicados["RLIMIT_FSIZE"] = _aplicar_limite(
+            mod_resource, mod_resource.RLIMIT_FSIZE, 1 << 20, 1 << 20
+        )
+    if hasattr(mod_resource, "RLIMIT_NPROC"):
+        aplicados["RLIMIT_NPROC"] = _aplicar_limite(
+            mod_resource, mod_resource.RLIMIT_NPROC, 0, 0
+        )
+    return aplicados
+
+
 def _filho(codigo, cfg, fd_resultado, parser, mod_lexer, mod_interp, repo_src):
     """Roda dentro do processo filho. Nunca retorna: termina com os._exit."""
     import io
     import random
-    import resource
     import tempfile
 
     os.setsid()
-    mem = cfg["memoria_mb"] * 1024 * 1024
-    resource.setrlimit(resource.RLIMIT_AS, (mem, mem))
-    cpu = int(cfg["timeout"]) + 2
-    resource.setrlimit(resource.RLIMIT_CPU, (cpu, cpu + 1))
-    resource.setrlimit(resource.RLIMIT_FSIZE, (1 << 20, 1 << 20))
-    try:
-        resource.setrlimit(resource.RLIMIT_NPROC, (0, 0))
-    except (ValueError, OSError):
-        pass
+    _aplicar_limites_filho(cfg)
     os.chdir(tempfile.mkdtemp(prefix="guru-fuzz-"))
     sys.stdin = io.StringIO("entrada\n" * 64)
     random.seed(0)

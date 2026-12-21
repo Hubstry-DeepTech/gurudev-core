@@ -67,3 +67,17 @@ alexandria = ["data/*.json"]
 [tool.pytest.ini_options]
 testpaths = ["tests", "assistente", "benchmarks"]
 python_files = ["test_*.py", "*_test.py"]
+
+[tool.coverage.run]
+source = ["gurudev"]
+omit = [
+    "gurudev/parsetab.py",
+]
+
+[tool.coverage.report]
+fail_under = 72
+show_missing = true
+exclude_lines = [
+    "pragma: no cover",
+    "if __name__ == .__main__.:",
+]

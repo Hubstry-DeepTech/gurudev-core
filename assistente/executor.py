@@ -20,15 +20,44 @@ from assistente import politica
 RAIZ = Path(__file__).resolve().parent.parent
 
 
-def _limites():  # pragma: no cover - depende do sistema operacional
+def _aplicar_limite(mod_resource, recurso, soft, hard=None):
+    """Aplica um limite de recurso de forma tolerante a plataforma e hard limit."""
+    if hard is None:
+        hard = soft
     try:
-        import resource
-    except ImportError:
-        return
-    resource.setrlimit(resource.RLIMIT_AS, (512 * 2**20, 512 * 2**20))
+        _, atual_hard = mod_resource.getrlimit(recurso)
+        if atual_hard != mod_resource.RLIM_INFINITY:
+            hard = min(hard, atual_hard)
+        soft = min(soft, hard)
+        mod_resource.setrlimit(recurso, (soft, hard))
+        return True
+    except (AttributeError, OSError, ValueError):
+        return False
+
+
+def _limites(mod_resource=None, plataforma=None):
+    if mod_resource is None:
+        try:
+            import resource as mod_resource
+        except ImportError:
+            return {}
+    plat = sys.platform if plataforma is None else plataforma
+    aplicados = {}
+    # RLIMIT_AS e incompativel com macOS (dyld/arm64 falha com EINVAL ou aborta o processo).
+    if plat == "linux" and hasattr(mod_resource, "RLIMIT_AS"):
+        aplicados["RLIMIT_AS"] = _aplicar_limite(
+            mod_resource, mod_resource.RLIMIT_AS, 512 * 2**20
+        )
     tempo = politica.TEMPO_LIMITE + 1
-    resource.setrlimit(resource.RLIMIT_CPU, (tempo, tempo))
-    resource.setrlimit(resource.RLIMIT_FSIZE, (2**20, 2**20))
+    if hasattr(mod_resource, "RLIMIT_CPU"):
+        aplicados["RLIMIT_CPU"] = _aplicar_limite(
+            mod_resource, mod_resource.RLIMIT_CPU, tempo
+        )
+    if hasattr(mod_resource, "RLIMIT_FSIZE"):
+        aplicados["RLIMIT_FSIZE"] = _aplicar_limite(
+            mod_resource, mod_resource.RLIMIT_FSIZE, 2**20
+        )
+    return aplicados
 
 
 def _cortar(texto):
