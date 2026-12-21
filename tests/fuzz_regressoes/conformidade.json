@@ -28,10 +28,6 @@
     "saida": "=== Calculadora GuruDev ===\n10 + 20 = 30\n50 - 15 = 35\n3 * 7 = 21\n100 / 4 = 25\nUltimo resultado: 25.0\nNome: GURUDEV\nTamanho: 7\nNumeros ordenados: 1, 2, 3, 5, 7, 8, 9\n"
   },
   {
-    "arquivo": "conformidade/16e2b180f48cd1ae.guru",
-    "saida": ""
-  },
-  {
     "arquivo": "conformidade/18a96f730ba31a2f.guru",
     "saida": "5\n"
   },

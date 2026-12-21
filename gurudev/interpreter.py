@@ -13,13 +13,26 @@ from .instancia import Instancia
 
 NATIVAS = Builtins.registro()
 
+
+def _eh_numero(v) -> bool:
+    """Retorna True se v for Int ou Float, excluindo Bool."""
+    return isinstance(v, (int, float)) and not isinstance(v, bool)
+
+
+def _rejeitar_bool(op, *valores):
+    """Recusa Bool em operacoes aritmeticas e comparacoes ordenadas."""
+    for v in valores:
+        if isinstance(v, bool):
+            raise GuruDevError(f"operador '{op}' nao aceita Bool")
+
+
 # Contrato de tipos dos atributos de classe. Apenas os tipos primitivos
 # abaixo sao verificados; tipos de usuario (outra classe) ainda nao.
 # bool e excluido de Int/Float porque, em Python, bool herda de int.
 _TIPOS_VERIFICADOS = {
     "String": lambda v: isinstance(v, str),
     "Int": lambda v: isinstance(v, int) and not isinstance(v, bool),
-    "Float": lambda v: isinstance(v, (int, float)) and not isinstance(v, bool),
+    "Float": _eh_numero,
     "Bool": lambda v: isinstance(v, bool),
     "Array": lambda v: isinstance(v, list),
 }
@@ -752,42 +765,58 @@ class Interpreter:
         return self.env.get(n.nome)
 
     def _x_OperacaoBinaria(self, n):
+        op = n.operador
+        if op == "&&":
+            left = self._e(n.esquerda)
+            if not left:
+                return False
+            return bool(self._e(n.direita))
+        if op == "||":
+            left = self._e(n.esquerda)
+            if left:
+                return True
+            return bool(self._e(n.direita))
         left = self._e(n.esquerda)
         right = self._e(n.direita)
-        op = n.operador
         if op == "+":
             if isinstance(left, str) or isinstance(right, str):
                 return Builtins._repr(left) + Builtins._repr(right)
+            _rejeitar_bool(op, left, right)
             return left + right
         if op == "-":
+            _rejeitar_bool(op, left, right)
             return left - right
         if op == "*":
+            _rejeitar_bool(op, left, right)
             return left * right
         if op == "/":
+            _rejeitar_bool(op, left, right)
             return left / right
         if op == "%":
+            _rejeitar_bool(op, left, right)
             return left % right
         if op == "==":
             return left == right
         if op == "!=":
             return left != right
         if op == "<":
+            _rejeitar_bool(op, left, right)
             return left < right
         if op == ">":
+            _rejeitar_bool(op, left, right)
             return left > right
         if op == "<=":
+            _rejeitar_bool(op, left, right)
             return left <= right
         if op == ">=":
+            _rejeitar_bool(op, left, right)
             return left >= right
-        if op == "&&":
-            return left and right
-        if op == "||":
-            return left or right
         raise GuruDevError(f"operador desconhecido: {op}")
 
     def _x_OperacaoUnaria(self, n):
         val = self._e(n.operando)
         if n.operador == "-":
+            _rejeitar_bool("-", val)
             return -val
         if n.operador == "!":
             return not val
