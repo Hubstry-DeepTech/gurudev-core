@@ -4,8 +4,6 @@ GuruDev REPL - Read-Eval-Print Loop
 Prompt interativo para experimentar GuruDev.
 """
 
-import sys
-
 
 class GuruDevRepl:
     """REPL interativo para GuruDev."""
@@ -70,6 +68,7 @@ class GuruDevRepl:
 
     def _init_interpreter(self):
         from src.interpreter import GuruDevInterpreter
+
         self.interp = GuruDevInterpreter(debug=self.debug)
 
     def _exec(self, code):
@@ -77,7 +76,12 @@ class GuruDevRepl:
 
         # Injetar ; automaticamente se nao termina com ; ou }
         s = code.rstrip()
-        if not s.endswith(";") and not s.endswith("}") and not s.endswith("!/codigo!") and not s.endswith("?/python?"):
+        if (
+            not s.endswith(";")
+            and not s.endswith("}")
+            and not s.endswith("!/codigo!")
+            and not s.endswith("?/python?")
+        ):
             code = s + ";"
 
         try:

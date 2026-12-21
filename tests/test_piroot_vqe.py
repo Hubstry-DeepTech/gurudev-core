@@ -20,7 +20,7 @@ import unittest
 # Adicionar path para imports
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from experiments.piroot_vqe.piroot_vqe import (
+from experiments.piroot_vqe.piroot_vqe import (  # noqa: E402
     pi_root,
     norma_aurea,
     PHI,
@@ -28,25 +28,21 @@ from experiments.piroot_vqe.piroot_vqe import (
     SHOR_PERFIL,
     GROVER_PERFIL,
     QAOA_PERFIL,
-    VQEIterationResult,
     VQEProfileTrajectory,
     ExperimentResults,
     PiRootVQEExperiment,
 )
 
-from experiments.piroot_vqe.barren_plateau_test import (
+from experiments.piroot_vqe.barren_plateau_test import (  # noqa: E402
     BarrenPlateauTest,
-    DepthProfile,
     BarrenPlateauResults,
     THRESHOLD_RHO5_BARREN,
-    THRESHOLD_ENTROPY_RATIO,
-    THRESHOLD_GRADIENT,
 )
-
 
 # ═══════════════════════════════════════════════════════════
 # 1. TRANSFORMACOES MATEMATICAS
 # ═══════════════════════════════════════════════════════════
+
 
 class TestPiRootTransformation(unittest.TestCase):
     """Testes da transformacao pi*sqrt."""
@@ -118,14 +114,14 @@ class TestNormaAurea(unittest.TestCase):
         """Perfil [1,1,1,1,1,1] tem norma aurea especifica."""
         result = norma_aurea([1, 1, 1, 1, 1, 1])
         # sqrt(phi^0*1 + phi^1*1 + ... + phi^5*1)
-        expected = math.sqrt(sum(PHI ** k for k in range(6)))
+        expected = math.sqrt(sum(PHI**k for k in range(6)))
         self.assertAlmostEqual(result, expected, places=6)
 
     def test_norma_maior_que_euclidiana(self):
         """Norma aurea >= norma euclidiana (pesos phi^k >= 1)."""
         perfil = [0.7, 0.8, 0.5, 0.6, 0.7, 0.9]
         n_aurea = norma_aurea(perfil)
-        n_euclidiana = math.sqrt(sum(v ** 2 for v in perfil))
+        n_euclidiana = math.sqrt(sum(v**2 for v in perfil))
         self.assertGreaterEqual(n_aurea, n_euclidiana)
 
     def test_norma_vqe_perfil(self):
@@ -151,6 +147,7 @@ class TestNormaAurea(unittest.TestCase):
 # ═══════════════════════════════════════════════════════════
 # 2. CONSTANTES E PERFIS
 # ═══════════════════════════════════════════════════════════
+
 
 class TestConstantesPerfis(unittest.TestCase):
     """Testes de constantes e perfis pre-definidos."""
@@ -201,12 +198,14 @@ class TestConstantesPerfis(unittest.TestCase):
         """
         # rho_6 > rho_5: violacao da cadeia geral (esperada para emergencia)
         self.assertGreater(
-            VQE_PERFIL_CANONICO[5], VQE_PERFIL_CANONICO[4],
-            "VQE deve ter rho6 > rho5 (compensacao emergente)"
+            VQE_PERFIL_CANONICO[5],
+            VQE_PERFIL_CANONICO[4],
+            "VQE deve ter rho6 > rho5 (compensacao emergente)",
         )
         # Cadeia geral: pelo menos uma violacao
         n_violations = sum(
-            1 for i in range(4, -1, -1)
+            1
+            for i in range(4, -1, -1)
             if VQE_PERFIL_CANONICO[i + 1] > VQE_PERFIL_CANONICO[i] + 0.05
         )
         self.assertGreater(n_violations, 0, "VQE deve ter violacoes de cadeia")
@@ -239,6 +238,7 @@ class TestConstantesPerfis(unittest.TestCase):
 # ═══════════════════════════════════════════════════════════
 # 3. PiRootVQEExperiment — cenarios
 # ═══════════════════════════════════════════════════════════
+
 
 class TestPiRootVQEScenario(unittest.TestCase):
     """Testes de execucao de cenarios VQE."""
@@ -321,7 +321,12 @@ class TestPiRootVQEScenario(unittest.TestCase):
 
     def test_cenario_ansatz_types(self):
         """Diferentes tipos de ansatz executam sem erro."""
-        for ansatz in ["hardware_efficient", "qaoa_style", "uccsd", "strongly_entangling"]:
+        for ansatz in [
+            "hardware_efficient",
+            "qaoa_style",
+            "uccsd",
+            "strongly_entangling",
+        ]:
             traj = self.exp.run_scenario(ansatz_type=ansatz, iterations=5)
             self.assertEqual(len(traj.iterations), 5)
 
@@ -330,10 +335,18 @@ class TestPiRootVQEScenario(unittest.TestCase):
         traj = self.exp.run_scenario(iterations=5)
         summary = traj.summary()
         expected_keys = {
-            "n_qubits", "depth", "total_iterations", "converged",
-            "final_energy", "final_energy_piroot", "initial_rho5",
-            "final_rho5", "rho5_delta", "trajectory_rho5",
-            "trajectory_entropy", "trajectory_energy_piroot",
+            "n_qubits",
+            "depth",
+            "total_iterations",
+            "converged",
+            "final_energy",
+            "final_energy_piroot",
+            "initial_rho5",
+            "final_rho5",
+            "rho5_delta",
+            "trajectory_rho5",
+            "trajectory_entropy",
+            "trajectory_energy_piroot",
         }
         self.assertEqual(set(summary.keys()), expected_keys)
 
@@ -350,6 +363,7 @@ class TestPiRootVQEScenario(unittest.TestCase):
 # 4. PiRootVQEExperiment — paisagem
 # ═══════════════════════════════════════════════════════════
 
+
 class TestPiRootVQELandscape(unittest.TestCase):
     """Testes de analise de paisagem."""
 
@@ -358,9 +372,7 @@ class TestPiRootVQELandscape(unittest.TestCase):
 
     def test_landscape_basico(self):
         """Analise de paisagem executa sem erro."""
-        result = self.exp.analyze_landscape(
-            n_qubits=4, depths=[1, 2, 3], iterations=10
-        )
+        result = self.exp.analyze_landscape(n_qubits=4, depths=[1, 2, 3], iterations=10)
         self.assertIn("depths_tested", result)
         self.assertIn("trajectories", result)
         self.assertEqual(len(result["trajectories"]), 3)
@@ -409,6 +421,7 @@ class TestPiRootVQELandscape(unittest.TestCase):
 # ═══════════════════════════════════════════════════════════
 # 5. PiRootVQEExperiment — comparacao de algoritmos
 # ═══════════════════════════════════════════════════════════
+
 
 class TestAlgorithmComparison(unittest.TestCase):
     """Testes de comparacao entre algoritmos."""
@@ -509,6 +522,7 @@ class TestAlgorithmComparison(unittest.TestCase):
 # 6. PiRootVQEExperiment — correlacao PiRoot
 # ═══════════════════════════════════════════════════════════
 
+
 class TestPiRootCorrelation(unittest.TestCase):
     """Testes de analise de correlacao PiRoot."""
 
@@ -552,6 +566,7 @@ class TestPiRootCorrelation(unittest.TestCase):
 # 7. ExperimentResults
 # ═══════════════════════════════════════════════════════════
 
+
 class TestExperimentResults(unittest.TestCase):
     """Testes do container de resultados."""
 
@@ -578,16 +593,26 @@ class TestExperimentResults(unittest.TestCase):
         results = ExperimentResults()
         # Criar trajetorias simuladas
         t1 = VQEProfileTrajectory(
-            n_qubits=4, depth=3, total_iterations=10,
-            converged=True, final_energy=-0.5,
+            n_qubits=4,
+            depth=3,
+            total_iterations=10,
+            converged=True,
+            final_energy=-0.5,
             final_energy_piroot=pi_root(-0.5),
-            initial_rho5=0.3, final_rho5=0.7, rho5_delta=0.4,
+            initial_rho5=0.3,
+            final_rho5=0.7,
+            rho5_delta=0.4,
         )
         t2 = VQEProfileTrajectory(
-            n_qubits=4, depth=3, total_iterations=10,
-            converged=True, final_energy=-0.9,
+            n_qubits=4,
+            depth=3,
+            total_iterations=10,
+            converged=True,
+            final_energy=-0.9,
             final_energy_piroot=pi_root(-0.9),
-            initial_rho5=0.3, final_rho5=0.8, rho5_delta=0.5,
+            initial_rho5=0.3,
+            final_rho5=0.8,
+            rho5_delta=0.5,
         )
         results.scenarios = [t1, t2]
         best = results.best_convergence()
@@ -615,6 +640,7 @@ class TestExperimentResults(unittest.TestCase):
 # ═══════════════════════════════════════════════════════════
 # 8. BarrenPlateauTest
 # ═══════════════════════════════════════════════════════════
+
 
 class TestBarrenPlateauBasic(unittest.TestCase):
     """Testes basicos do barren plateau test."""
@@ -663,9 +689,17 @@ class TestBarrenPlateauBasic(unittest.TestCase):
         results = self.test.run(depths=[1], iterations_per_depth=5)
         s = results.profiles[0].summary()
         expected_keys = {
-            "depth", "n_qubits", "rho5_mean", "rho5_std", "rho6_mean",
-            "entropy_mean", "entropy_max", "entropy_ratio",
-            "gradient_mean", "is_barren", "confidence",
+            "depth",
+            "n_qubits",
+            "rho5_mean",
+            "rho5_std",
+            "rho6_mean",
+            "entropy_mean",
+            "entropy_max",
+            "entropy_ratio",
+            "gradient_mean",
+            "is_barren",
+            "confidence",
         }
         self.assertEqual(set(s.keys()), expected_keys)
 
@@ -686,7 +720,9 @@ class TestBarrenPlateauDetection(unittest.TestCase):
         results = test.run(depths=[1, 2, 3, 5, 8, 12, 16], iterations_per_depth=20)
         # Pelo menos um depth profundo deve ser barren com 8 qubits
         has_barren = any(p.is_barren for p in results.profiles)
-        self.assertTrue(has_barren, "Esperado barren plateau em circuito profundo com 8 qubits")
+        self.assertTrue(
+            has_barren, "Esperado barren plateau em circuito profundo com 8 qubits"
+        )
 
     def test_onset_depth_detected(self):
         """Onset depth e detectado quando ha barren."""
@@ -718,9 +754,15 @@ class TestBarrenPlateauDetection(unittest.TestCase):
         results = test.run(depths=[1, 2, 3], iterations_per_depth=5)
         s = results.summary()
         expected_keys = {
-            "n_qubits", "depths_tested", "onset_depth",
-            "onset_confidence", "healthy_depths", "barren_depths",
-            "transition_analysis", "profiles_summary", "metadata",
+            "n_qubits",
+            "depths_tested",
+            "onset_depth",
+            "onset_confidence",
+            "healthy_depths",
+            "barren_depths",
+            "transition_analysis",
+            "profiles_summary",
+            "metadata",
         }
         self.assertEqual(set(s.keys()), expected_keys)
 
@@ -740,9 +782,10 @@ class TestBarrenPlateauTransition(unittest.TestCase):
         test = BarrenPlateauTest(n_qubits=6, seed=42)
         results = test.run(depths=[1, 2, 5, 10, 15], iterations_per_depth=15)
         if results.transition_analysis.get("detected"):
-            self.assertIn(results.transition_analysis.get("severity"), [
-                "abrupta", "moderada", "gradual", "marginal"
-            ])
+            self.assertIn(
+                results.transition_analysis.get("severity"),
+                ["abrupta", "moderada", "gradual", "marginal"],
+            )
 
 
 class TestBarrenPlateauQubitScaling(unittest.TestCase):
@@ -803,6 +846,7 @@ class TestBarrenPlateauQubitScaling(unittest.TestCase):
 # 9. INTEGRACAO COM ALEXANDRIA
 # ═══════════════════════════════════════════════════════════
 
+
 class TestAlexandriaIntegration(unittest.TestCase):
     """Testes de integracao com modulo Alexandria."""
 
@@ -810,6 +854,7 @@ class TestAlexandriaIntegration(unittest.TestCase):
         """Perfis do experimento batem com PERFIS_ALGORITMOS do Alexandria."""
         try:
             from alexandria.core.quantum_interface import PERFIS_ALGORITMOS
+
             # VQE
             self.assertEqual(VQE_PERFIL_CANONICO, PERFIS_ALGORITMOS["VQE"]["rho"])
             # Shor
@@ -830,8 +875,10 @@ class TestAlexandriaIntegration(unittest.TestCase):
         """
         try:
             from alexandria.core.quantum_interface import (
-                classificar_delegacao, TipoDelegacao,
+                classificar_delegacao,
+                TipoDelegacao,
             )
+
             # VQE: anomalia (rho4 > rho3 tem prioridade)
             result = classificar_delegacao(VQE_PERFIL_CANONICO, nome="VQE")
             self.assertEqual(result.tipo, TipoDelegacao.ANOMALIA)
@@ -852,6 +899,7 @@ class TestAlexandriaIntegration(unittest.TestCase):
         """
         try:
             from alexandria.core.quantum_comparator import ConsistencyChecker
+
             checker = ConsistencyChecker()
             # VQE: NAO consistente (rho6 > rho5, rho4 > rho3)
             check = checker.check(VQE_PERFIL_CANONICO)

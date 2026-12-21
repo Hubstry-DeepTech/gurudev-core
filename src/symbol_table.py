@@ -9,28 +9,30 @@ Terminologia:
 """
 
 from enum import Enum
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any, Dict, List, Optional
-
 
 # ============================================================
 # 1. CATEGORIAS DE SÍMBOLOS
 # ============================================================
 
+
 class CategoriaSimbolo(Enum):
     """Categoria ontológica do símbolo (caso gramatical)."""
-    VOC = "VOC"    # Vocativo — invocação / chamada
-    NOM = "NOM"    # Nominativo — sujeito / definição
-    ACU = "ACU"    # Acusativo — objeto direto
-    DAT = "DAT"    # Dativo — objeto indireto
-    GEN = "GEN"    # Genitivo — posse / propriedade
-    INS = "INS"    # Instrumental — meio / ferramenta
-    LOC = "LOC"    # Locativo — lugar / contexto
-    ABL = "ABL"    # Ablativo — origem / separação
+
+    VOC = "VOC"  # Vocativo — invocação / chamada
+    NOM = "NOM"  # Nominativo — sujeito / definição
+    ACU = "ACU"  # Acusativo — objeto direto
+    DAT = "DAT"  # Dativo — objeto indireto
+    GEN = "GEN"  # Genitivo — posse / propriedade
+    INS = "INS"  # Instrumental — meio / ferramenta
+    LOC = "LOC"  # Locativo — lugar / contexto
+    ABL = "ABL"  # Ablativo — origem / separação
 
 
 class TipoSimbolo(Enum):
     """Tipo do símbolo na tabela."""
+
     VARIAVEL = "variavel"
     FUNCAO = "funcao"
     PARAMETRO = "parametro"
@@ -42,18 +44,20 @@ class TipoSimbolo(Enum):
 # 2. ENTRADA DA TABELA DE SÍMBOLOS
 # ============================================================
 
+
 @dataclass
 class EntradaSimbolo:
     """Uma entrada na tabela de símbolos."""
+
     nome: str
     tipo_simbolo: TipoSimbolo
-    tipo_dado: str = ""                     # String, Int, Float, Bool, Void, etc.
+    tipo_dado: str = ""  # String, Int, Float, Bool, Void, etc.
     categoria: Optional[CategoriaSimbolo] = None  # VOC, NOM, ACU...
     valor: Any = None
-    escopo: Optional['Ambiente'] = None     # referência ao escopo de definição
+    escopo: Optional["Ambiente"] = None  # referência ao escopo de definição
     readonly: bool = False
     modificador_acesso: Optional[str] = None  # publico, privado, protegido
-    parametros: Optional[List['EntradaSimbolo']] = None
+    parametros: Optional[List["EntradaSimbolo"]] = None
     tipo_retorno: Optional[str] = None
     lineno: int = 0
 
@@ -62,21 +66,22 @@ class EntradaSimbolo:
 # 3. AMBIENTE (ESCOPO LÉXICO)
 # ============================================================
 
+
 class Ambiente:
     """
     Ambiente (escopo léxico) — cadeia de escopos para resolução de nomes.
     Implementa lookup dinâmico: busca no escopo atual e nos pais.
     """
 
-    def __init__(self, nome: str = "global", pai: Optional['Ambiente'] = None):
+    def __init__(self, nome: str = "global", pai: Optional["Ambiente"] = None):
         self.nome = nome
         self.pai = pai
         self._simbolos: Dict[str, EntradaSimbolo] = {}
-        self._filhos: List['Ambiente'] = []
+        self._filhos: List["Ambiente"] = []
 
     # --- Gerenciamento de escopo ---
 
-    def criar_escopo(self, nome: str) -> 'Ambiente':
+    def criar_escopo(self, nome: str) -> "Ambiente":
         """Cria um escopo filho."""
         filho = Ambiente(nome=nome, pai=self)
         self._filhos.append(filho)
@@ -84,13 +89,19 @@ class Ambiente:
 
     # --- Definição de símbolos ---
 
-    def definir(self, nome: str, tipo_simbolo: TipoSimbolo,
-                tipo_dado: str = "", categoria: Optional[str] = None,
-                valor: Any = None, readonly: bool = False,
-                modificador_acesso: Optional[str] = None,
-                parametros: Optional[list] = None,
-                tipo_retorno: Optional[str] = None,
-                lineno: int = 0) -> EntradaSimbolo:
+    def definir(
+        self,
+        nome: str,
+        tipo_simbolo: TipoSimbolo,
+        tipo_dado: str = "",
+        categoria: Optional[str] = None,
+        valor: Any = None,
+        readonly: bool = False,
+        modificador_acesso: Optional[str] = None,
+        parametros: Optional[list] = None,
+        tipo_retorno: Optional[str] = None,
+        lineno: int = 0,
+    ) -> EntradaSimbolo:
         """
         Define um novo símbolo no escopo atual.
         Se já existir, sobrescreve (permite redefinição no mesmo escopo).
@@ -155,9 +166,7 @@ class Ambiente:
                 f"nem nos escopos superiores."
             )
         if entrada.readonly:
-            raise RuntimeError(
-                f"Simbolo '{nome}' eh readonly (constante)."
-            )
+            raise RuntimeError(f"Simbolo '{nome}' eh readonly (constante).")
         entrada.valor = valor
 
     # --- Introspecção ---
@@ -176,12 +185,16 @@ class Ambiente:
         return nome in self._simbolos
 
     def __repr__(self) -> str:
-        return f"Ambiente('{self.nome}', {len(self._simbolos)} simbolos, {len(self._filhos)} filhos)"
+        return (
+            f"Ambiente('{self.nome}', {len(self._simbolos)} simbolos, "
+            f"{len(self._filhos)} filhos)"
+        )
 
 
 # ============================================================
 # 4. TABELA DE SÍMBOLOS GLOBAL
 # ============================================================
+
 
 class TabelaDeSimbolos:
     """

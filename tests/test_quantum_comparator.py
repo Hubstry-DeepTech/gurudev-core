@@ -17,7 +17,7 @@ import math
 # Adiciona src ao path
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-from alexandria.core.quantum_comparator import (
+from alexandria.core.quantum_comparator import (  # noqa: E402
     QuantumComparator,
     ConsistencyChecker,
     norma_aurea,
@@ -40,7 +40,7 @@ class TestNormaAurea:
         n = norma_aurea([1.0, 1.0, 1.0, 1.0, 1.0, 1.0])
         assert n > math.sqrt(6)
         # phi^0*1 + phi^1*1 + ... + phi^5*1
-        expected = math.sqrt(sum(PHI ** k for k in range(6)))
+        expected = math.sqrt(sum(PHI**k for k in range(6)))
         assert abs(n - expected) < 1e-10
 
     def test_perfil_parcial(self):
@@ -130,14 +130,28 @@ class TestConsistencyChecker:
         # rho4=0.7, rho5=0.6: rho5 < rho4 — ok
         # rho5=0.6, rho6=0.5: rho6 < rho5 — ok
         # So rho2 > rho1 é anomalia aqui. Para multiplas:
-        perfil = [0.3, 0.9, 0.8, 0.9, 0.6, 0.5]  # rho4(0.9) > rho3(0.8) E rho2(0.9) > rho1(0.3)
+        perfil = [
+            0.3,
+            0.9,
+            0.8,
+            0.9,
+            0.6,
+            0.5,
+        ]  # rho4(0.9) > rho3(0.8) E rho2(0.9) > rho1(0.3)
         result = self.checker.check(perfil)
         assert result["consistente"] is False
         assert result["total_anomalias"] >= 1
 
     def test_tolerancia(self):
         """Diferenca dentro da tolerancia nao deve gerar anomalia."""
-        perfil = [0.5, 0.5, 0.5, 0.54, 0.3, 0.2]  # rho4=0.54 > rho3=0.5, delta=0.04 < 0.05
+        perfil = [
+            0.5,
+            0.5,
+            0.5,
+            0.54,
+            0.3,
+            0.2,
+        ]  # rho4=0.54 > rho3=0.5, delta=0.04 < 0.05
         result = self.checker.check(perfil)
         assert result["consistente"] is True
 

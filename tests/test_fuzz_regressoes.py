@@ -64,9 +64,7 @@ def test_regressao(caso, executor, request):
     assert r["status"] in STATUS_ACEITOS, detalhe
 
 
-@pytest.mark.parametrize(
-    "caso", CONFORMIDADE, ids=[c["arquivo"] for c in CONFORMIDADE]
-)
+@pytest.mark.parametrize("caso", CONFORMIDADE, ids=[c["arquivo"] for c in CONFORMIDADE])
 def test_conformidade(caso, executor):
     r = executor.rodar(_ler(caso["arquivo"]))
     assert r["status"] == "OK", f"{r.get('status')} {r.get('exc', '')}"

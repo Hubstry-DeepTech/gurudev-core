@@ -17,7 +17,7 @@ import os
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-from alexandria.core.quantum_interface import (
+from alexandria.core.quantum_interface import (  # noqa: E402
     TipoDelegacao,
     AUSENTES_QUANTICO,
     PERFIS_CONJECTURAIS,
@@ -32,14 +32,12 @@ from alexandria.core.quantum_interface import (
     classificar_todos,
     listar_ausentes,
     resumo_ausentes,
-    ResultadoDelegacao,
-    ResultadoContencao,
 )
-
 
 # ═══════════════════════════════════════════════════════════
 # TIPO DELEGACAO ENUM
 # ═══════════════════════════════════════════════════════════
+
 
 class TestTipoDelegacao:
     """Testes para o enum TipoDelegacao."""
@@ -64,6 +62,7 @@ class TestTipoDelegacao:
 # ═══════════════════════════════════════════════════════════
 # AUSENTES QUANTICO
 # ═══════════════════════════════════════════════════════════
+
 
 class TestAusentesQuantico:
     """Testes para o conjunto de operacoes ausentes."""
@@ -95,6 +94,7 @@ class TestAusentesQuantico:
 # ═══════════════════════════════════════════════════════════
 # VERIFICAR CONTECAO
 # ═══════════════════════════════════════════════════════════
+
 
 class TestVerificarContencao:
     """Testes para verificacao de contencao constitucional."""
@@ -162,6 +162,7 @@ class TestVerificarContencao:
 # ═══════════════════════════════════════════════════════════
 # CLASSIFICAR DELEGACAO — Cascata de Prioridade
 # ═══════════════════════════════════════════════════════════
+
 
 class TestClassificarDelegacao:
     """Testes para classificacao de delegacao via perfil rho."""
@@ -268,6 +269,7 @@ class TestClassificarDelegacao:
 # CLASSIFICAR POR NOME
 # ═══════════════════════════════════════════════════════════
 
+
 class TestClassificarPorNome:
     """Testes para classificacao por nome via PERFIS_CONJECTURAIS."""
 
@@ -318,6 +320,7 @@ class TestClassificarPorNome:
 # CLASSIFICAR TODOS
 # ═══════════════════════════════════════════════════════════
 
+
 class TestClassificarTodos:
     """Testes para classificacao em lote."""
 
@@ -359,6 +362,7 @@ class TestClassificarTodos:
 # ═══════════════════════════════════════════════════════════
 # PERFIS CONJECTURAIS — CONSTANTES
 # ═══════════════════════════════════════════════════════════
+
 
 class TestPerfisConjecturais:
     """Testes para as constantes de perfis conjecturais."""
@@ -416,6 +420,7 @@ class TestPerfisConjecturais:
 # ═══════════════════════════════════════════════════════════
 # THRESHOLDS
 # ═══════════════════════════════════════════════════════════
+
 
 class TestThresholds:
     """Testes para constantes de limiar."""
