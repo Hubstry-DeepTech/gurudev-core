@@ -147,15 +147,18 @@ determinístico e com triagem, esclarece os três:
 - Correção: a mesma de S1. **Corrigida pelo PR #25** (merge em 27/10/2026): o caso
   mínimo agora termina em `GuruDevError` e o teste deixou de ser xfail.
 
-### F9 — recursão sem limite da linguagem e aridade não checada (P3)
+### F9 — recursão sem limite da linguagem e aridade não checada (P3) — CORRIGIDA (LING-04)
 
 - Família: `RECURSAO|RecursionError|get_func`. Ocorrências: 15.
 - Caso mínimo: `fatorial` chamando `fatorial()` sem argumento, sem caso base.
 - Causa: duas lacunas. (1) A chamada de função do usuário não confere o número
   de argumentos: `fatorial()` com 0 argumentos é aceita. (2) Recursão infinita
   vira `RecursionError` do Python.
-- Correção sugerida: checar aridade em `_x_ChamadaFuncao`; limitar profundidade
-  e levantar `GuruDevError("profundidade máxima de recursão")`.
+- Correção: aridade estrita (`min_args <= len(args) <= max_args`) em
+  `_ligar_parametros`; limite configurável `MAX_RECURSAO = 100` nas chamadas
+  (`_executar_funcao`) com fallback `except RecursionError` em `interpretar()`,
+  levantando `GuruDevError("profundidade maxima de recursao excedida")`.
+  **Corrigida em LING-04 (incorporando PR #27).**
 
 ### F10 — repetição de texto sem limite de memória (P3) — CORRIGIDA (LING-02)
 
@@ -225,5 +228,4 @@ correção faz o teste falhar como XPASS até o marcador ser removido.
 
 ```xfail
 CRASH_INTERP|Nativas: F7 (P2) biblioteca padrão sem validação de argumentos; ver fuzz/analise-falhas.md
-RECURSAO|RecursionError|get_func: F9 (P3) recursão sem limite da linguagem e aridade não checada; ver fuzz/analise-falhas.md
 ```

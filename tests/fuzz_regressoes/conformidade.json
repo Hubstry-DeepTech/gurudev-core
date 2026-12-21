@@ -1,9 +1,5 @@
 [
   {
-    "arquivo": "conformidade/0013ff26635e76af.guru",
-    "saida": "Ola, Ola, nulo!\n10 + 20 = 30\n1\n2\n3\nTrim: GuruDev\nok\n"
-  },
-  {
     "arquivo": "conformidade/03f529fd0526ef3d.guru",
     "saida": ""
   },
@@ -140,10 +136,6 @@
     "saida": "ok\nok\n"
   },
   {
-    "arquivo": "conformidade/a964bc34c42bf2fc.guru",
-    "saida": "Ola, GuruDev!\n10 + 20 = 30\n1\n2\n3\nTrim: GuruDev\nok\n"
-  },
-  {
     "arquivo": "conformidade/bbcfbffd15dfcef5.guru",
     "saida": ""
   },
@@ -164,10 +156,6 @@
     "saida": "falso\n[]\n"
   },
   {
-    "arquivo": "conformidade/d20f7bdcf8374339.guru",
-    "saida": "Ola, GuruDev!\n10 + 20 = 30\n1\n2\n3\nTrim: GuruDev\nok\n"
-  },
-  {
     "arquivo": "conformidade/d36f61729ae0a453.guru",
     "saida": ""
   },
@@ -182,10 +170,6 @@
   {
     "arquivo": "conformidade/e4de25001b01d04f.guru",
     "saida": ""
-  },
-  {
-    "arquivo": "conformidade/fc3a9f607a15a815.guru",
-    "saida": "Ola, Mundo!\ndobrar(21) = 42\n3 + 7 = 10\n5! = 120\nAna, 0, N/A\nBob, 30, N/A\nEve, 25, Sao Paulo\n[]Alice: []\n"
   },
   {
     "arquivo": "conformidade/00ee300d67f2d780.guru",
@@ -210,10 +194,6 @@
   {
     "arquivo": "conformidade/1e8f828f60429a84.guru",
     "saida": "olpmexe ed ,otxeT\n"
-  },
-  {
-    "arquivo": "conformidade/23d930304e26baf7.guru",
-    "saida": "Erro sintático: token inesperado '-' (tipo: MINUS) na linha 7\nErro sintático: token inesperado 'efeito' (tipo: SEMANTIC_ANNOTATION) na linha 10\nErro sintático: token inesperado '}' (tipo: RBRACE) na linha 12\nErro sintático: token inesperado '-' (tipo: MINUS) na linha 23\n5! = 120\nAna, 0, N/A\nBob, 30, N/A\nEve, 25, Sao Paulo\nPara Como vai?: nulo\n"
   },
   {
     "arquivo": "conformidade/278d1274d677328a.guru",

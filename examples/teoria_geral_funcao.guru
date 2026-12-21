@@ -87,7 +87,7 @@ escrever("Resultado: " + converter_para_maiusculo("teste"));
 // =============================================================
 
 #sem: puro
-NOM funcao media(Int a, Int b, Int c = 0) -> Int {
+NOM funcao media(Int a, Int b, Int c = 0) -> Float {
     se (c == 0) {
         return (a + b) / 2;
     }

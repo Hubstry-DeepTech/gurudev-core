@@ -30,7 +30,7 @@ class TestInterpreterBasico:
     def test_string_concat(self):
         i = _run(
             'funcao saudacao(String nome) -> String { return "oi " + nome; } '
-            'Int r = saudacao("mundo");'
+            'String r = saudacao("mundo");'
         )
         assert i.env.get("r") == "oi mundo"
 
