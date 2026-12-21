@@ -11,6 +11,8 @@ Terminologia:
 Baseado em: GRAMMAR_V1_0_0_ALPHA.md
 """
 
+import os
+import tempfile
 import ply.yacc as yacc
 from .lexer import tokens, build_lexer  # noqa: F401
 from .ast_nodes import (
@@ -1232,15 +1234,32 @@ def p_error(p):
 # ============================================================
 
 
+_CACHED_PARSER = None
+
+
 def build_parser(**kwargs):
     """Constrói e retorna o parser GuruDev®."""
+    kwargs.setdefault("debug", False)
+    kwargs.setdefault("write_tables", False)
+    if not kwargs["debug"] and "errorlog" not in kwargs:
+        kwargs["errorlog"] = yacc.NullLogger()
+    if kwargs["debug"] and "debugfile" not in kwargs:
+        kwargs["debugfile"] = os.path.join(tempfile.gettempdir(), "gurudev_parser.out")
     return yacc.yacc(start="programa", **kwargs)
+
+
+def _get_cached_parser():
+    """Retorna instância singleton em memória do parser (debug=False)."""
+    global _CACHED_PARSER
+    if _CACHED_PARSER is None:
+        _CACHED_PARSER = build_parser(debug=False)
+    return _CACHED_PARSER
 
 
 def parse(source_code: str, debug: bool = False):
     """Faz parse de código GuruDev® e retorna a AST."""
     lexer = build_lexer()
-    parser = build_parser(debug=debug)
+    parser = build_parser(debug=True) if debug else _get_cached_parser()
     return parser.parse(source_code, lexer=lexer, debug=debug)
 
 
