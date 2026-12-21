@@ -67,6 +67,10 @@ _TIPOS_VERIFICADOS = {
     "Array": lambda v: isinstance(v, list),
 }
 
+_TIPOS_MULTIMODAIS = frozenset(
+    {"Formula", "Temporal", "Imagem", "Audio", "Video", "Tabela", "Grafo"}
+)
+
 
 class GuruDevError(Exception):
     pass
@@ -195,12 +199,26 @@ class Ambiente:
             return self.pai.has(nome)
         return False
 
+    def tipo_de(self, nome):
+        atual = self
+        while atual is not None:
+            if nome in atual.vars:
+                return atual.tipos.get(nome)
+            atual = atual.pai
+        return None
+
 
 class Interpreter:
     """Interpretador tree-walking GuruDev com dispatch hermeneutico e Alexandria."""
 
-    def __init__(self):
+    MAX_RECURSAO = 100
+
+    def __init__(self, max_recursao=None):
         self.env = Ambiente()
+        self.max_recursao = (
+            self.MAX_RECURSAO if max_recursao is None else int(max_recursao)
+        )
+        self._profundidade_chamada = 0
         # allowlist de tipos Python cujos atributos/metodos publicos podem
         # ser usados pelo programa (ver "FRONTEIRA COM O PYTHON")
         self.tipos_interop = tuple(TIPOS_INTEROP_PADRAO)
@@ -249,6 +267,8 @@ class Interpreter:
             raise GuruDevError("AST vazia")
         try:
             self._x(ast)
+        except RecursionError:
+            raise GuruDevError("profundidade maxima de recursao excedida")
         except ReturnSignal:
             raise GuruDevError("return fora de funcao")
         except (BreakSignal, ContinueSignal) as sinal:
@@ -443,6 +463,12 @@ class Interpreter:
 
     def _x_DeclaracaoVariavel(self, n):
         val = self._e(n.valor) if n.valor else None
+        self._verificar_tipo(
+            n.tipo,
+            val,
+            f"variavel '{n.nome}'",
+            permitir_nulo=(n.valor is None),
+        )
         caso = n.caso_gramatical
         freeze = caso == "ACU"
         if caso == "ABL" and val is not None:
@@ -476,7 +502,12 @@ class Interpreter:
         val = self._e(n.valor)
         if isinstance(obj, Instancia):
             tipo = self._tipo_do_atributo(obj, n.propriedade)
-            self._verificar_tipo(obj.classe, tipo, n.propriedade, val)
+            self._verificar_tipo(
+                tipo,
+                val,
+                f"{obj.classe}.{n.propriedade}",
+                permitir_nulo=True,
+            )
             obj.atributos[n.propriedade] = val
             return
         if isinstance(obj, dict):
@@ -489,6 +520,11 @@ class Interpreter:
         caso = n.caso_gramatical
         if caso == "ABL" and val is not None:
             val = copy.deepcopy(val)
+        tipo_decl = self.env.tipo_de(n.alvo)
+        if tipo_decl:
+            self._verificar_tipo(
+                tipo_decl, val, f"variavel '{n.alvo}'", permitir_nulo=False
+            )
         if caso is not None:
             freeze = caso == "ACU"
             if self.env.has(n.alvo):
@@ -503,6 +539,38 @@ class Interpreter:
     # ================================================================
     # CHAMADAS
     # ================================================================
+
+    def _executar_funcao(self, fn, call_env, args, caso=None):
+        """Valida aridade/tipos, controla recursao e executa corpo de funcao."""
+        if self._profundidade_chamada >= self.max_recursao:
+            raise GuruDevError("profundidade maxima de recursao excedida")
+        self._ligar_parametros(fn, args, call_env)
+        old = self.env
+        self.env = call_env
+        self._profundidade_chamada += 1
+        retorno = None
+        try:
+            for stmt in fn.corpo:
+                self._x(stmt)
+        except ReturnSignal as r:
+            retorno = r.value
+        except (BreakSignal, ContinueSignal) as sinal:
+            # break/continue nao atravessam a fronteira da funcao
+            raise GuruDevError(_fora_de_laco(sinal))
+        finally:
+            self._profundidade_chamada -= 1
+            self.env = old
+        tipo_ret = getattr(fn, "tipo_retorno", None)
+        if tipo_ret:
+            self._verificar_tipo(
+                tipo_ret,
+                retorno,
+                f"retorno de '{fn.nome}'",
+                permitir_nulo=(tipo_ret in ("Void", "Object")),
+            )
+        if caso == "ABL":
+            return copy.deepcopy(retorno)
+        return retorno
 
     def _x_ChamadaFuncao(self, n):
         caso = n.caso_gramatical
@@ -522,23 +590,7 @@ class Interpreter:
             call_env = Ambiente()
         else:
             call_env = Ambiente(pai=self.env)
-        self._ligar_parametros(fn, args, call_env)
-        old = self.env
-        self.env = call_env
-        try:
-            for stmt in fn.corpo:
-                self._x(stmt)
-        except ReturnSignal as r:
-            self.env = old
-            if caso == "ABL":
-                return copy.deepcopy(r.value)
-            return r.value
-        except (BreakSignal, ContinueSignal) as sinal:
-            # break/continue nao atravessam a fronteira da funcao
-            raise GuruDevError(_fora_de_laco(sinal))
-        finally:
-            self.env = old
-        return None
+        return self._executar_funcao(fn, call_env, args, caso=caso)
 
     # ================================================================
     # CLASSES / INSTANCIAS
@@ -557,29 +609,77 @@ class Interpreter:
         atributos = {}
         for decl in classe.get("__atributos__", []):
             valor = self._e(decl.valor) if decl.valor else None
-            self._verificar_tipo(classe["__name__"], decl.tipo, decl.nome, valor)
+            self._verificar_tipo(
+                decl.tipo,
+                valor,
+                f"{classe['__name__']}.{decl.nome}",
+                permitir_nulo=(decl.valor is None),
+            )
             atributos[decl.nome] = valor
         inst = Instancia(classe["__name__"], classe, atributos)
         construtor = inst.metodo("iniciar")
         if construtor is not None:
             self._chamar_metodo(inst, construtor, args)
+        elif args:
+            raise GuruDevError(
+                f"construtor de '{classe['__name__']}' espera 0 argumentos, "
+                f"recebeu {len(args)}"
+            )
         return inst
 
-    @staticmethod
-    def _verificar_tipo(nome_classe, tipo, atributo, valor):
-        """Rejeita valor incompativel com o tipo declarado do atributo.
-
-        nulo e aceito (atributo ainda nao preenchido); tipos fora de
-        _TIPOS_VERIFICADOS nao sao verificados nesta etapa.
-        """
-        if valor is None:
-            return
-        verificador = _TIPOS_VERIFICADOS.get(tipo)
-        if verificador is not None and not verificador(valor):
-            raise GuruDevError(
-                f"tipo incompativel: {nome_classe}.{atributo} e {tipo}, "
-                f"recebeu {Builtins.tipo_de(valor)}"
+    def _eh_instancia_de(self, valor, nome_classe):
+        """Verifica se valor e Instancia de nome_classe ou de subclasse dela."""
+        if not isinstance(valor, Instancia):
+            return False
+        atual = valor.classe
+        definicao = valor.definicao
+        visitados = set()
+        while atual is not None and atual not in visitados:
+            if atual == nome_classe:
+                return True
+            visitados.add(atual)
+            super_nome = (
+                definicao.get("__super__") if isinstance(definicao, dict) else None
             )
+            if not super_nome:
+                break
+            atual = super_nome
+            definicao = self._buscar_classe(super_nome)
+        return False
+
+    def _verificar_tipo(self, tipo, valor, contexto, permitir_nulo=True):
+        """Valida valor contra tipo declarado (primitivos, Object, Void, classes)."""
+        if not tipo:
+            return
+        if tipo in _TIPOS_MULTIMODAIS:
+            raise GuruDevError(f"tipo multimodal '{tipo}' ainda nao implementado")
+        if tipo == "Object":
+            return
+        if tipo == "Void":
+            if valor is not None:
+                raise GuruDevError(
+                    f"tipo incompativel: {contexto} e Void, "
+                    f"recebeu {_nome_tipo(valor)}"
+                )
+            return
+        if valor is None:
+            if permitir_nulo:
+                return
+            raise GuruDevError(f"tipo incompativel: {contexto} e {tipo}, recebeu Void")
+        verificador = _TIPOS_VERIFICADOS.get(tipo)
+        if verificador is not None:
+            if not verificador(valor):
+                raise GuruDevError(
+                    f"tipo incompativel: {contexto} e {tipo}, "
+                    f"recebeu {_nome_tipo(valor)}"
+                )
+            return
+        if self._buscar_classe(tipo) is not None:
+            if not self._eh_instancia_de(valor, tipo):
+                raise GuruDevError(
+                    f"tipo incompativel: {contexto} e {tipo}, "
+                    f"recebeu {_nome_tipo(valor)}"
+                )
 
     def _tipo_do_atributo(self, inst, atributo):
         for decl in inst.definicao.get("__atributos__", []):
@@ -596,29 +696,38 @@ class Interpreter:
         call_env = Ambiente(pai=self.env)
         call_env.decl("this", inst)
         call_env.decl("isto", inst)
-        self._ligar_parametros(fn, args, call_env)
-        old = self.env
-        self.env = call_env
-        try:
-            for stmt in fn.corpo:
-                self._x(stmt)
-        except ReturnSignal as r:
-            return r.value
-        except (BreakSignal, ContinueSignal) as sinal:
-            raise GuruDevError(_fora_de_laco(sinal))
-        finally:
-            self.env = old
-        return None
+        return self._executar_funcao(fn, call_env, args)
 
     def _ligar_parametros(self, fn, args, call_env):
-        """Liga argumentos; parametros ausentes recebem o valor padrao."""
-        for i, p in enumerate(fn.parametros):
-            if i < len(args):
-                call_env.decl(p.nome, args[i])
-            elif getattr(p, "valor_padrao", None) is not None:
-                call_env.decl(p.nome, self._e(p.valor_padrao))
+        """Valida aridade/tipos e liga argumentos e defaults ao escopo."""
+        params = fn.parametros
+        max_args = len(params)
+        min_args = sum(1 for p in params if getattr(p, "valor_padrao", None) is None)
+        if len(args) < min_args or len(args) > max_args:
+            if min_args == max_args:
+                esperado = f"{max_args}"
             else:
-                call_env.decl(p.nome, None)
+                esperado = f"entre {min_args} e {max_args}"
+            raise GuruDevError(
+                f"funcao '{fn.nome}' espera {esperado} argumento(s), "
+                f"recebeu {len(args)}"
+            )
+        for i, p in enumerate(params):
+            if i < len(args):
+                val = args[i]
+            elif getattr(p, "valor_padrao", None) is not None:
+                val = self._e(p.valor_padrao)
+            else:
+                raise GuruDevError(
+                    f"funcao '{fn.nome}': parametro obrigatorio '{p.nome}' ausente"
+                )
+            self._verificar_tipo(
+                p.tipo,
+                val,
+                f"parametro '{p.nome}' de '{fn.nome}'",
+                permitir_nulo=False,
+            )
+            call_env.decl(p.nome, val, tipo=p.tipo)
 
     def _x_ChamadaMetodo(self, n):
         _recusar_nome_interno(n.metodo)
@@ -638,20 +747,7 @@ class Interpreter:
             fn = obj.get(n.metodo)
             if isinstance(fn, DefinicaoFuncao):
                 call_env = Ambiente(pai=self.env)
-                for p, a in zip(fn.parametros, args):
-                    call_env.decl(p.nome, a)
-                old = self.env
-                self.env = call_env
-                try:
-                    for stmt in fn.corpo:
-                        self._x(stmt)
-                except ReturnSignal as r:
-                    return r.value
-                except (BreakSignal, ContinueSignal) as sinal:
-                    raise GuruDevError(_fora_de_laco(sinal))
-                finally:
-                    self.env = old
-                return None
+                return self._executar_funcao(fn, call_env, args)
             elif callable(fn):
                 return fn(*args)
         elif isinstance(obj, str) and n.metodo in StringMethods._METHODS:

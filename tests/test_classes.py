@@ -184,7 +184,9 @@ def test_tipo_incompativel_falha(atribuicao):
 
 
 def test_construtor_com_tipo_incompativel_falha():
-    with pytest.raises(GuruDevError, match="Empresa.empregados e Int"):
+    with pytest.raises(
+        GuruDevError, match="tipo incompativel: parametro 'n' de 'iniciar' e Int"
+    ):
         _run(EMPRESA_TIPADA + 'Empresa e = Empresa("Brasil", "cem");')
 
 
