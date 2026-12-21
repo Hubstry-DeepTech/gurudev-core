@@ -4,7 +4,7 @@ GuruDev REPL - Read-Eval-Print Loop
 Prompt interativo para experimentar GuruDev.
 """
 
-import sys
+from src import __version__
 
 
 class GuruDevRepl:
@@ -12,7 +12,7 @@ class GuruDevRepl:
 
     BANNER = [
         "",
-        "  GuruDev REPL v0.1.0-alpha",
+        f"  GuruDev REPL v{__version__}",
         "  Hubstry-DeepTech",
         "",
         '  Digite codigo GuruDev. "sair" para encerrar.',
@@ -69,19 +69,20 @@ class GuruDevRepl:
             self._exec(code)
 
     def _init_interpreter(self):
-        from src.interpreter import GuruDevInterpreter
-        self.interp = GuruDevInterpreter(debug=self.debug)
+        from src.interpreter import Interpreter
+
+        self.interp = Interpreter()
 
     def _exec(self, code):
         from src.parser import parse
 
         # Injetar ; automaticamente se nao termina com ; ou }
         s = code.rstrip()
-        if not s.endswith(";") and not s.endswith("}") and not s.endswith("!/codigo!") and not s.endswith("?/python?"):
+        if not s.endswith((";", "}", "!/codigo!", "?/python?")):
             code = s + ";"
 
         try:
-            ast = parse(code, debug=False)
+            ast = parse(code, debug=self.debug)
             if ast is None:
                 print("  Erro: parsing falhou.")
                 return

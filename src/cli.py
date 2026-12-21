@@ -25,7 +25,9 @@ def main():
         return
 
     if args[0] in ("-v", "--version"):
-        print("GuruDev v0.1.0-alpha (Hubstry-DeepTech)")
+        from src import __version__
+
+        print(f"GuruDev v{__version__} (Hubstry-DeepTech)")
         return
 
     if args[0] == "run":
@@ -51,9 +53,11 @@ def main():
 
 
 def _print_help():
+    from src import __version__
+
     print()
     print("  GuruDev® — Linguagem Ontologica de Programacao")
-    print("  Hubstry-DeepTech | v0.1.0-alpha")
+    print(f"  Hubstry-DeepTech | v{__version__}")
     print()
     print("  Uso:")
     print("    gurudev run <arquivo.guru>   Executa um arquivo .guru")
@@ -63,9 +67,9 @@ def _print_help():
     print("    gurudev help                Mostra esta ajuda")
     print()
     print("  Exemplos:")
-    print('    gurudev run hello.guru')
-    print('    gurudev run calc.guru --debug')
-    print('    gurudev repl')
+    print("    gurudev run hello.guru")
+    print("    gurudev run calc.guru --debug")
+    print("    gurudev repl")
     print()
 
 
@@ -152,13 +156,17 @@ def _run_repl(args):
 
 
 def _run_tests():
-    # Busca run_interpreter_test.py no repo
-    test_file = os.path.join(_repo_dir, "run_interpreter_test.py")
-    if not os.path.exists(test_file):
-        print("gurudev: run_interpreter_test.py nao encontrado.")
-        sys.exit(1)
+    import importlib.util
     import subprocess
-    result = subprocess.run([sys.executable, test_file])
+
+    tests_dir = os.path.join(_repo_dir, "tests")
+    if not os.path.isdir(tests_dir):
+        print("gurudev: diretorio 'tests/' nao encontrado neste ambiente.")
+        sys.exit(1)
+    if importlib.util.find_spec("pytest") is None:
+        print("gurudev: pytest nao encontrado. Instale com: pip install -e '.[dev]'")
+        sys.exit(1)
+    result = subprocess.run([sys.executable, "-m", "pytest", tests_dir])
     sys.exit(result.returncode)
 
 
