@@ -351,3 +351,43 @@ def test_medir_explicacao_exige_citacao_de_ficha_recebida():
                      "fontes": fontes})
     assert not criterio({"texto": "Linguagem ontologica.", "fontes": fontes})
     assert not criterio({"texto": "Ver [F9999].", "fontes": fontes})
+
+
+def test_executor_limites_preserva_rlimit_as_no_linux_e_tolera_macos():
+    class _ResourceFalso:
+        RLIM_INFINITY = -1
+        RLIMIT_AS = 1
+        RLIMIT_CPU = 2
+        RLIMIT_FSIZE = 3
+
+        def __init__(self, hard_cpu=-1, falhar_em=()):
+            self.hard_cpu = hard_cpu
+            self.falhar_em = set(falhar_em)
+            self.aplicados = {}
+
+        def getrlimit(self, rec):
+            if rec == self.RLIMIT_CPU:
+                return (self.hard_cpu, self.hard_cpu)
+            return (-1, -1)
+
+        def setrlimit(self, rec, lim):
+            if rec in self.falhar_em:
+                raise OSError(22, "Invalid argument")
+            self.aplicados[rec] = lim
+
+    res_linux = _ResourceFalso(hard_cpu=4)
+    out_linux = executor._limites(mod_resource=res_linux, plataforma="linux")
+    assert out_linux == {
+        "RLIMIT_AS": True,
+        "RLIMIT_CPU": True,
+        "RLIMIT_FSIZE": True,
+    }
+    assert res_linux.aplicados[res_linux.RLIMIT_AS] == (512 * 2**20, 512 * 2**20)
+    assert res_linux.aplicados[res_linux.RLIMIT_CPU] == (4, 4)
+
+    res_mac = _ResourceFalso(falhar_em={_ResourceFalso.RLIMIT_CPU})
+    out_mac = executor._limites(mod_resource=res_mac, plataforma="darwin")
+    assert "RLIMIT_AS" not in out_mac
+    assert res_mac.RLIMIT_AS not in res_mac.aplicados
+    assert out_mac["RLIMIT_CPU"] is False
+    assert out_mac["RLIMIT_FSIZE"] is True

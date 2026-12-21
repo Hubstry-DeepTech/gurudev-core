@@ -69,3 +69,55 @@ def test_conformidade(caso, executor):
     r = executor.rodar(_ler(caso["arquivo"]))
     assert r["status"] == "OK", f"{r.get('status')} {r.get('exc', '')}"
     assert r["saida"] == caso["saida"]
+
+
+def test_executor_fuzz_limites_por_plataforma():
+    import executor as fuzz_executor
+
+    class _ResourceFalso:
+        RLIM_INFINITY = -1
+        RLIMIT_AS = 1
+        RLIMIT_CPU = 2
+        RLIMIT_FSIZE = 3
+        RLIMIT_NPROC = 4
+
+        def __init__(self, falhar_em=()):
+            self.falhar_em = set(falhar_em)
+            self.aplicados = {}
+
+        def getrlimit(self, _rec):
+            return (-1, -1)
+
+        def setrlimit(self, rec, lim):
+            if rec in self.falhar_em:
+                raise ValueError("not allowed")
+            self.aplicados[rec] = lim
+
+    cfg = {"memoria_mb": 256, "timeout": 5.0}
+
+    res_linux = _ResourceFalso()
+    out_linux = fuzz_executor._aplicar_limites_filho(
+        cfg, mod_resource=res_linux, plataforma="linux"
+    )
+    assert out_linux == {
+        "RLIMIT_AS": True,
+        "RLIMIT_CPU": True,
+        "RLIMIT_FSIZE": True,
+        "RLIMIT_NPROC": True,
+    }
+    assert res_linux.aplicados[res_linux.RLIMIT_AS] == (
+        256 * 1024 * 1024,
+        256 * 1024 * 1024,
+    )
+
+    res_mac = _ResourceFalso(
+        falhar_em={_ResourceFalso.RLIMIT_AS, _ResourceFalso.RLIMIT_NPROC}
+    )
+    out_mac = fuzz_executor._aplicar_limites_filho(
+        cfg, mod_resource=res_mac, plataforma="darwin"
+    )
+    assert "RLIMIT_AS" not in out_mac
+    assert res_mac.RLIMIT_AS not in res_mac.aplicados
+    assert out_mac["RLIMIT_CPU"] is True
+    assert out_mac["RLIMIT_FSIZE"] is True
+    assert out_mac["RLIMIT_NPROC"] is False
