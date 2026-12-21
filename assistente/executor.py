@@ -67,7 +67,15 @@ def executar(codigo, tempo_limite=None):
         inicio = time.monotonic()
         try:
             r = subprocess.run(
-                [sys.executable, "-E", "-s", "-X", "utf8", "-m", "src.cli", "run",
+                [
+                    sys.executable,
+                    "-E",
+                    "-s",
+                    "-X",
+                    "utf8",
+                    "-m",
+                    "gurudev.cli",
+                    "run",
                  str(arquivo)],
                 cwd=RAIZ,
                 env=ambiente,

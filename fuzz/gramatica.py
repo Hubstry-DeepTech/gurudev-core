@@ -92,8 +92,8 @@ def _exemplo_de_regex(rx):
 
 class Gramatica:
     def __init__(self, vocabulario=None, semente=0):
-        from src import parser as mod_parser
-        import src.lexer.gurudev_lexer as L
+        from gurudev import parser as mod_parser
+        import gurudev.lexer.gurudev_lexer as L
 
         with contextlib.redirect_stdout(io.StringIO()):
             self.parser = mod_parser.build_parser(debug=False)
@@ -138,7 +138,7 @@ class Gramatica:
         # quase nunca chama a biblioteca padrão (medido no piloto: nativas.py em 66%)
         self.nativas, self.metodos = [], []
         try:
-            from src import interpreter as I, nativas as N
+            from gurudev import interpreter as I, nativas as N
             self.nativas = sorted(I.NATIVAS)
             self.metodos = sorted(set(N.StringMethods._METHODS) | set(N.ArrayMethods._METHODS))
         except Exception:  # noqa: BLE001 — gerador continua sem a API se a estrutura mudar
@@ -229,7 +229,7 @@ def main():
             print(g.programa())
             print("// ----")
         return
-    from src.lexer import build_lexer
+    from gurudev.lexer import build_lexer
     aceitos = 0
     for _ in range(a.n):
         prog = g.programa()

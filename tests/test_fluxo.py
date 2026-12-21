@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Testes de controle de fluxo: se/senao_se/senao, enquanto, para."""
 
-from src.parser import parse
+from gurudev.parser import parse
 
 
 def _parse_ok(code):

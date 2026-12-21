@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Testes de funcoes: definicao, chamada, return, params opcionais, #sem:"""
 
-from src.parser import parse
+from gurudev.parser import parse
 
 
 def _parse_ok(code):

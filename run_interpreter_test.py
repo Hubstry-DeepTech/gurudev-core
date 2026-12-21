@@ -6,8 +6,8 @@ Hubstry-DeepTech
 
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from src.parser import parse
-from src.interpreter import GuruDevInterpreter
+from gurudev.parser import parse
+from gurudev.interpreter import GuruDevInterpreter
 
 tests_passed = 0
 tests_failed = 0

@@ -28,7 +28,7 @@ def executa(codigo, tmp_path):
     arquivo = tmp_path / "ficha.guru"
     arquivo.write_text(codigo, "utf-8")
     return subprocess.run(
-        [sys.executable, "-m", "src.cli", "run", str(arquivo)],
+        [sys.executable, "-m", "gurudev.cli", "run", str(arquivo)],
         cwd=RAIZ,
         capture_output=True,
         text=True,

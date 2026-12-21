@@ -61,9 +61,9 @@ def familia_de(assin, res):
     partes = assin.split("|")
     status = partes[0]
     local = res.get("local") or ""
-    # Biblioteca padrão: a falha nasce em src/nativas.py ou na linha que chama a nativa.
+    # Biblioteca padrão: a falha nasce em gurudev/nativas.py ou na linha que chama a nativa.
     # A causa comum é a ausência de validação de argumentos nas nativas: uma família.
-    if status == "CRASH_INTERP" and (local.startswith("src/nativas.py") or "nativa(" in _linha_do_repo(local)):
+    if status == "CRASH_INTERP" and (local.startswith("gurudev/nativas.py") or "nativa(" in _linha_do_repo(local)):
         return "CRASH_INTERP|Nativas"
     if status == "TIMEOUT":
         local = res.get("local", "?")

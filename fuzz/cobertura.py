@@ -34,8 +34,8 @@ sys.path.insert(0, {repo!r}); sys.path.insert(0, {aqui!r})
 resource.setrlimit(resource.RLIMIT_AS, (1 << 30, 1 << 30))
 resource.setrlimit(resource.RLIMIT_FSIZE, (1 << 20, 1 << 20))
 from executor import _builtins_restritos, TempoEsgotado
-from src import parser as P, interpreter as I
-from src.lexer import build_lexer
+from gurudev import parser as P, interpreter as I
+from gurudev.lexer import build_lexer
 with contextlib.redirect_stdout(io.StringIO()):
     parser = P.build_parser(debug=False)
 I.builtins = _builtins_restritos()
@@ -97,8 +97,8 @@ def main():
         i, lote = i_lote
         dados = os.path.join(trabalho, f".coverage.corpus.{i}")
         try:
-            subprocess.run([sys.executable, "-m", "coverage", "run", "--branch", "--source=src",
-                            "--omit=src/parsetab.py", f"--data-file={dados}", script, *lote],
+            subprocess.run([sys.executable, "-m", "coverage", "run", "--branch", "--source=gurudev",
+                            "--omit=gurudev/parsetab.py", f"--data-file={dados}", script, *lote],
                            cwd=REPO, capture_output=True, timeout=a.timeout * len(lote) + 60)
         except subprocess.TimeoutExpired:
             falhos.append(i)

@@ -35,7 +35,7 @@ def _casos():
 @pytest.mark.parametrize("exemplo", list(_casos()))
 def test_exemplo_executa(exemplo):
     resultado = subprocess.run(
-        [sys.executable, "-m", "src.cli", "run", str(exemplo)],
+        [sys.executable, "-m", "gurudev.cli", "run", str(exemplo)],
         cwd=RAIZ,
         capture_output=True,
         text=True,
