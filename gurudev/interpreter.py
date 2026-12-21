@@ -146,6 +146,7 @@ class Ambiente:
 
     def __init__(self, pai=None):
         self.vars = {}
+        self.tipos = {}
         self.funcs = {}
         self.classes = {}
         self.frozen = set()
@@ -159,14 +160,24 @@ class Ambiente:
         raise GuruDevError(f"variavel '{nome}' nao definida")
 
     def set(self, nome, valor, freeze=False):
+        atual = self
+        while atual is not None:
+            if nome in atual.vars:
+                if nome in atual.frozen:
+                    raise GuruDevError(f"variavel '{nome}' imutavel (ACU)")
+                atual.vars[nome] = valor
+                if freeze:
+                    atual.frozen.add(nome)
+                return
+            atual = atual.pai
+        raise GuruDevError(f"variavel '{nome}' nao declarada")
+
+    def decl(self, nome, valor, tipo=None, freeze=False):
         if nome in self.frozen:
             raise GuruDevError(f"variavel '{nome}' imutavel (ACU)")
         self.vars[nome] = valor
-        if freeze:
-            self.frozen.add(nome)
-
-    def decl(self, nome, valor, freeze=False):
-        self.vars[nome] = valor
+        if tipo is not None:
+            self.tipos[nome] = tipo
         if freeze:
             self.frozen.add(nome)
 
@@ -436,7 +447,7 @@ class Interpreter:
         freeze = caso == "ACU"
         if caso == "ABL" and val is not None:
             val = copy.deepcopy(val)
-        self.env.decl(n.nome, val, freeze=freeze)
+        self.env.decl(n.nome, val, tipo=n.tipo, freeze=freeze)
         if caso == "DAT":
             self.recipients[n.nome] = val
 
@@ -478,11 +489,14 @@ class Interpreter:
         caso = n.caso_gramatical
         if caso == "ABL" and val is not None:
             val = copy.deepcopy(val)
-        if caso == "ACU":
-            self.env.set(n.alvo, val, freeze=True)
-        elif caso == "DAT":
-            self.env.set(n.alvo, val)
-            self.recipients[n.alvo] = val
+        if caso is not None:
+            freeze = caso == "ACU"
+            if self.env.has(n.alvo):
+                self.env.set(n.alvo, val, freeze=freeze)
+            else:
+                self.env.decl(n.alvo, val, freeze=freeze)
+            if caso == "DAT":
+                self.recipients[n.alvo] = val
         else:
             self.env.set(n.alvo, val)
 
@@ -657,42 +671,54 @@ class Interpreter:
     def _x_Retorno(self, n):
         raise ReturnSignal(self._e(n.valor) if n.valor else None)
 
+    def _executar_em_escopo(self, stmts):
+        old = self.env
+        self.env = Ambiente(pai=old)
+        try:
+            for s in stmts:
+                self._x(s)
+        finally:
+            self.env = old
+
     def _x_Se(self, n):
         if self._e(n.condicao):
-            for s in n.corpo_verdadeiro:
-                self._x(s)
+            self._executar_em_escopo(n.corpo_verdadeiro)
         elif isinstance(n.corpo_falso, Se):
             self._x(n.corpo_falso)
         elif n.corpo_falso:
-            for s in n.corpo_falso:
-                self._x(s)
+            self._executar_em_escopo(n.corpo_falso)
 
     def _x_Enquanto(self, n):
         while self._e(n.condicao):
             try:
-                for s in n.corpo:
-                    self._x(s)
+                self._executar_em_escopo(n.corpo)
             except BreakSignal:
                 break
             except ContinueSignal:
                 continue
 
     def _x_Para(self, n):
-        self._x(n.inicializacao)
-        while self._e(n.condicao):
-            try:
-                for s in n.corpo:
-                    self._x(s)
-                self._x(n.incremento)
-            except BreakSignal:
-                break
-            except ContinueSignal:
-                self._x(n.incremento)
-                continue
+        old = self.env
+        self.env = Ambiente(pai=old)
+        try:
+            self._x(n.inicializacao)
+            while self._e(n.condicao):
+                try:
+                    self._executar_em_escopo(n.corpo)
+                    self._x(n.incremento)
+                except BreakSignal:
+                    break
+                except ContinueSignal:
+                    self._x(n.incremento)
+                    continue
+        finally:
+            self.env = old
 
     def _x_ParaCada(self, n):
         iteravel = self.env.get(n.iteravel)
+        old = self.env
         for item in iteravel:
+            self.env = Ambiente(pai=old)
             self.env.decl(n.variavel, item)
             try:
                 for s in n.corpo:
@@ -701,6 +727,8 @@ class Interpreter:
                 break
             except ContinueSignal:
                 continue
+            finally:
+                self.env = old
 
     def _x_Break(self, n):
         raise BreakSignal()

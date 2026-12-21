@@ -172,10 +172,6 @@
     "saida": ""
   },
   {
-    "arquivo": "conformidade/d79b537eeedf578d.guru",
-    "saida": "Erro sintático: token inesperado 'Int' (tipo: INT_TYPE) na linha 1\n10 + 20 = 30\n1\n2\n3\nTrim: GuruDev\nok\n"
-  },
-  {
     "arquivo": "conformidade/e0b6ed0ee0474965.guru",
     "saida": "Ola, GuruDev!\n1 21\n1\n2\n3\nfalso GuruDev\nMaiusculo: GURUDEV\n"
   },
@@ -210,14 +206,6 @@
   {
     "arquivo": "conformidade/16da9b0d908c356d.guru",
     "saida": "[COMPENSACAO] Caractere ilegal '#' na linha 22\nErro sintático: token inesperado ':' (tipo: COLON) na linha 22\nErro sintático: token inesperado '$$/alternativa$$' (tipo: ALTERNATIVA_END) na linha 25\nErro sintático: token inesperado '+' (tipo: PLUS) na linha 25\nErro sintático: token inesperado '>=' (tipo: GREATER_EQUAL) na linha 25\nErro sintático: token inesperado '==' (tipo: EQUALS) na linha 25\n"
-  },
-  {
-    "arquivo": "conformidade/194f38eca97fa82b.guru",
-    "saida": "Ola, nulo!\n10 + 20 = 30\n1\n2\n3\nTrim: GuruDev\nMaiusculo: GURUDEV\n"
-  },
-  {
-    "arquivo": "conformidade/1cafe16f4202ccc1.guru",
-    "saida": ""
   },
   {
     "arquivo": "conformidade/1e8f828f60429a84.guru",

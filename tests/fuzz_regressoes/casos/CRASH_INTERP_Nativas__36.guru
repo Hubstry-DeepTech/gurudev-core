@@ -1,1 +1,1 @@
-v="";escrever(v.substituir(2,""));
+String v="";escrever(v.substituir(2,""));

@@ -1,1 +1,1 @@
-v=[];escrever(v.fatia("\u0000"));
+Array v=[];escrever(v.fatia("\u0000"));

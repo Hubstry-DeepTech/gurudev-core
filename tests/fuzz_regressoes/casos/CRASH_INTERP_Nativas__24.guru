@@ -1,1 +1,1 @@
-v="";escrever(v.repetir(""));
+String v="";escrever(v.repetir(""));

@@ -1,1 +1,1 @@
-v=[];escrever(v.inserir("a,b,c",1));
+Array v=[];escrever(v.inserir("a,b,c",1));

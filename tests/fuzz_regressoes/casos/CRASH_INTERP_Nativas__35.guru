@@ -1,1 +1,1 @@
-v=[];escrever(v.remover_ultimo());
+Array v=[];escrever(v.remover_ultimo());

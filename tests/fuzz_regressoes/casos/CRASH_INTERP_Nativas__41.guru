@@ -1,1 +1,1 @@
-v="";escrever(v.repetir(9223372036854775808));
+String v="";escrever(v.repetir(9223372036854775808));
