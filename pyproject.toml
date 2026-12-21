@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=83.0.0", "wheel"]
+requires = ["setuptools>=68.0", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -30,7 +30,20 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=6.2.0"]
+alexandria = [
+    "click>=8.1",
+]
+dev = [
+    "pytest>=8.0",
+    "coverage>=7.5",
+    "black>=24.0",
+    "flake8>=7.0",
+    "build>=1.2",
+    "twine>=5.0",
+]
+all = [
+    "gurudev-core[alexandria,dev]",
+]
 
 [project.urls]
 Homepage = "https://www.hubstry.dev"
@@ -41,9 +54,15 @@ Issues = "https://github.com/Hubstry-DeepTech/gurudev-core/issues"
 [project.scripts]
 gurudev = "gurudev.cli:main"
 
+[tool.setuptools]
+include-package-data = true
+
 [tool.setuptools.packages.find]
 where = ["."]
 include = ["gurudev*", "alexandria*"]
+
+[tool.setuptools.package-data]
+alexandria = ["data/*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests", "assistente", "benchmarks"]

@@ -1,1 +1,3 @@
+# Dependencias runtime minimas (fonte canonica: pyproject.toml).
+# Extras opcionais: pip install -e ".[alexandria]" | pip install -e ".[dev]" | pip install -e ".[all]"
 ply>=3.11

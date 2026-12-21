@@ -59,7 +59,9 @@ class LanguageAnalyzer:
                 / "programming_languages.json"
             )
             pkg_path = (
-                Path(__file__).resolve().parent / "data" / "programming_languages.json"
+                Path(__file__).resolve().parent.parent
+                / "data"
+                / "programming_languages.json"
             )
             if dev_path.exists():
                 data_path = dev_path
