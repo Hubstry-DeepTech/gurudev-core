@@ -1,1 +1,1 @@
-v="";escrever(v.ultimo_indice([]));
+String v="";escrever(v.ultimo_indice([]));

@@ -1,1 +1,1 @@
-v="";escrever(v.indice());
+String v="";escrever(v.indice());

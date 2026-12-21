@@ -1,1 +1,1 @@
-v="";escrever(v.dividir(1));
+String v="";escrever(v.dividir(1));

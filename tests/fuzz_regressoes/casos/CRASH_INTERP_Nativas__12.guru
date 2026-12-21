@@ -1,1 +1,1 @@
-v=[];escrever(v.push());
+Array v=[];escrever(v.push());

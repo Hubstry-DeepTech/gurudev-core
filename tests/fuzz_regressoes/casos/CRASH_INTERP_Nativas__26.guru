@@ -1,1 +1,1 @@
-v=[2];escrever(v.filtrar(0));
+Array v=[2];escrever(v.filtrar(0));

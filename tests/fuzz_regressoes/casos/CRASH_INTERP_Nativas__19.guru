@@ -1,1 +1,1 @@
-v=[];escrever(v.primeiro());
+Array v=[];escrever(v.primeiro());
