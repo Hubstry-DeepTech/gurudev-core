@@ -122,3 +122,103 @@ def test_operacoes_validas_com_bool_e_numeros_permanecem_funcionais():
     assert interp.env.get("n1") is False
     assert interp.env.get("n2") is True
     assert interp.env.get("cmp") is True
+
+
+# --- LING-02: validacao de tipos, divisao por zero, A1/B1/C1, ==/!= ---
+
+
+@pytest.mark.parametrize(
+    "expr",
+    [
+        '"abc" * 3',
+        '3 * "abc"',
+        '"ção🙂" * 2147483648',
+        "[1, 2] * 3",
+        "3 * [1, 2]",
+        '"A" - "B"',
+        '"A" - 1',
+        '3 / ": "',
+        '"Area: " % 2',
+        "[1] + 2",
+        "2 + [1]",
+        '2 < "a"',
+        '10.0 <= ", tenho "',
+        '", tenho " >= 10.0',
+        "7.0 > []",
+        '-"ABC"',
+        "-[1, 2]",
+    ],
+)
+def test_ling02_operadores_recusam_tipos_incompativeis(expr):
+    with pytest.raises(GuruDevError):
+        _executar(f"Object x = {expr};")
+
+
+@pytest.mark.parametrize("expr", ["10 / 0", "10 / 0.0", "10 % 0", "3.0 % 0.0"])
+def test_ling02_divisao_e_modulo_por_zero_levantam_gurudev_error(expr):
+    with pytest.raises(GuruDevError, match="divisao por zero"):
+        _executar(f"Float x = {expr};")
+
+
+def test_ling02_b1_string_concatena_com_qualquer_tipo():
+    codigo = """
+    String a = "x = " + 10;
+    String b = 3.5 + "m";
+    String c = "v=" + [1, 2];
+    String d = "ok=" + verdadeiro;
+    """
+    interp = _executar(codigo)
+    assert interp.env.get("a") == "x = 10"
+    assert interp.env.get("b") == "3.5m"
+    assert interp.env.get("c") == "v=[1, 2]"
+    assert interp.env.get("d") == "ok=verdadeiro"
+
+
+def test_ling02_c1_array_mais_array_concatena_sem_mutar():
+    codigo = """
+    Array a = [1, 2];
+    Array b = [3, 4];
+    Array c = a + b;
+    """
+    interp = _executar(codigo)
+    assert interp.env.get("a") == [1, 2]
+    assert interp.env.get("b") == [3, 4]
+    assert interp.env.get("c") == [1, 2, 3, 4]
+
+
+def test_ling02_comparacao_ordenada_de_strings_e_numeros():
+    codigo = """
+    Bool s1 = "abc" < "abd";
+    Bool s2 = "b" >= "a";
+    Bool n1 = 2 < 2.5;
+    Bool n2 = 3.0 >= 3;
+    """
+    interp = _executar(codigo)
+    assert interp.env.get("s1") is True
+    assert interp.env.get("s2") is True
+    assert interp.env.get("n1") is True
+    assert interp.env.get("n2") is True
+
+
+def test_ling02_igualdade_estrita_entre_bool_e_numeros():
+    codigo = """
+    Bool eq1 = verdadeiro == 1;
+    Bool eq2 = falso == 0;
+    Bool eq3 = verdadeiro == 1.0;
+    Bool eq4 = 1 == verdadeiro;
+    Bool ne1 = verdadeiro != 1;
+    Bool ne2 = falso != 0;
+    Bool eq_num = 1 == 1.0;
+    Bool eq_bool = verdadeiro == true;
+    Bool eq_arr = [verdadeiro] == [1];
+    """
+    interp = _executar(codigo)
+    assert interp.env.get("eq1") is False
+    assert interp.env.get("eq2") is False
+    assert interp.env.get("eq3") is False
+    assert interp.env.get("eq4") is False
+    assert interp.env.get("ne1") is True
+    assert interp.env.get("ne2") is True
+    assert interp.env.get("eq_num") is True
+    assert interp.env.get("eq_bool") is True
+    assert interp.env.get("eq_arr") is False

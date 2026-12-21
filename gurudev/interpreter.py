@@ -19,11 +19,41 @@ def _eh_numero(v) -> bool:
     return isinstance(v, (int, float)) and not isinstance(v, bool)
 
 
-def _rejeitar_bool(op, *valores):
-    """Recusa Bool em operacoes aritmeticas e comparacoes ordenadas."""
-    for v in valores:
-        if isinstance(v, bool):
-            raise GuruDevError(f"operador '{op}' nao aceita Bool")
+def _nome_tipo(v) -> str:
+    """Retorna nome legivel do tipo GuruDev de um valor."""
+    if isinstance(v, bool):
+        return "Bool"
+    if isinstance(v, int):
+        return "Int"
+    if isinstance(v, float):
+        return "Float"
+    if isinstance(v, str):
+        return "String"
+    if isinstance(v, list):
+        return "Array"
+    if isinstance(v, dict):
+        return "Object"
+    if isinstance(v, Instancia):
+        return v.classe
+    if v is None:
+        return "Void"
+    return type(v).__name__
+
+
+def _erro_operador(op, *valores, lineno=0) -> "GuruDevError":
+    """Cria GuruDevError descritivo com operador, tipos e linha."""
+    tipos = " e ".join(_nome_tipo(v) for v in valores)
+    sufixo = f" (linha {lineno})" if lineno else ""
+    return GuruDevError(f"operador '{op}' nao suportado para {tipos}{sufixo}")
+
+
+def _iguais(a, b) -> bool:
+    """Igualdade estrita entre Bool e numeros (True == 1 e False)."""
+    if isinstance(a, bool) != isinstance(b, bool):
+        return False
+    if isinstance(a, list) and isinstance(b, list):
+        return len(a) == len(b) and all(_iguais(x, y) for x, y in zip(a, b))
+    return a == b
 
 
 # Contrato de tipos dos atributos de classe. Apenas os tipos primitivos
@@ -778,45 +808,53 @@ class Interpreter:
             return bool(self._e(n.direita))
         left = self._e(n.esquerda)
         right = self._e(n.direita)
+        lineno = getattr(n, "lineno", 0)
         if op == "+":
             if isinstance(left, str) or isinstance(right, str):
                 return Builtins._repr(left) + Builtins._repr(right)
-            _rejeitar_bool(op, left, right)
-            return left + right
-        if op == "-":
-            _rejeitar_bool(op, left, right)
-            return left - right
-        if op == "*":
-            _rejeitar_bool(op, left, right)
-            return left * right
-        if op == "/":
-            _rejeitar_bool(op, left, right)
-            return left / right
-        if op == "%":
-            _rejeitar_bool(op, left, right)
+            if _eh_numero(left) and _eh_numero(right):
+                return left + right
+            if isinstance(left, list) and isinstance(right, list):
+                return list(left) + list(right)
+            raise _erro_operador(op, left, right, lineno=lineno)
+        if op in ("-", "*", "/", "%"):
+            if not (_eh_numero(left) and _eh_numero(right)):
+                raise _erro_operador(op, left, right, lineno=lineno)
+            if op == "-":
+                return left - right
+            if op == "*":
+                return left * right
+            if right == 0:
+                sufixo = f" (linha {lineno})" if lineno else ""
+                raise GuruDevError(f"divisao por zero{sufixo}")
+            if op == "/":
+                return left / right
             return left % right
         if op == "==":
-            return left == right
+            return _iguais(left, right)
         if op == "!=":
-            return left != right
-        if op == "<":
-            _rejeitar_bool(op, left, right)
-            return left < right
-        if op == ">":
-            _rejeitar_bool(op, left, right)
-            return left > right
-        if op == "<=":
-            _rejeitar_bool(op, left, right)
-            return left <= right
-        if op == ">=":
-            _rejeitar_bool(op, left, right)
+            return not _iguais(left, right)
+        if op in ("<", ">", "<=", ">="):
+            mesmos_tipos = (_eh_numero(left) and _eh_numero(right)) or (
+                isinstance(left, str) and isinstance(right, str)
+            )
+            if not mesmos_tipos:
+                raise _erro_operador(op, left, right, lineno=lineno)
+            if op == "<":
+                return left < right
+            if op == ">":
+                return left > right
+            if op == "<=":
+                return left <= right
             return left >= right
         raise GuruDevError(f"operador desconhecido: {op}")
 
     def _x_OperacaoUnaria(self, n):
         val = self._e(n.operando)
+        lineno = getattr(n, "lineno", 0)
         if n.operador == "-":
-            _rejeitar_bool("-", val)
+            if not _eh_numero(val):
+                raise _erro_operador("-", val, lineno=lineno)
             return -val
         if n.operador == "!":
             return not val

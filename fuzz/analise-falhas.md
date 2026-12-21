@@ -92,7 +92,7 @@ determinístico e com triagem, esclarece os três:
   dicionário) convertem `break`/`continue` em `GuruDevError`.
   **Corrigida no PR de correções F1–F4.**
 
-### F5 — operadores sem checagem de tipo (P2)
+### F5 — operadores sem checagem de tipo (P2) — CORRIGIDA (LING-02)
 
 - Família: `CRASH_INTERP|TypeError|_x_OperacaoBinaria` (9 assinaturas, uma por
   operador) e `CRASH_INTERP|ZeroDivisionError|_x_OperacaoBinaria` (2). Ocorrências: 1.354.
@@ -103,14 +103,16 @@ determinístico e com triagem, esclarece os três:
   divisão por zero viram `TypeError`/`ZeroDivisionError`.
 - Observação: o mesmo atalho herda semânticas do Python que talvez não sejam
   desejadas na linguagem, como `"ab" * 3` e `"a" % x` (formatação de string).
-- Correção sugerida: validar tipos por operador e levantar `GuruDevError` com a
-  linha e os tipos; tratar divisão e módulo por zero.
+- Correção: tabela explícita de tipos por operador em `_x_OperacaoBinaria`
+  levantando `GuruDevError` com linha e tipos; divisão e módulo por zero tratados
+  com `GuruDevError`. **Corrigida em LING-02.**
 
-### F6 — operador unário sem checagem de tipo (P2)
+### F6 — operador unário sem checagem de tipo (P2) — CORRIGIDA (LING-02)
 
 - Família: `CRASH_INTERP|TypeError|_x_OperacaoUnaria`. Ocorrências: 243.
 - Caso mínimo: `return-"ABC";`.
-- Causa e correção: as mesmas de F5, em `_x_OperacaoUnaria`.
+- Causa e correção: unário `-` exige número (`_eh_numero`) em `_x_OperacaoUnaria`,
+  levantando `GuruDevError` para outros tipos. **Corrigida em LING-02.**
 
 ### F7 — biblioteca padrão sem validação de argumentos (P2)
 
@@ -155,14 +157,15 @@ determinístico e com triagem, esclarece os três:
 - Correção sugerida: checar aridade em `_x_ChamadaFuncao`; limitar profundidade
   e levantar `GuruDevError("profundidade máxima de recursão")`.
 
-### F10 — repetição de texto sem limite de memória (P3)
+### F10 — repetição de texto sem limite de memória (P3) — CORRIGIDA (LING-02)
 
 - Família: `MEMORIA`. Ocorrências: 2.
 - Caso mínimo: `if("ção🙂"*2147483648){}`.
 - Causa: `*` entre texto e inteiro usa a repetição do Python; com um inteiro
   grande, tenta alocar gigabytes.
-- Correção sugerida: decidir se `texto * inteiro` existe na linguagem; se
-  existir, impor um limite de tamanho do resultado.
+- Correção: decisão A1 — `String * Int` e `Array * Int` proibidos em `*`
+  (exige número × número; repetição explícita via `texto.repetir(n)`).
+  **Corrigida em LING-02.**
 
 ## Segurança
 
@@ -221,10 +224,6 @@ bug: cada uma aparece no relatório do pytest como XFAIL com o motivo, e qualque
 correção faz o teste falhar como XPASS até o marcador ser removido.
 
 ```xfail
-CRASH_INTERP|TypeError|_x_OperacaoBinaria: F5 (P2) operadores delegam ao Python sem checar tipos; ver fuzz/analise-falhas.md
-CRASH_INTERP|ZeroDivisionError|_x_OperacaoBinaria: F5 (P2) divisão e módulo por zero sem tratamento; ver fuzz/analise-falhas.md
-CRASH_INTERP|TypeError|_x_OperacaoUnaria: F6 (P2) operador unário sem checagem de tipo; ver fuzz/analise-falhas.md
 CRASH_INTERP|Nativas: F7 (P2) biblioteca padrão sem validação de argumentos; ver fuzz/analise-falhas.md
 RECURSAO|RecursionError|get_func: F9 (P3) recursão sem limite da linguagem e aridade não checada; ver fuzz/analise-falhas.md
-MEMORIA||?: F10 (P3) repetição de texto sem limite de tamanho; ver fuzz/analise-falhas.md
 ```
