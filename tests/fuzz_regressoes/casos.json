@@ -314,20 +314,17 @@
   {
     "arquivo": "casos/CRASH_INTERP_TypeError__x_OperacaoBinaria__7.guru",
     "familia": "CRASH_INTERP|TypeError|_x_OperacaoBinaria",
-    "assinatura": "CRASH_INTERP|TypeError|src/interpreter.py:684 _x_OperacaoBinaria",
-    "xfail": "F5 (P2) operadores delegam ao Python sem checar tipos; ver fuzz/analise-falhas.md"
+    "assinatura": "CRASH_INTERP|TypeError|src/interpreter.py:684 _x_OperacaoBinaria"
   },
   {
     "arquivo": "casos/CRASH_INTERP_TypeError__x_OperacaoBinaria__8.guru",
     "familia": "CRASH_INTERP|TypeError|_x_OperacaoBinaria",
-    "assinatura": "CRASH_INTERP|TypeError|src/interpreter.py:688 _x_OperacaoBinaria",
-    "xfail": "F5 (P2) operadores delegam ao Python sem checar tipos; ver fuzz/analise-falhas.md"
+    "assinatura": "CRASH_INTERP|TypeError|src/interpreter.py:688 _x_OperacaoBinaria"
   },
   {
     "arquivo": "casos/CRASH_INTERP_TypeError__x_OperacaoBinaria__9.guru",
     "familia": "CRASH_INTERP|TypeError|_x_OperacaoBinaria",
-    "assinatura": "CRASH_INTERP|TypeError|src/interpreter.py:686 _x_OperacaoBinaria",
-    "xfail": "F5 (P2) operadores delegam ao Python sem checar tipos; ver fuzz/analise-falhas.md"
+    "assinatura": "CRASH_INTERP|TypeError|src/interpreter.py:686 _x_OperacaoBinaria"
   },
   {
     "arquivo": "casos/CRASH_INTERP_TypeError__x_OperacaoUnaria__1.guru",
@@ -344,8 +341,7 @@
   {
     "arquivo": "casos/CRASH_INTERP_ZeroDivisionError__x_OperacaoBinaria__2.guru",
     "familia": "CRASH_INTERP|ZeroDivisionError|_x_OperacaoBinaria",
-    "assinatura": "CRASH_INTERP|ZeroDivisionError|src/interpreter.py:687 _x_OperacaoBinaria",
-    "xfail": "F5 (P2) divisão e módulo por zero sem tratamento; ver fuzz/analise-falhas.md"
+    "assinatura": "CRASH_INTERP|ZeroDivisionError|src/interpreter.py:687 _x_OperacaoBinaria"
   },
   {
     "arquivo": "casos/CRASH_PARSER_AttributeError_visitar__1.guru",
