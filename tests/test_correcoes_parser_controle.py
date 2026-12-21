@@ -51,8 +51,10 @@ def test_elif_sem_else_executa_o_ramo_certo(capsys, x, n_elif, ultima):
 
 
 def test_senao_se_sem_senao(capsys):
-    code = 'Int x = 2; se (x == 1) { escrever("a"); } senao_se (x == 2) ' \
+    code = (
+        'Int x = 2; se (x == 1) { escrever("a"); } senao_se (x == 2) '
         '{ escrever("b"); }'
+    )
     assert _saida(capsys, code) == ["b"]
 
 
@@ -81,9 +83,7 @@ def test_atribuicao_com_caso_altera_a_instancia():
 def test_caso_gramatical_fica_registrado_na_ast():
     no = parse("ACU.c.v = 5;").elementos[0]
     assert isinstance(no, PropAtribuicao)
-    assert (no.caso_gramatical, no.objeto, no.propriedade) == (
-        "ACU", "c", "v"
-    )
+    assert (no.caso_gramatical, no.objeto, no.propriedade) == ("ACU", "c", "v")
 
 
 # ------------------------------------------------------------------

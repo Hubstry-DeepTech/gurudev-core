@@ -52,8 +52,10 @@ __all__ = [
     "ResultadoContencao",
 ]
 
+
 def get_version():
     return __version__
+
 
 def get_info():
     return {
@@ -61,5 +63,5 @@ def get_info():
         "version": __version__,
         "author": __author__,
         "company": __company__,
-        "url": "https://github.com/marcusvmendes/gurudev-core"
+        "url": "https://github.com/marcusvmendes/gurudev-core",
     }

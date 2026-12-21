@@ -13,17 +13,16 @@ Cobre:
 
 import sys
 import os
-import math
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-from src.quantum_result import QuantumResult
-from src.interpreter import Interpreter, Bloco
-
+from src.quantum_result import QuantumResult  # noqa: E402
+from src.interpreter import Interpreter, Bloco  # noqa: E402
 
 # ═══════════════════════════════════════════════════════════
 # HELPER — criar Bloco mock
 # ═══════════════════════════════════════════════════════════
+
 
 def make_bloco(
     gm_ontologia="acao",
@@ -56,6 +55,7 @@ def make_bloco(
 # QUANTUM RESULT
 # ═══════════════════════════════════════════════════════════
 
+
 class TestQuantumResult:
     """Testes para QuantumResult."""
 
@@ -84,9 +84,7 @@ class TestQuantumResult:
 
     def test_entropy_uniforme_maxima(self):
         """Entropia maxima para distribuicao uniforme de 2 qubits."""
-        qr = QuantumResult.from_counts(
-            {"00": 256, "01": 256, "10": 256, "11": 256}
-        )
+        qr = QuantumResult.from_counts({"00": 256, "01": 256, "10": 256, "11": 256})
         assert abs(qr.entropy - 2.0) < 0.05  # log2(4) = 2
 
     def test_entropy_zero(self):
@@ -134,11 +132,15 @@ class TestQuantumResult:
     def test_simulate_com_perfil(self):
         """Simulacao com perfil rho3 alto deve ser mais concentrada."""
         qr_concentrado = QuantumResult.simulate(
-            n_qubits=2, shots=10000, seed=42,
+            n_qubits=2,
+            shots=10000,
+            seed=42,
             perfil_rho=[0.9, 0.9, 0.9, 0.3, 0.2, 0.1],  # rho3 alto
         )
         qr_disperso = QuantumResult.simulate(
-            n_qubits=2, shots=10000, seed=42,
+            n_qubits=2,
+            shots=10000,
+            seed=42,
             perfil_rho=[0.3, 0.2, 0.1, 0.3, 0.3, 0.9],  # rho6 alto
         )
         # Entropia do disperso deve ser maior ou igual
@@ -172,6 +174,7 @@ class TestQuantumResult:
 # ═══════════════════════════════════════════════════════════
 # INTERPRETER — QUANTUM DISPATCH
 # ═══════════════════════════════════════════════════════════
+
 
 class TestInterpreterQuantumDispatch:
     """Testes para dispatch quantico no interpretador."""
@@ -272,6 +275,7 @@ class TestInterpreterQuantumDispatch:
 # INTERPRETER — PARADIGMA QUANTICO
 # ═══════════════════════════════════════════════════════════
 
+
 class TestQuantumParadigmDetection:
     """Testes para deteccao de paradigma quantico."""
 
@@ -312,6 +316,7 @@ class TestQuantumParadigmDetection:
 # ═══════════════════════════════════════════════════════════
 # INTERPRETER — R6 HEXARRELACIONAL
 # ═══════════════════════════════════════════════════════════
+
 
 class TestHexarelationalVector:
     """Testes para vetor hexarrelacional R6."""
@@ -358,6 +363,7 @@ class TestHexarelationalVector:
 # ═══════════════════════════════════════════════════════════
 # INTERPRETER — H_ONTOLÓGICO COM R6
 # ═══════════════════════════════════════════════════════════
+
 
 class TestHOntologicoR6:
     """Testes para _h_ontologico com R6 hexarrelacional."""

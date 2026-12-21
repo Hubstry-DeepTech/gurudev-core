@@ -1,7 +1,9 @@
-import sys, os
+import os
+import sys
+
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-from src.parser import parse
-from src.interpreter import Interpreter, GuruDevError
+from src.parser import parse  # noqa: E402
+from src.interpreter import Interpreter, GuruDevError  # noqa: E402
 
 
 def _run(code):
@@ -20,11 +22,16 @@ class TestInterpreterBasico:
         assert i.env.get("r") == 42
 
     def test_soma(self):
-        i = _run("funcao soma(Int a, Int b) -> Int { return a + b; } Int r = soma(3, 4);")
+        i = _run(
+            "funcao soma(Int a, Int b) -> Int { return a + b; } Int r = soma(3, 4);"
+        )
         assert i.env.get("r") == 7
 
     def test_string_concat(self):
-        i = _run('funcao saudacao(String nome) -> String { return "oi " + nome; } Int r = saudacao("mundo");')
+        i = _run(
+            'funcao saudacao(String nome) -> String { return "oi " + nome; } '
+            'Int r = saudacao("mundo");'
+        )
         assert i.env.get("r") == "oi mundo"
 
 

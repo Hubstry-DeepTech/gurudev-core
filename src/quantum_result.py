@@ -17,7 +17,7 @@ Referencia: Machado (2026b). pi*sqrt(f(A)) e Computacao Quantica.
 
 import math
 import random
-from typing import Dict, List, Optional, Any, Tuple
+from typing import Dict, List, Optional, Any
 from dataclasses import dataclass, field
 
 
@@ -106,7 +106,9 @@ class QuantumResult:
             Resultado amostrado
         """
         if self.is_error:
-            raise RuntimeError(f"Nao e possivel colapsar resultado com erro: {self.erro}")
+            raise RuntimeError(
+                f"Nao e possivel colapsar resultado com erro: {self.erro}"
+            )
 
         if not self.counts:
             raise RuntimeError("Nenhum resultado para colapsar — counts vazio")
@@ -201,7 +203,7 @@ class QuantumResult:
             QuantumResult simulado
         """
         rng = random.Random(seed)
-        n_outcomes = 2 ** n_qubits
+        n_outcomes = 2**n_qubits
 
         # Perfil influencia a concentracao da distribuicao
         if perfil_rho and len(perfil_rho) >= 6:
@@ -220,7 +222,11 @@ class QuantumResult:
         for i in range(n_outcomes):
             if concentracao > 0:
                 # Concentrado: resultado 0 dominante
-                w = base_weight * (1.0 + concentracao * (n_outcomes - 1)) if i == 0 else base_weight * (1.0 - concentracao)
+                w = (
+                    base_weight * (1.0 + concentracao * (n_outcomes - 1))
+                    if i == 0
+                    else base_weight * (1.0 - concentracao)
+                )
             elif concentracao < 0:
                 # Disperso: distribuicao mais uniforme
                 w = base_weight * (1.0 + concentracao * 0.5)

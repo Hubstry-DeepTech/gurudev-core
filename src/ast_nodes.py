@@ -10,14 +10,15 @@ v1.1 changes: Added PropAtribuicao (property assignment)
 from dataclasses import dataclass, field
 from typing import List, Optional, Any
 
-
 # ============================================================
 # BASE
 # ============================================================
 
+
 @dataclass
 class Node:
     """No base da AST. Todos os nos herdam deste."""
+
     lineno: int = 0
     gm_ontologia: Optional[str] = None
     gm_campo: Optional[str] = None
@@ -30,9 +31,11 @@ class Node:
 # PROGRAMA
 # ============================================================
 
+
 @dataclass
 class Programa(Node):
     """No raiz: o programa completo."""
+
     elementos: List[Node] = field(default_factory=list)
 
 
@@ -40,9 +43,11 @@ class Programa(Node):
 # BLOCO TRIPLO
 # ============================================================
 
+
 @dataclass
 class Sobrescrita(Node):
     """Metadados semanticos do bloco."""
+
     contextos: List[str] = field(default_factory=list)
     nivel: Optional[str] = None
     raiz: Optional[str] = None
@@ -54,6 +59,7 @@ class Sobrescrita(Node):
 @dataclass
 class SubescritaLinguagem(Node):
     """Codigo em linguagem estrangeira."""
+
     linguagem: str = ""
     conteudo: str = ""
     tipo_mapeamento: Optional[str] = None
@@ -63,17 +69,19 @@ class SubescritaLinguagem(Node):
 @dataclass
 class Bloco(Node):
     """Bloco triplo: sobrescrita + codigo + subescritas."""
+
     sobrescrita: Optional[Sobrescrita] = None
     codigo: List[Node] = field(default_factory=list)
     subescritas: List[SubescritaLinguagem] = field(default_factory=list)
-    compensacao: Optional['BlocoCompensacao'] = None
-    plastico: Optional['BlocoPlastico'] = None
-    modulacao: Optional['BlocoModulacao'] = None
+    compensacao: Optional["BlocoCompensacao"] = None
+    plastico: Optional["BlocoPlastico"] = None
+    modulacao: Optional["BlocoModulacao"] = None
 
 
 # ============================================================
 # BLOCOS DE INTEROPERABILIDADE
 # ============================================================
+
 
 @dataclass
 class BlocoErro(Node):
@@ -124,9 +132,11 @@ class BlocoModulacao(Node):
 # DECLARACOES E DEFINICOES
 # ============================================================
 
+
 @dataclass
 class DeclaracaoVariavel(Node):
-    """Ex: String nome = "Guilherme"; """
+    """Ex: String nome = "Guilherme";"""
+
     tipo: str = ""
     nome: str = ""
     valor: Optional[Node] = None
@@ -137,8 +147,9 @@ class DeclaracaoVariavel(Node):
 @dataclass
 class DefinicaoFuncao(Node):
     """Ex: NOM funcao calcular(Int x, Int y) -> Float { ... }"""
+
     nome: str = ""
-    parametros: List['Parametro'] = field(default_factory=list)
+    parametros: List["Parametro"] = field(default_factory=list)
     tipo_retorno: Optional[str] = None
     corpo: List[Node] = field(default_factory=list)
     caso_gramatical: Optional[str] = None
@@ -156,6 +167,7 @@ class Parametro(Node):
 @dataclass
 class DefinicaoClasse(Node):
     """Ex: NOM classe Pessoa extends SerVivo implements Autenticavel { ... }"""
+
     nome: str = ""
     superclasse: Optional[str] = None
     interfaces: List[str] = field(default_factory=list)
@@ -168,9 +180,11 @@ class DefinicaoClasse(Node):
 # ORACOES DE CODIGO (Statements)
 # ============================================================
 
+
 @dataclass
 class Atribuicao(Node):
     """Ex: nome = valor;"""
+
     alvo: str = ""
     valor: Optional[Node] = None
     caso_gramatical: Optional[str] = None
@@ -183,6 +197,7 @@ class PropAtribuicao(Node):
     caso_gramatical registra o caso declarado (ACU, NOM...); a execucao e a
     mesma de obj.prop = valor.
     """
+
     objeto: str = ""
     propriedade: str = ""
     valor: Optional[Node] = None
@@ -192,6 +207,7 @@ class PropAtribuicao(Node):
 @dataclass
 class Retorno(Node):
     """Ex: return valor; / retorna valor;"""
+
     valor: Optional[Node] = None
 
 
@@ -209,9 +225,11 @@ class Continue(Node):
 # ANOTACOES
 # ============================================================
 
+
 @dataclass
 class AnotacaoSemantica(Node):
     """#sem: puro / #sem: efeito / #sem: expressao (Buhler - Organon)"""
+
     valor: str = ""
 
 
@@ -219,9 +237,11 @@ class AnotacaoSemantica(Node):
 # CONTROLE DE FLUXO
 # ============================================================
 
+
 @dataclass
 class Se(Node):
     """if/se - corpo_falso pode ser List[Node] (else) ou Se (elif chain)"""
+
     condicao: Optional[Node] = None
     corpo_verdadeiro: List[Node] = field(default_factory=list)
     corpo_falso: Any = None  # None | List[Node] | Se (para elif)
@@ -230,6 +250,7 @@ class Se(Node):
 @dataclass
 class Para(Node):
     """for/para (estilo C)"""
+
     inicializacao: Optional[Node] = None
     condicao: Optional[Node] = None
     incremento: Optional[Node] = None
@@ -239,6 +260,7 @@ class Para(Node):
 @dataclass
 class ParaCada(Node):
     """for-each: para (Tipo item : colecao)"""
+
     tipo: str = ""
     variavel: str = ""
     iteravel: str = ""
@@ -248,6 +270,7 @@ class ParaCada(Node):
 @dataclass
 class Enquanto(Node):
     """while/enquanto"""
+
     condicao: Optional[Node] = None
     corpo: List[Node] = field(default_factory=list)
 
@@ -255,6 +278,7 @@ class Enquanto(Node):
 # ============================================================
 # EXECUCAO SERIE/PARALELO
 # ============================================================
+
 
 @dataclass
 class ExecucaoSerie(Node):
@@ -269,6 +293,7 @@ class ExecucaoParalelo(Node):
 @dataclass
 class ExecucaoEm(Node):
     """em python { ... } / em rust { ... }"""
+
     linguagem: str = ""
     corpo: List[Node] = field(default_factory=list)
 
@@ -277,15 +302,18 @@ class ExecucaoEm(Node):
 # PRODUCOES DE VALOR (Expressions)
 # ============================================================
 
+
 @dataclass
 class ArrayLiteral(Node):
     """Array literal: [expr1, expr2, ...]"""
+
     elementos: List[Node] = field(default_factory=list)
 
 
 @dataclass
 class Literal(Node):
     """String, Int, Float, Bool literal"""
+
     valor: Any = None
     tipo: str = ""
 
@@ -298,6 +326,7 @@ class Identificador(Node):
 @dataclass
 class ChamadaFuncao(Node):
     """Ex: VOC.minhaFuncao(arg1, arg2)"""
+
     nome: str = ""
     argumentos: List[Node] = field(default_factory=list)
     caso_gramatical: Optional[str] = None
@@ -306,6 +335,7 @@ class ChamadaFuncao(Node):
 @dataclass
 class ChamadaMetodo(Node):
     """Ex: objeto.metodo(arg1, arg2)"""
+
     objeto: str = ""
     metodo: str = ""
     argumentos: List[Node] = field(default_factory=list)
@@ -315,6 +345,7 @@ class ChamadaMetodo(Node):
 @dataclass
 class OperacaoBinaria(Node):
     """Ex: a + b, x == y, p && q"""
+
     esquerda: Optional[Node] = None
     operador: str = ""
     direita: Optional[Node] = None
@@ -323,6 +354,7 @@ class OperacaoBinaria(Node):
 @dataclass
 class OperacaoUnaria(Node):
     """Ex: -x, !flag"""
+
     operador: str = ""
     operando: Optional[Node] = None
 
@@ -330,6 +362,7 @@ class OperacaoUnaria(Node):
 @dataclass
 class AcessoPropriedade(Node):
     """Ex: GEN.usuario.nome"""
+
     objeto: str = ""
     propriedade: str = ""
     caso_gramatical: Optional[str] = None

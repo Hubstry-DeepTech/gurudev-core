@@ -164,10 +164,7 @@ def test_propriedade_desconhecida_continua_none(codigo):
 
 
 def test_metodos_de_texto_da_linguagem_continuam(capsys):
-    _run(
-        'String s = "  guru  "; String t = s.trim();'
-        " escrever(t.maiusculo());"
-    )
+    _run('String s = "  guru  "; String t = s.trim();' " escrever(t.maiusculo());")
     assert capsys.readouterr().out.strip() == "GURU"
 
 

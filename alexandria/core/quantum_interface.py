@@ -18,13 +18,13 @@ Referencia: Machado (2026b). pi*sqrt(f(A)) e Computacao Quantica.
 """
 
 from enum import Enum
-from typing import Dict, List, Optional, Tuple, Any, Set
-from dataclasses import dataclass, field
-
+from typing import Dict, List, Optional, Any, Set
+from dataclasses import dataclass
 
 # ═══════════════════════════════════════════════════════════
 # ENUM — Tipos de Delegação Quântica
 # ═══════════════════════════════════════════════════════════
+
 
 class TipoDelegacao(Enum):
     """
@@ -50,6 +50,7 @@ class TipoDelegacao(Enum):
       como garantia de que a informação quântica não é dissipada.
       Caso canônico: QKD (distribuição de chaves quânticas), Seção 6.5.
     """
+
     EMERGENCIA = "emergencia"
     ANOMALIA = "anomalia"
     EQUILIBRIO = "equilibrio"
@@ -65,10 +66,10 @@ class TipoDelegacao(Enum):
 # GuruDev não as implementa porque violam os princípios
 # fundamentais da contenção constitucional quântica.
 AUSENTES_QUANTICO: Set[str] = {
-    "clonar_estado",       # Teorema da não-clonagem (ρ₃ limit)
-    "medir_sem_colapso",   # Colapso é irreversível por construção
-    "copiar_qubit",        # Consequência do teorema da não-clonagem
-    "determinar_fase",     # Fase global é fisicamente inacessível
+    "clonar_estado",  # Teorema da não-clonagem (ρ₃ limit)
+    "medir_sem_colapso",  # Colapso é irreversível por construção
+    "copiar_qubit",  # Consequência do teorema da não-clonagem
+    "determinar_fase",  # Fase global é fisicamente inacessível
 }
 
 
@@ -76,9 +77,9 @@ AUSENTES_QUANTICO: Set[str] = {
 # THRESHOLDS — Limiares de Classificação
 # ═══════════════════════════════════════════════════════════
 
-THRESHOLD_EMERGENCIA_RHO6 = 0.70   # ρ₆ > 0.70 → EMERGENCIA
-THRESHOLD_ANOMALIA_DELTA = 0.05    # ρ₄ - ρ₃ > 0.05 → ANOMALIA
-THRESHOLD_EQUILIBRIO_RHO5 = 0.60   # ρ₅ > 0.60 → EQUILIBRIO
+THRESHOLD_EMERGENCIA_RHO6 = 0.70  # ρ₆ > 0.70 → EMERGENCIA
+THRESHOLD_ANOMALIA_DELTA = 0.05  # ρ₄ - ρ₃ > 0.05 → ANOMALIA
+THRESHOLD_EQUILIBRIO_RHO5 = 0.60  # ρ₅ > 0.60 → EQUILIBRIO
 THRESHOLD_CONSERVACAO_RHO5 = 0.50  # ρ₅ >= 0.50 + cadeia preservada → CONSERVACAO
 
 
@@ -170,6 +171,7 @@ PERFIS_ALGORITMOS: Dict[str, Dict[str, Any]] = {
 # DATACLASS — Resultado da Classificação
 # ═══════════════════════════════════════════════════════════
 
+
 @dataclass
 class ResultadoDelegacao:
     """Resultado da classificação de delegação quântica."""
@@ -200,6 +202,7 @@ class ResultadoContencao:
 # ═══════════════════════════════════════════════════════════
 # FUNCOES DE CLASSIFICACAO
 # ═══════════════════════════════════════════════════════════
+
 
 def verificar_contencao(operacao: str) -> ResultadoContencao:
     """
@@ -237,7 +240,7 @@ def verificar_contencao(operacao: str) -> ResultadoContencao:
         contida=True,
         categoria="presente",
         justificativa=f"Operacao '{operacao}' nao esta na lista de operacoes "
-                      f"ausentes. Pode ser implementada no protocolo.",
+        f"ausentes. Pode ser implementada no protocolo.",
     )
 
 
@@ -284,7 +287,7 @@ def classificar_delegacao(
     for i in range(4, -1, -1):
         if perfil[i + 1] > perfil[i] + tolerancia:
             cadeia_violada = True
-            par_violado = f"rho{i + 2} > rho{i + 1}"
+            par_violado = f"rho{i + 2} > rho{i + 1}"  # noqa: F841
             break
 
     # Determinar rho dominante
@@ -345,8 +348,8 @@ def classificar_delegacao(
         tipo = TipoDelegacao.CONSERVACAO
         confianca = 0.3
         justificativa = (
-            f"Perfil nao atende criterios especificos. "
-            f"Delegacao padrao: CONSERVACAO (protocolo minimo)."
+            "Perfil nao atende criterios especificos. "
+            "Delegacao padrao: CONSERVACAO (protocolo minimo)."
         )
 
     return ResultadoDelegacao(
@@ -395,14 +398,10 @@ def classificar_todos() -> List[ResultadoDelegacao]:
     """
     resultados = []
     for nome in PERFIS_CONJECTURAIS:
-        resultado = classificar_delegacao(
-            PERFIS_CONJECTURAIS[nome]["rho"], nome=nome
-        )
+        resultado = classificar_delegacao(PERFIS_CONJECTURAIS[nome]["rho"], nome=nome)
         resultados.append(resultado)
     for nome in PERFIS_ALGORITMOS:
-        resultado = classificar_delegacao(
-            PERFIS_ALGORITMOS[nome]["rho"], nome=nome
-        )
+        resultado = classificar_delegacao(PERFIS_ALGORITMOS[nome]["rho"], nome=nome)
         resultados.append(resultado)
     return resultados
 
@@ -421,17 +420,20 @@ def resumo_ausentes() -> List[Dict[str, str]]:
     """
     resultado = []
     for op in sorted(AUSENTES_QUANTICO):
-        resultado.append({
-            "operacao": op,
-            "justificativa": _justificativa_ausente(op),
-            "limite_constitucional": _limite_constitucional(op),
-        })
+        resultado.append(
+            {
+                "operacao": op,
+                "justificativa": _justificativa_ausente(op),
+                "limite_constitucional": _limite_constitucional(op),
+            }
+        )
     return resultado
 
 
 # ═══════════════════════════════════════════════════════════
 # FUNCOES AUXILIARES (internas)
 # ═══════════════════════════════════════════════════════════
+
 
 def _justificativa_ausente(operacao: str) -> str:
     """Retorna justificativa teórica para uma operação ausente."""
@@ -461,7 +463,9 @@ def _justificativa_ausente(operacao: str) -> str:
             "a determinar rho1 absoluto sem referencia."
         ),
     }
-    return justificativas.get(operacao, "Operacao ausente por contencao constitucional.")
+    return justificativas.get(
+        operacao, "Operacao ausente por contencao constitucional."
+    )
 
 
 def _limite_constitucional(operacao: str) -> str:

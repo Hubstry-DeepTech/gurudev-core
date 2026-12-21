@@ -1,9 +1,11 @@
 """GuruDev Semantic Analyzer v1.0.0-alpha - Integracao com Alexandria"""
-from typing import Dict, List, Optional, Any
+
+from typing import Dict, List, Any
 from .ast_nodes import SubescritaLinguagem
 
 try:
     from alexandria import LanguageAnalyzer, TypeMapper, CodeTranslator
+
     ALEXANDRIA_AVAILABLE = True
 except ImportError:
     ALEXANDRIA_AVAILABLE = False
@@ -45,7 +47,9 @@ class SemanticAnalyzer:
                 return known
         return lang.capitalize()
 
-    def analyze_subscrita(self, subescrita: SubescritaLinguagem) -> SemanticAnalysisResult:
+    def analyze_subscrita(
+        self, subescrita: SubescritaLinguagem
+    ) -> SemanticAnalysisResult:
         """Analisa uma subscrita de linguagem estrangeira usando Alexandria."""
         result = SemanticAnalysisResult()
         if not self.available:
@@ -68,7 +72,9 @@ class SemanticAnalyzer:
 
         result.language_comparison = self._comparison_cache[cache_key]
         if result.language_comparison is None:
-            result.warnings.append(f"Linguagem '{lang}' nao encontrada no banco Alexandria")
+            result.warnings.append(
+                f"Linguagem '{lang}' nao encontrada no banco Alexandria"
+            )
 
         # Type mapping via Alexandria TypeMapper
         lang_lower = lang.lower()

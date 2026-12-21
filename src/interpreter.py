@@ -1,8 +1,13 @@
-"""GuruDev Interpreter v1.2.0-alpha — Hermeneutic dispatch + compensacao + Alexandria + Quantum"""
+"""GuruDev Interpreter v1.2.0-alpha.
+
+Hermeneutic dispatch + compensacao + Alexandria + Quantum.
+"""
+
 import copy
 import math
 import builtins
-from .ast_nodes import *
+from .ast_nodes import Bloco  # noqa: F401
+from .ast_nodes import DeclaracaoVariavel, DefinicaoFuncao, Node, Se
 from .nativas import Builtins, StringMethods, ArrayMethods
 from .instancia import Instancia
 
@@ -38,10 +43,19 @@ class ContinueSignal(Exception):
 
 
 HERMENEUTIC_ORDINAL = {
-    "literal": 1, "alegorico": 2, "moral": 3, "mistico": 4,
-    "funcional": 5, "estetico": 6, "ontologico": 7, "holistico": 8,
-    "matematico": 9, "simbolico": 10, "parabolico": 11,
-    "historico": 12, "linguistico": 13,
+    "literal": 1,
+    "alegorico": 2,
+    "moral": 3,
+    "mistico": 4,
+    "funcional": 5,
+    "estetico": 6,
+    "ontologico": 7,
+    "holistico": 8,
+    "matematico": 9,
+    "simbolico": 10,
+    "parabolico": 11,
+    "historico": 12,
+    "linguistico": 13,
 }
 
 
@@ -80,8 +94,7 @@ def _nome_interno(nome):
 def _recusar_nome_interno(nome):
     if _nome_interno(nome):
         raise GuruDevError(
-            f"acesso a '{nome}' nao permitido: nomes iniciados por '_' "
-            "sao internos"
+            f"acesso a '{nome}' nao permitido: nomes iniciados por '_' " "sao internos"
         )
 
 
@@ -154,6 +167,7 @@ class Interpreter:
     def _init_alexandria(self):
         try:
             from .semantic_analyzer import SemanticAnalyzer
+
             self.semantic_analyzer = SemanticAnalyzer()
         except Exception:
             pass
@@ -166,6 +180,7 @@ class Interpreter:
                 PERFIS_CONJECTURAIS,
                 PERFIS_ALGORITMOS,
             )
+
             self._quantum_interface_available = True
             self._qi_classificar = classificar_delegacao
             self._qi_classificar_nome = classificar_por_nome
@@ -206,12 +221,12 @@ class Interpreter:
         try:
             for stmt in bloco.codigo:
                 self._x(stmt)
-            if hasattr(bloco, 'subscritas') and bloco.subscritas:
+            if hasattr(bloco, "subscritas") and bloco.subscritas:
                 for sub in bloco.subscritas:
                     self._x(sub)
         except (ReturnSignal, BreakSignal, ContinueSignal):
             raise
-        except Exception as e:
+        except Exception:
             if bloco.compensacao:
                 if bloco.compensacao.erros:
                     for err_block in bloco.compensacao.erros:
@@ -222,13 +237,13 @@ class Interpreter:
                         self._x(alt)
                     return
             raise
-    
+
     def _h_literal(self, bloco):
         """Nivel Literal: executa diretamente, sem anotacao."""
         self._exec_bloco_com_compensacao(bloco)
 
     def _h_ontologico(self, bloco):
-        """Nivel Ontologico: executa + calcula Significance Vector R5 + R6 (quantico)."""
+        """Nivel Ontologico: executa e calcula Significance Vector R5 + R6."""
         self._exec_bloco_com_compensacao(bloco)
         sv = self._significance_vector(bloco)
         # R6 hexarrelacional quando paradigma quantico
@@ -256,7 +271,7 @@ class Interpreter:
         v2 = HERMENEUTIC_ORDINAL.get(bloco.gm_hermeneutica, 0) / 13.0
         v3 = self._categorical_hash(bloco.gm_tempo)
         v4 = self._categorical_hash(bloco.gm_paradigma)
-        norm = math.sqrt(v0*v0 + v1*v1 + v2*v2 + v3*v3 + v4*v4)
+        norm = math.sqrt(v0 * v0 + v1 * v1 + v2 * v2 + v3 * v3 + v4 * v4)
         return {
             "vector": [v0, v1, v2, v3, v4],
             "norm": round(norm, 6),
@@ -273,10 +288,20 @@ class Interpreter:
             return False
         p = paradigma.lower()
         quantum_markers = [
-            "quantico", "quantica", "quantum",
-            "qiskit", "q#", "cirq", "pennylane",
-            "gate-based", "variacional", "hibrido",
-            "vqe", "qaoa", "shor", "grover",
+            "quantico",
+            "quantica",
+            "quantum",
+            "qiskit",
+            "q#",
+            "cirq",
+            "pennylane",
+            "gate-based",
+            "variacional",
+            "hibrido",
+            "vqe",
+            "qaoa",
+            "shor",
+            "grover",
         ]
         return any(marker in p for marker in quantum_markers)
 
@@ -298,7 +323,7 @@ class Interpreter:
                 if nome.lower() in paradigma:
                     rho = dados["rho"]
                     fonte = dados.get("fonte", "PERFIS_CONJECTURAIS")
-                    norm = math.sqrt(sum(v*v for v in rho))
+                    norm = math.sqrt(sum(v * v for v in rho))
                     return {
                         "vector": rho,
                         "norm": round(norm, 6),
@@ -308,7 +333,7 @@ class Interpreter:
                 if nome.lower() in paradigma:
                     rho = dados["rho"]
                     fonte = dados.get("fonte", "PERFIS_ALGORITMOS")
-                    norm = math.sqrt(sum(v*v for v in rho))
+                    norm = math.sqrt(sum(v * v for v in rho))
                     return {
                         "vector": rho,
                         "norm": round(norm, 6),
@@ -325,7 +350,7 @@ class Interpreter:
             "quantico",  # 6a dimensao: paradigma quantico
         ]
         rho = [self._categorical_hash(d) for d in dimensoes]
-        norm = math.sqrt(sum(v*v for v in rho))
+        norm = math.sqrt(sum(v * v for v in rho))
         return {
             "vector": rho,
             "norm": round(norm, 6),
@@ -365,7 +390,7 @@ class Interpreter:
     def _x_DeclaracaoVariavel(self, n):
         val = self._e(n.valor) if n.valor else None
         caso = n.caso_gramatical
-        freeze = (caso == "ACU")
+        freeze = caso == "ACU"
         if caso == "ABL" and val is not None:
             val = copy.deepcopy(val)
         self.env.decl(n.nome, val, freeze=freeze)
@@ -403,9 +428,7 @@ class Interpreter:
         if isinstance(obj, dict):
             obj[n.propriedade] = val
             return
-        raise GuruDevError(
-            f"nao e possivel atribuir '{n.propriedade}' em '{n.objeto}'"
-        )
+        raise GuruDevError(f"nao e possivel atribuir '{n.propriedade}' em '{n.objeto}'")
 
     def _x_Atribuicao(self, n):
         val = self._e(n.valor)
@@ -687,8 +710,6 @@ class Interpreter:
     # COMPENSACAO
     # ================================================================
 
-    
-
     def _x_BlocoErro(self, n):
         for stmt in n.corpo:
             self._x(stmt)
@@ -738,18 +759,30 @@ class Interpreter:
             if isinstance(left, str) or isinstance(right, str):
                 return Builtins._repr(left) + Builtins._repr(right)
             return left + right
-        if op == "-": return left - right
-        if op == "*": return left * right
-        if op == "/": return left / right
-        if op == "%": return left % right
-        if op == "==": return left == right
-        if op == "!=": return left != right
-        if op == "<": return left < right
-        if op == ">": return left > right
-        if op == "<=": return left <= right
-        if op == ">=": return left >= right
-        if op == "&&": return left and right
-        if op == "||": return left or right
+        if op == "-":
+            return left - right
+        if op == "*":
+            return left * right
+        if op == "/":
+            return left / right
+        if op == "%":
+            return left % right
+        if op == "==":
+            return left == right
+        if op == "!=":
+            return left != right
+        if op == "<":
+            return left < right
+        if op == ">":
+            return left > right
+        if op == "<=":
+            return left <= right
+        if op == ">=":
+            return left >= right
+        if op == "&&":
+            return left and right
+        if op == "||":
+            return left or right
         raise GuruDevError(f"operador desconhecido: {op}")
 
     def _x_OperacaoUnaria(self, n):
@@ -784,7 +817,9 @@ class Interpreter:
     # QUANTUM DISPATCH — Protocolo Semantico Classico-Quantico
     # ================================================================
 
-    def dispatch_quantico(self, operacao, perfil=None, nome=None, n_qubits=2, shots=1024):
+    def dispatch_quantico(
+        self, operacao, perfil=None, nome=None, n_qubits=2, shots=1024
+    ):
         """
         Despacha uma operacao quantica via protocolo GuruDev.
 
@@ -854,7 +889,8 @@ class Interpreter:
             operacao: Nome da operacao a verificar
 
         Returns:
-            Dict com 'contida', 'categoria', 'justificativa' ou None se interface indisponivel
+            Dict com 'contida', 'categoria', 'justificativa' ou None
+            se interface indisponivel
         """
         if not self._quantum_interface_available:
             return None

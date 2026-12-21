@@ -13,7 +13,7 @@ Referencia: Machado (2026b). pi*sqrt(f(A)) e Computacao Quantica.
 import json
 import math
 from typing import Dict, List, Optional, Any
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 
 # Constante aurea
@@ -41,7 +41,7 @@ def norma_aurea(perfil: List[float]) -> float:
     Returns:
         Norma aurea do perfil
     """
-    return math.sqrt(sum(PHI ** k * v ** 2 for k, v in enumerate(perfil)))
+    return math.sqrt(sum(PHI**k * v**2 for k, v in enumerate(perfil)))
 
 
 def pi_radical(x: float) -> float:
@@ -133,12 +133,14 @@ class ConsistencyChecker:
             if rho_maior > rho_menor + self.TOLERANCIA:
                 par = f"rho{i + 2} > rho{i + 1}"
                 anomalias.append(f"{par} — anomalia detectavel")
-                pares_violados.append({
-                    "par": par,
-                    "rho_maior": rho_maior,
-                    "rho_menor": rho_menor,
-                    "delta": rho_maior - rho_menor,
-                })
+                pares_violados.append(
+                    {
+                        "par": par,
+                        "rho_maior": rho_maior,
+                        "rho_menor": rho_menor,
+                        "delta": rho_maior - rho_menor,
+                    }
+                )
 
         consistente = len(anomalias) == 0
         n = norma_aurea(perfil)
