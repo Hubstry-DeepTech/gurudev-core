@@ -56,7 +56,7 @@ def _print_help():
     print("  Hubstry-DeepTech | v0.1.0-alpha")
     print()
     print("  Uso:")
-    print("    gurudev run <arquivo.guru>   Executa um arquivo .guru")
+    print("    gurudev run <arquivo.guru> [--allow-python-subescrita] [--debug]")
     print("    gurudev repl                Inicia o REPL interativo")
     print("    gurudev test                Roda a suite de testes")
     print("    gurudev --version           Mostra a versao")
@@ -65,19 +65,18 @@ def _print_help():
     print("  Exemplos:")
     print("    gurudev run hello.guru")
     print("    gurudev run calc.guru --debug")
+    print("    gurudev run quantum_demo.guru --allow-python-subescrita")
     print("    gurudev repl")
     print()
 
 
 def _run_file(args):
-    if not args or args[0].startswith("-"):
-        filepath = None
-        extra = args
-    else:
-        filepath = args[0]
-        extra = args[1:]
+    flags = [a for a in args if a.startswith("-")]
+    positionals = [a for a in args if not a.startswith("-")]
+    filepath = positionals[0] if positionals else None
 
-    debug = "--debug" in extra
+    debug = "--debug" in flags
+    allow_python_subescrita = "--allow-python-subescrita" in flags
 
     if not filepath:
         print("gurudev run: especifique um arquivo .guru")
@@ -103,7 +102,7 @@ def _run_file(args):
         print("gurudev: falha no parsing — AST vazia.")
         sys.exit(1)
 
-    interp = Interpreter()
+    interp = Interpreter(allow_foreign_exec=allow_python_subescrita)
     try:
         interp.interpretar(ast)
     except Exception as e:

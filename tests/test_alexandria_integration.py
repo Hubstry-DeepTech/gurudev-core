@@ -239,7 +239,7 @@ class TestSignificanceVector:
 class TestSubscritaMerge:
 
     def test_python_merge_para_ambiente(self):
-        i = Interpreter()
+        i = Interpreter(allow_foreign_exec=True)
         sub = SubescritaLinguagem(
             linguagem="python", conteudo="resultado = 42; contador = 10"
         )
@@ -248,7 +248,7 @@ class TestSubscritaMerge:
         assert i.env.get("contador") == 10
 
     def test_python_nao_merge_dunder(self):
-        i = Interpreter()
+        i = Interpreter(allow_foreign_exec=True)
         sub = SubescritaLinguagem(
             linguagem="python", conteudo="x = 1; __name__ = 'test'"
         )

@@ -6,6 +6,7 @@ Hermeneutic dispatch + compensacao + Alexandria + Quantum.
 import copy
 import math
 import builtins
+import textwrap
 from .ast_nodes import Bloco  # noqa: F401
 from .ast_nodes import DeclaracaoVariavel, DefinicaoFuncao, Node, Se
 from .nativas import Builtins, StringMethods, ArrayMethods
@@ -213,11 +214,12 @@ class Interpreter:
 
     MAX_RECURSAO = 100
 
-    def __init__(self, max_recursao=None):
+    def __init__(self, max_recursao=None, allow_foreign_exec: bool = False):
         self.env = Ambiente()
         self.max_recursao = (
             self.MAX_RECURSAO if max_recursao is None else int(max_recursao)
         )
+        self.allow_foreign_exec = bool(allow_foreign_exec)
         self._profundidade_chamada = 0
         # allowlist de tipos Python cujos atributos/metodos publicos podem
         # ser usados pelo programa (ver "FRONTEIRA COM O PYTHON")
@@ -291,12 +293,12 @@ class Interpreter:
     # ================================================================
 
     def _exec_bloco_com_compensacao(self, bloco):
-        """Executa codigo + subscritas com compensacao condicional (so em except)."""
+        """Executa codigo + subescritas com compensacao condicional (so em except)."""
         try:
             for stmt in bloco.codigo:
                 self._x(stmt)
-            if hasattr(bloco, "subscritas") and bloco.subscritas:
-                for sub in bloco.subscritas:
+            if hasattr(bloco, "subescritas") and bloco.subescritas:
+                for sub in bloco.subescritas:
                     self._x(sub)
         except (ReturnSignal, BreakSignal, ContinueSignal):
             raise
@@ -841,6 +843,7 @@ class Interpreter:
             self._x(stmt)
 
     def _x_ExecucaoParalelo(self, n):
+        """Execucao sequencial provisoria de `paralelo { ... }` ate fase pos-1.0."""
         for stmt in n.corpo:
             self._x(stmt)
 
@@ -853,25 +856,43 @@ class Interpreter:
             raise GuruDevError(f"Execucao em {n.linguagem} nao suportada")
 
     # ================================================================
-    # INTEROPERABILIDADE: SUBESCRTA
+    # INTEROPERABILIDADE: SUBESCRITA
     # ================================================================
 
     def _x_SubescritaLinguagem(self, n):
         if self.semantic_analyzer and self.semantic_analyzer.available:
             analysis = self.semantic_analyzer.analyze_subscrita(n)
             self.subscrita_analyses.append(analysis)
-        if n.linguagem == "python" and n.conteudo:
+        lang = (n.linguagem or "").lower()
+        if lang == "python" and n.conteudo:
+            if not self.allow_foreign_exec:
+                self.last_subscrita_result = {
+                    "__lang__": "python",
+                    "__executado__": False,
+                    "__skipped__": "allow_foreign_exec=False",
+                }
+                return
             try:
                 local_vars = {}
-                exec(n.conteudo, {"__builtins__": builtins}, local_vars)
+                exec(
+                    textwrap.dedent(n.conteudo), {"__builtins__": builtins}, local_vars
+                )
                 self.last_subscrita_result = local_vars
                 for nome, valor in local_vars.items():
                     if not nome.startswith("__"):
                         self.env.decl(nome, valor)
             except Exception as e:
-                self.last_subscrita_result = {"__error__": str(e)}
+                self.last_subscrita_result = {
+                    "__lang__": "python",
+                    "__executado__": False,
+                    "__error__": str(e),
+                }
+                raise GuruDevError(f"erro em subescrita python: {e}") from e
         else:
-            self.last_subscrita_result = {"__lang__": n.linguagem}
+            self.last_subscrita_result = {
+                "__lang__": n.linguagem,
+                "__executado__": False,
+            }
 
     # ================================================================
     # COMPENSACAO

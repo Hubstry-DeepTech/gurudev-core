@@ -31,7 +31,7 @@ def make_bloco(
     gm_tempo="presente",
     gm_paradigma="funcional",
     codigo=None,
-    subscritas=None,
+    subescritas=None,
     compensacao=None,
     plastico=None,
     modulacao=None,
@@ -44,7 +44,7 @@ def make_bloco(
     b.gm_tempo = gm_tempo
     b.gm_paradigma = gm_paradigma
     b.codigo = codigo or []
-    b.subscritas = subscritas or []
+    b.subescritas = subescritas or []
     b.compensacao = compensacao
     b.plastico = plastico
     b.modulacao = modulacao
