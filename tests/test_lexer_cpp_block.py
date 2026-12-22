@@ -32,3 +32,21 @@ def test_cpp_close_tag_requires_literal_plus_signs():
     assert types[0] == "CPP_START"
     assert types[-1] == "CPP_END"
     assert types.count("CPP_END") == 1
+
+
+def test_cpp_unclosed_block_records_lexical_error():
+    from gurudev.lexer.gurudev_lexer import build_lexer
+    from gurudev.parser import parse_com_erros
+
+    lexer = build_lexer()
+    lexer.input("¿c++?\nint main() { return 0; }\n")
+    while lexer.token():
+        pass
+    assert len(lexer.errors) == 1
+    assert lexer.errors[0]["estado"] == "CPPCODE"
+
+    ast, erros = parse_com_erros(
+        "[bloco]\n¡codigo!\n!/codigo!\n[subescritas]\n¿c++?\nint x = 1;\n"
+    )
+    assert ast is None
+    assert any(e["tipo"] == "lexico" for e in erros)
