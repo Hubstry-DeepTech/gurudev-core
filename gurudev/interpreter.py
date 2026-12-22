@@ -8,7 +8,7 @@ import math
 import builtins
 import textwrap
 from .ast_nodes import Bloco  # noqa: F401
-from .ast_nodes import DeclaracaoVariavel, DefinicaoFuncao, Node, Se
+from .ast_nodes import DeclaracaoVariavel, DefinicaoFuncao, Literal, Node, Se
 from .nativas import Builtins, StringMethods, ArrayMethods
 from .instancia import Instancia
 
@@ -465,11 +465,12 @@ class Interpreter:
 
     def _x_DeclaracaoVariavel(self, n):
         val = self._e(n.valor) if n.valor else None
+        eh_literal_nulo = isinstance(n.valor, Literal) and n.valor.tipo == "null"
         self._verificar_tipo(
             n.tipo,
             val,
             f"variavel '{n.nome}'",
-            permitir_nulo=(n.valor is None),
+            permitir_nulo=(n.valor is None or eh_literal_nulo),
         )
         caso = n.caso_gramatical
         freeze = caso == "ACU"
@@ -523,9 +524,10 @@ class Interpreter:
         if caso == "ABL" and val is not None:
             val = copy.deepcopy(val)
         tipo_decl = self.env.tipo_de(n.alvo)
+        eh_literal_nulo = isinstance(n.valor, Literal) and n.valor.tipo == "null"
         if tipo_decl:
             self._verificar_tipo(
-                tipo_decl, val, f"variavel '{n.alvo}'", permitir_nulo=False
+                tipo_decl, val, f"variavel '{n.alvo}'", permitir_nulo=eh_literal_nulo
             )
         if caso is not None:
             freeze = caso == "ACU"

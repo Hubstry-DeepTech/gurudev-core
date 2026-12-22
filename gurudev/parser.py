@@ -1113,6 +1113,11 @@ def p_producao_bool(p):
     p[0] = Literal(valor=p[1], tipo="bool", lineno=p.lineno(1))
 
 
+def p_producao_null(p):
+    """producao_de_valor : NULL_LITERAL"""
+    p[0] = Literal(valor=None, tipo="null", lineno=p.lineno(1))
+
+
 # Identificador
 
 
@@ -1219,14 +1224,34 @@ def p_empty(p):
     p[0] = None
 
 
+_ACTIVE_SYNTAX_ERRORS = None
+
+
 def p_error(p):
     if p:
-        print(
+        msg = (
             f"Erro sintático: token inesperado '{p.value}' "
             f"(tipo: {p.type}) na linha {p.lineno}"
         )
+        erro = {
+            "tipo": "sintatico",
+            "linha": p.lineno,
+            "token": p.value,
+            "token_tipo": p.type,
+            "mensagem": msg,
+        }
     else:
-        print("Erro sintático: fim inesperado do arquivo")
+        msg = "Erro sintático: fim inesperado do arquivo"
+        erro = {
+            "tipo": "sintatico",
+            "linha": None,
+            "token": None,
+            "token_tipo": "EOF",
+            "mensagem": msg,
+        }
+    if _ACTIVE_SYNTAX_ERRORS is not None:
+        _ACTIVE_SYNTAX_ERRORS.append(erro)
+    print(msg)
 
 
 # ============================================================
@@ -1256,11 +1281,31 @@ def _get_cached_parser():
     return _CACHED_PARSER
 
 
-def parse(source_code: str, debug: bool = False):
-    """Faz parse de código GuruDev® e retorna a AST."""
+def parse_com_erros(source_code: str, debug: bool = False):
+    """Faz parse de código GuruDev® e retorna (ast_ou_none, lista_de_erros).
+
+    Garante que qualquer erro léxico ou sintático bloqueia o retorno da AST.
+    """
+    global _ACTIVE_SYNTAX_ERRORS
     lexer = build_lexer()
     parser = build_parser(debug=True) if debug else _get_cached_parser()
-    return parser.parse(source_code, lexer=lexer, debug=debug)
+    syntax_errors = []
+    prev_errors = _ACTIVE_SYNTAX_ERRORS
+    _ACTIVE_SYNTAX_ERRORS = syntax_errors
+    try:
+        ast = parser.parse(source_code, lexer=lexer, debug=debug)
+    finally:
+        _ACTIVE_SYNTAX_ERRORS = prev_errors
+    erros = list(getattr(lexer, "errors", [])) + syntax_errors
+    if erros:
+        return None, erros
+    return ast, []
+
+
+def parse(source_code: str, debug: bool = False):
+    """Faz parse de código GuruDev® e retorna a AST (ou None se houver erro)."""
+    ast, _ = parse_com_erros(source_code, debug=debug)
+    return ast
 
 
 # ============================================================

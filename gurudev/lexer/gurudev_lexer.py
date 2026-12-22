@@ -140,6 +140,7 @@ tokens = (
     "INT_LITERAL",
     "FLOAT_LITERAL",
     "BOOLEAN_LITERAL",
+    "NULL_LITERAL",
     # Identificador
     "ID",
     # Operadores (multi-caractere primeiro)
@@ -251,7 +252,89 @@ reserved = {
     "false": "BOOLEAN_LITERAL",
     "verdadeiro": "BOOLEAN_LITERAL",
     "falso": "BOOLEAN_LITERAL",
+    # Nulo
+    "nulo": "NULL_LITERAL",
+    "null": "NULL_LITERAL",
 }
+
+_ESCAPES_STRING = {
+    "n": "\n",
+    "t": "\t",
+    "r": "\r",
+    '"': '"',
+    "\\": "\\",
+    "0": "\0",
+}
+
+
+def _coluna(lexer, lexpos: int) -> int:
+    """Calcula a coluna (base 1) a partir da ultima quebra de linha."""
+    data = getattr(lexer, "lexdata", "") or ""
+    ultima_quebra = data.rfind("\n", 0, lexpos)
+    return (lexpos - ultima_quebra) if ultima_quebra >= 0 else lexpos + 1
+
+
+def _registrar_erro_lexico(
+    lexer, estado: str, mensagem: str, lexpos: int, char: str = ""
+):
+    """Registra erro lexico estruturado em lexer.errors e emite diagnostico."""
+    col = _coluna(lexer, lexpos)
+    erro = {
+        "tipo": "lexico",
+        "estado": estado,
+        "linha": lexer.lineno,
+        "coluna": col,
+        "caractere": char,
+        "mensagem": mensagem,
+    }
+    if not hasattr(lexer, "errors"):
+        lexer.errors = []
+    lexer.errors.append(erro)
+    print(f"[{estado}] {mensagem} na linha {lexer.lineno}")
+
+
+def _decodificar_string(raw: str) -> str:
+    """Decodifica escapes em literais de string GuruDev (PAR-01)."""
+    out = []
+    i = 0
+    n = len(raw)
+    while i < n:
+        ch = raw[i]
+        if ch == "\\":
+            if i + 1 >= n:
+                raise ValueError("sequencia de escape incompleta")
+            nxt = raw[i + 1]
+            if nxt in _ESCAPES_STRING:
+                out.append(_ESCAPES_STRING[nxt])
+                i += 2
+            elif nxt == "u":
+                hex4 = raw[i + 2 : i + 6]
+                if len(hex4) != 4 or any(
+                    c not in "0123456789abcdefABCDEF" for c in hex4
+                ):
+                    raise ValueError(
+                        f"sequencia de escape unicode invalida '\\u{hex4}'"
+                    )
+                out.append(chr(int(hex4, 16)))
+                i += 6
+            else:
+                raise ValueError(f"sequencia de escape invalida '\\{nxt}'")
+        else:
+            out.append(ch)
+            i += 1
+    return "".join(out)
+
+
+def _processar_string(t, estado: str):
+    """Decodifica o conteudo de um token STRING_LITERAL registrando erros lexicos."""
+    raw = t.value[1:-1]
+    try:
+        t.value = _decodificar_string(raw)
+    except ValueError as e:
+        _registrar_erro_lexico(t.lexer, estado, str(e), t.lexpos, t.value)
+        t.value = raw
+    return t
+
 
 # ============================================================
 # 4. MAPAS SEMÂNTICOS
@@ -446,9 +529,13 @@ def t_newline(t):
 
 
 def t_STRING_LITERAL(t):
-    r'"([^"\\]|\\.)*"'
-    t.value = t.value[1:-1]
-    return t
+    r'"([^"\\\n]|\\.)*"'
+    return _processar_string(t, "INITIAL")
+
+
+def t_unterminated_string(t):
+    r'"([^"\\\n]|\\.)*'
+    _registrar_erro_lexico(t.lexer, "INITIAL", "String nao fechada", t.lexpos, '"')
 
 
 def t_FLOAT_LITERAL(t):
@@ -541,6 +628,8 @@ def t_ID(t):
     t.type = reserved.get(t.value, "ID")
     if t.type == "BOOLEAN_LITERAL":
         t.value = t.value.lower() in ("true", "verdadeiro", "1")
+    elif t.type == "NULL_LITERAL":
+        t.value = None
     return t
 
 
@@ -548,7 +637,9 @@ def t_ID(t):
 
 
 def t_error(t):
-    print(f"[INITIAL] Caractere ilegal '{t.value[0]}' na linha {t.lexer.lineno}")
+    _registrar_erro_lexico(
+        t.lexer, "INITIAL", f"Caractere ilegal '{t.value[0]}'", t.lexpos, t.value[0]
+    )
     t.lexer.skip(1)
 
 
@@ -607,9 +698,13 @@ def t_sobrescrita_PARADIGMA_ATTR(t):
 
 
 def t_sobrescrita_STRING_LITERAL(t):
-    r'"([^"\\]|\\.)*"'
-    t.value = t.value[1:-1]
-    return t
+    r'"([^"\\\n]|\\.)*"'
+    return _processar_string(t, "SOBRESCRITA")
+
+
+def t_sobrescrita_unterminated_string(t):
+    r'"([^"\\\n]|\\.)*'
+    _registrar_erro_lexico(t.lexer, "SOBRESCRITA", "String nao fechada", t.lexpos, '"')
 
 
 def t_sobrescrita_GENERIC_ATTR(t):
@@ -636,7 +731,13 @@ def t_sobrescrita_newline(t):
 
 
 def t_sobrescrita_error(t):
-    print(f"[SOBRESCRITA] Caractere ilegal '{t.value[0]}' na linha {t.lexer.lineno}")
+    _registrar_erro_lexico(
+        t.lexer,
+        "SOBRESCRITA",
+        f"Caractere ilegal '{t.value[0]}'",
+        t.lexpos,
+        t.value[0],
+    )
     t.lexer.skip(1)
 
 
@@ -664,9 +765,13 @@ def t_gurudevcode_newline(t):
 
 # Literais
 def t_gurudevcode_STRING_LITERAL(t):
-    r'"([^"\\]|\\.)*"'
-    t.value = t.value[1:-1]
-    return t
+    r'"([^"\\\n]|\\.)*"'
+    return _processar_string(t, "GURUDEVCODE")
+
+
+def t_gurudevcode_unterminated_string(t):
+    r'"([^"\\\n]|\\.)*'
+    _registrar_erro_lexico(t.lexer, "GURUDEVCODE", "String nao fechada", t.lexpos, '"')
 
 
 def t_gurudevcode_FLOAT_LITERAL(t):
@@ -754,6 +859,8 @@ def t_gurudevcode_ID(t):
     t.type = reserved.get(t.value, "ID")
     if t.type == "BOOLEAN_LITERAL":
         t.value = t.value.lower() in ("true", "verdadeiro", "1")
+    elif t.type == "NULL_LITERAL":
+        t.value = None
     return t
 
 
@@ -797,7 +904,13 @@ def t_gurudevcode_SUBESCRITAS_END(t):
 
 
 def t_gurudevcode_error(t):
-    print(f"[GURUDEVCODE] Caractere ilegal '{t.value[0]}' na linha {t.lexer.lineno}")
+    _registrar_erro_lexico(
+        t.lexer,
+        "GURUDEVCODE",
+        f"Caractere ilegal '{t.value[0]}'",
+        t.lexpos,
+        t.value[0],
+    )
     t.lexer.skip(1)
 
 
@@ -824,7 +937,8 @@ def t_pycode_PYTHON_END(t):
 
 
 def t_pycode_error(t):
-    t.lexer.skip(1)
+    _registrar_erro_lexico(t.lexer, "PYCODE", "Bloco 'python' nao fechado", t.lexpos)
+    t.lexer.skip(len(t.value))
 
 
 t_rustcode_ignore = " \t"
@@ -844,7 +958,8 @@ def t_rustcode_RUST_END(t):
 
 
 def t_rustcode_error(t):
-    t.lexer.skip(1)
+    _registrar_erro_lexico(t.lexer, "RUSTCODE", "Bloco 'rust' nao fechado", t.lexpos)
+    t.lexer.skip(len(t.value))
 
 
 t_jscode_ignore = " \t"
@@ -864,7 +979,10 @@ def t_jscode_JAVASCRIPT_END(t):
 
 
 def t_jscode_error(t):
-    t.lexer.skip(1)
+    _registrar_erro_lexico(
+        t.lexer, "JSCODE", "Bloco 'javascript' nao fechado", t.lexpos
+    )
+    t.lexer.skip(len(t.value))
 
 
 t_csharpcode_ignore = " \t"
@@ -884,7 +1002,10 @@ def t_csharpcode_CSHARP_END(t):
 
 
 def t_csharpcode_error(t):
-    t.lexer.skip(1)
+    _registrar_erro_lexico(
+        t.lexer, "CSHARPCODE", "Bloco 'csharp' nao fechado", t.lexpos
+    )
+    t.lexer.skip(len(t.value))
 
 
 t_wasmcode_ignore = " \t"
@@ -904,7 +1025,8 @@ def t_wasmcode_WASM_END(t):
 
 
 def t_wasmcode_error(t):
-    t.lexer.skip(1)
+    _registrar_erro_lexico(t.lexer, "WASMCODE", "Bloco 'wasm' nao fechado", t.lexpos)
+    t.lexer.skip(len(t.value))
 
 
 t_cppcode_ignore = " \t"
@@ -924,7 +1046,8 @@ def t_cppcode_CPP_END(t):
 
 
 def t_cppcode_error(t):
-    t.lexer.skip(1)
+    _registrar_erro_lexico(t.lexer, "CPPCODE", "Bloco 'c++' nao fechado", t.lexpos)
+    t.lexer.skip(len(t.value))
 
 
 t_javacode_ignore = " \t"
@@ -944,7 +1067,8 @@ def t_javacode_JAVA_END(t):
 
 
 def t_javacode_error(t):
-    t.lexer.skip(1)
+    _registrar_erro_lexico(t.lexer, "JAVACODE", "Bloco 'java' nao fechado", t.lexpos)
+    t.lexer.skip(len(t.value))
 
 
 t_sqlcode_ignore = " \t"
@@ -964,7 +1088,8 @@ def t_sqlcode_SQL_END(t):
 
 
 def t_sqlcode_error(t):
-    t.lexer.skip(1)
+    _registrar_erro_lexico(t.lexer, "SQLCODE", "Bloco 'sql' nao fechado", t.lexpos)
+    t.lexer.skip(len(t.value))
 
 
 t_rcode_ignore = " \t"
@@ -984,7 +1109,8 @@ def t_rcode_R_END(t):
 
 
 def t_rcode_error(t):
-    t.lexer.skip(1)
+    _registrar_erro_lexico(t.lexer, "RCODE", "Bloco 'r' nao fechado", t.lexpos)
+    t.lexer.skip(len(t.value))
 
 
 # 10. REGRAS PARA COMPENSAÇÃO, PLÁSTICO, MODULAÇÃO
@@ -1046,9 +1172,13 @@ t_compensacao_DIVIDE = t_gurudevcode_DIVIDE
 
 
 def t_compensacao_STRING_LITERAL(t):
-    r'"([^"\\]|\\.)*"'
-    t.value = t.value[1:-1]
-    return t
+    r'"([^"\\\n]|\\.)*"'
+    return _processar_string(t, "COMPENSACAO")
+
+
+def t_compensacao_unterminated_string(t):
+    r'"([^"\\\n]|\\.)*'
+    _registrar_erro_lexico(t.lexer, "COMPENSACAO", "String nao fechada", t.lexpos, '"')
 
 
 def t_compensacao_FLOAT_LITERAL(t):
@@ -1068,6 +1198,8 @@ def t_compensacao_ID(t):
     t.type = reserved.get(t.value, "ID")
     if t.type == "BOOLEAN_LITERAL":
         t.value = t.value.lower() in ("true", "verdadeiro", "1")
+    elif t.type == "NULL_LITERAL":
+        t.value = None
     return t
 
 
@@ -1082,7 +1214,13 @@ def t_compensacao_COMMENT_SINGLE(t):
 
 
 def t_compensacao_error(t):
-    print(f"[COMPENSACAO] Caractere ilegal '{t.value[0]}' na linha {t.lexer.lineno}")
+    _registrar_erro_lexico(
+        t.lexer,
+        "COMPENSACAO",
+        f"Caractere ilegal '{t.value[0]}'",
+        t.lexpos,
+        t.value[0],
+    )
     t.lexer.skip(1)
 
 
@@ -1096,7 +1234,9 @@ def t_compensacao_error(t):
 
 def build_lexer(**kwargs):
     """Constrói e retorna o lexer GuruDev®."""
-    return lex.lex(module=_this_module, **kwargs)
+    lexer = lex.lex(module=_this_module, **kwargs)
+    lexer.errors = []
+    return lexer
 
 
 def tokenize(source_code: str) -> List:
