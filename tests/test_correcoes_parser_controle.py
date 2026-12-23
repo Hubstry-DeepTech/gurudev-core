@@ -95,6 +95,7 @@ def test_implements_dentro_de_bloco():
     code = (
         "[bloco]\n"
         "¡codigo!\n"
+        "classe Autenticavel { }\n"
         "NOM classe Pessoa implements Autenticavel { String nome; }\n"
         "Pessoa p = Pessoa();\n"
         "!/codigo!\n"

@@ -58,6 +58,7 @@
   },
   {
     "arquivo": "conformidade/36057debcea1451a.guru",
+    "erro": "interface de 'Pessoa' nao existe: declare 'email' antes",
     "saida": ""
   },
   {

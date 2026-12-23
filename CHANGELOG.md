@@ -4,6 +4,10 @@ A versão é definida em `pyproject.toml`.
 
 ## Não lançado
 
+- Herança: `extends` traz atributos e métodos da mãe, e `super.metodo()` chama a versão dela.
+- Interfaces: `implements` exige os métodos da classe indicada.
+- Classe mãe ou interface não declarada antes é erro. Até aqui, o nome era ignorado.
+- Atributo herdado não pode ser redeclarado com outro tipo.
 - Funções podem ser guardadas em variável, passadas, devolvidas e usadas em `mapear()` e `filtrar()`. O tipo se chama `Funcao`.
 - O nome de uma função usado sem parênteses, inclusive o de uma nativa, vale a própria função. Antes, era erro de variável não definida.
 - Dentro de listas, objetos e instâncias, `verdadeiro`, `falso` e `nulo` aparecem em português. Com isso, `hash()` e `converter_string()` desses valores mudam.

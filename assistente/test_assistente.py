@@ -92,7 +92,7 @@ def test_encadeamento_recupera_exemplo_que_roda():
 
 
 def test_limite_atual_recupera_ficha_em_reimplementacao():
-    fichas = BUSCADOR.buscar("Posso usar herança com extends em GuruDev?")
+    fichas = BUSCADOR.buscar("Posso declarar atributo Pessoa[], lista de uma classe?")
     assert any(f["estado"] == "em_reimplementacao" for f in fichas)
 
 
