@@ -7,7 +7,7 @@ Hubstry-DeepTech
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from gurudev.parser import parse
-from gurudev.interpreter import GuruDevInterpreter
+from gurudev.interpreter import Interpreter
 
 tests_passed = 0
 tests_failed = 0
@@ -24,7 +24,7 @@ def test(nome, code, expected_output_lines=None, expect_error=False):
         ast = parse(code, debug=False)
         if ast is None:
             raise RuntimeError("AST vazia.")
-        interp = GuruDevInterpreter(debug=False)
+        interp = Interpreter()
         resultado = interp.interpretar(ast)
         saida = sys.stdout.getvalue()
         sys.stdout = old_stdout
@@ -83,7 +83,7 @@ def run_all_tests():
     test("T18", "Array arr = [1, 2, 3, 4, 5]; escrever(tamanho(arr));", ["5"])
     test("T19", "Int x = 10; if (x > 5) { if (x > 15) { escrever(\"grande\"); } else { escrever(\"medio\"); } } else { escrever(\"pequeno\"); }", ["medio"])
     test("T20", "escrever(inexistente);", expect_error=True)
-    test("T21 - String methods", "String s = \"Ola Mundo\"; escrever(s.tamanho()); escrever(s.maiusculo()); escrever(s.minusculo()); escrever(s.contem(\"Mundo\")); escrever(\"  espaco  \".trim()); String partes = s.dividir(\" \"); escrever(partes.tamanho()); escrever(s.substring(0, 3)); escrever(s.substituir(\"Mundo\", \"GuruDev\")); escrever(s.repetir(2)); escrever(s.indice(\"Mundo\")); escrever(s.vazio()); escrever(\"\".vazio()); escrever(\"ola\".maiusculo_primeiro()); escrever(\"OLA\".minusculo_primeiro()); escrever(s.inverter()); escrever(s.comeca_com(\"Ola\")); escrever(s.termina_com(\"do\"));", ["9", "OLA MUNDO", "ola mundo", "verdadeiro", "espaco", "Ola", "Ola", "Ola GuruDev", "Ola MundoOla Mundo", "4", "falso", "verdadeiro", "Ola", "oLA", "odnuM alO", "verdadeiro", "verdadeiro"])
+    test("T21 - String methods", "String s = \"Ola Mundo\"; escrever(s.tamanho()); escrever(s.maiusculo()); escrever(s.minusculo()); escrever(s.contem(\"Mundo\")); escrever(\"  espaco  \".trim()); Array partes = s.dividir(\" \"); escrever(partes.tamanho()); escrever(s.substring(0, 3)); escrever(s.substituir(\"Mundo\", \"GuruDev\")); escrever(s.repetir(2)); escrever(s.indice(\"Mundo\")); escrever(s.vazio()); escrever(\"\".vazio()); escrever(\"ola\".maiusculo_primeiro()); escrever(\"OLA\".minusculo_primeiro()); escrever(s.inverter()); escrever(s.comeca_com(\"Ola\")); escrever(s.termina_com(\"do\"));", ["9", "OLA MUNDO", "ola mundo", "verdadeiro", "espaco", "Ola", "Ola", "Ola GuruDev", "Ola MundoOla Mundo", "4", "falso", "verdadeiro", "Ola", "oLA", "odnuM alO", "verdadeiro", "verdadeiro"])
     test("T22 - Array methods", "Array a = [3, 1, 2]; escrever(a.tamanho()); a.adicionar(4); escrever(a.contem(3)); a.ordenar(); escrever(a.juntar(\"-\")); escrever(a.primeiro()); escrever(a.ultimo()); Int removido = a.remover_ultimo(); escrever(removido); escrever(a.tamanho()); Array b = []; escrever(b.vazio()); a.inverter(); escrever(a.primeiro());", ["3", "verdadeiro", "1-2-3-4", "1", "4", "4", "3", "verdadeiro", "3"])
     test("T23 - Classe basica", "NOM classe Ponto { Float x; Float y; NOM funcao iniciar(Float px, Float py) { this.x = px; this.y = py; } NOM funcao distancia() -> Float { return raiz(this.x * this.x + this.y * this.y); } } Ponto p = Ponto(3.0, 4.0); escrever(p.distancia());", ["5"])
     test("T24 - Classe this", "NOM classe Contador { Int valor; NOM funcao iniciar() { this.valor = 0; } NOM funcao incrementar() { this.valor = this.valor + 1; } NOM funcao obter() -> Int { return this.valor; } } Contador c = Contador(); c.incrementar(); c.incrementar(); c.incrementar(); escrever(c.obter());", ["3"])

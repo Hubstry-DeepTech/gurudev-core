@@ -25,7 +25,9 @@ def main():
         return
 
     if args[0] in ("-v", "--version"):
-        print("GuruDev v0.1.0-alpha (Hubstry-DeepTech)")
+        from gurudev import __version__
+
+        print(f"GuruDev v{__version__} (Hubstry-DeepTech)")
         return
 
     if args[0] == "run":
@@ -51,9 +53,11 @@ def main():
 
 
 def _print_help():
+    from gurudev import __version__
+
     print()
     print("  GuruDev® — Linguagem Ontologica de Programacao")
-    print("  Hubstry-DeepTech | v0.1.0-alpha")
+    print(f"  Hubstry-DeepTech | v{__version__}")
     print()
     print("  Uso:")
     print("    gurudev run <arquivo.guru> [--allow-python-subescrita] [--debug]")
@@ -156,14 +160,24 @@ def _run_repl(args):
 
 
 def _run_tests():
-    # Busca run_interpreter_test.py no repo
-    test_file = os.path.join(_repo_dir, "run_interpreter_test.py")
-    if not os.path.exists(test_file):
-        print("gurudev: run_interpreter_test.py nao encontrado.")
-        sys.exit(1)
+    """Roda a suite do repositorio (pastas definidas em pyproject.toml)."""
+    import importlib.util
     import subprocess
 
-    result = subprocess.run([sys.executable, test_file])
+    # A suite nao vai no pacote instalado. Exigir os dois caminhos evita rodar,
+    # por engano, uma pasta tests/ de outro projeto em site-packages.
+    tem_suite = os.path.isfile(
+        os.path.join(_repo_dir, "pyproject.toml")
+    ) and os.path.isfile(os.path.join(_repo_dir, "tests", "test_interpreter.py"))
+    if not tem_suite:
+        print("gurudev test: disponivel apenas em uma copia do repositorio.")
+        sys.exit(1)
+    if importlib.util.find_spec("pytest") is None:
+        print("gurudev test: pytest nao encontrado.")
+        print('Instale com: pip install -e ".[dev]"')
+        sys.exit(1)
+
+    result = subprocess.run([sys.executable, "-m", "pytest"], cwd=_repo_dir)
     sys.exit(result.returncode)
 
 

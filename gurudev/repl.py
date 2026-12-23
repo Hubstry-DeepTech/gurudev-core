@@ -4,13 +4,20 @@ GuruDev REPL - Read-Eval-Print Loop
 Prompt interativo para experimentar GuruDev.
 """
 
+import re
+
+from gurudev import __version__
+
+# Texto entre aspas e comentarios nao contam na busca por blocos abertos.
+_TEXTO_OU_COMENTARIO = re.compile(r'"(?:\\.|[^"\\])*"|//[^\n]*|/\*.*?\*/', re.DOTALL)
+
 
 class GuruDevRepl:
     """REPL interativo para GuruDev."""
 
     BANNER = [
         "",
-        "  GuruDev REPL v0.1.0-alpha",
+        f"  GuruDev REPL v{__version__}",
         "  Hubstry-DeepTech",
         "",
         '  Digite codigo GuruDev. "sair" para encerrar.',
@@ -52,8 +59,8 @@ class GuruDevRepl:
                     self._exec(code)
                 continue
 
-            # Detectar se precisa de mais linhas
-            if self._needs_more(stripped):
+            # Detectar se precisa de mais linhas, considerando o bloco inteiro
+            if self._needs_more("\n".join(self._multiline_buffer + [stripped])):
                 self._multiline_buffer.append(stripped)
                 continue
 
@@ -67,9 +74,9 @@ class GuruDevRepl:
             self._exec(code)
 
     def _init_interpreter(self):
-        from gurudev.interpreter import GuruDevInterpreter
+        from gurudev.interpreter import Interpreter
 
-        self.interp = GuruDevInterpreter(debug=self.debug)
+        self.interp = Interpreter()
 
     def _exec(self, code):
         from gurudev.parser import parse
@@ -85,7 +92,7 @@ class GuruDevRepl:
             code = s + ";"
 
         try:
-            ast = parse(code, debug=False)
+            ast = parse(code, debug=self.debug)
             if ast is None:
                 print("  Erro: parsing falhou.")
                 return
@@ -98,8 +105,11 @@ class GuruDevRepl:
         except Exception as e:
             print(f"  {type(e).__name__}: {e}")
 
-    def _needs_more(self, line):
-        """Verifica se a linha abriu algo que precisa ser fechado."""
+    def _needs_more(self, codigo):
+        """Verifica se o codigo digitado abriu algo que precisa ser fechado."""
+        line = _TEXTO_OU_COMENTARIO.sub(
+            lambda m: '""' if m.group().startswith('"') else " ", codigo
+        ).rstrip()
         # Contar delimitadores abertos
         opens = line.count("{") + line.count("(") + line.count("[")
         closes = line.count("}") + line.count(")") + line.count("]")
