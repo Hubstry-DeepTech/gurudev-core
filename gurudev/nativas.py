@@ -13,7 +13,7 @@ import math
 from typing import Any, Dict
 
 from .erros import GuruDevError
-from .instancia import Instancia
+from .instancia import EspacoDeClasse, Instancia
 
 # Tamanho maximo do texto criado por String.repetir().
 MAX_TEXTO_REPETIDO = 1_000_000
@@ -22,6 +22,45 @@ MAX_TEXTO_REPETIDO = 1_000_000
 def _eh_instancia(valor) -> bool:
     """Instancia de classe GuruDev (dict com __classe__)."""
     return isinstance(valor, dict) and "__classe__" in valor
+
+
+def _iguais(a, b) -> bool:
+    """Igualdade estrita entre Bool e numeros (True == 1 e False)."""
+    if isinstance(a, bool) != isinstance(b, bool):
+        return False
+    if isinstance(a, list) and isinstance(b, list):
+        return len(a) == len(b) and all(_iguais(x, y) for x, y in zip(a, b))
+    if isinstance(a, dict) and isinstance(b, dict):
+        return a.keys() == b.keys() and all(_iguais(a[k], b[k]) for k in a)
+    return a == b
+
+
+def _posicao(lista, item):
+    """Posicao do primeiro valor igual pela regra da linguagem, ou -1."""
+    for i, valor in enumerate(lista):
+        if valor is item or _iguais(valor, item):
+            return i
+    return -1
+
+
+def _mostrar_interno(valor, abertos=()):
+    """Texto de um valor dentro de lista, objeto ou instancia."""
+    if valor is None or isinstance(valor, bool):
+        return Builtins._repr(valor)
+    if isinstance(valor, EspacoDeClasse):
+        return f"<classe {valor['__name__']}>"
+    if not isinstance(valor, (list, dict, Instancia)):
+        return repr(valor)
+    if id(valor) in abertos:
+        return "..."  # estrutura que contem a si mesma
+    abertos = (*abertos, id(valor))
+    if isinstance(valor, list):
+        return "[" + ", ".join(_mostrar_interno(v, abertos) for v in valor) + "]"
+    if isinstance(valor, dict):
+        pares = (f"{k!r}: {_mostrar_interno(v, abertos)}" for k, v in valor.items())
+        return "{" + ", ".join(pares) + "}"
+    pares = (f"{k}={_mostrar_interno(v, abertos)}" for k, v in valor.atributos.items())
+    return f"<{valor.classe} {{{', '.join(pares)}}}>"
 
 
 # ============================================================
@@ -209,9 +248,9 @@ class Builtins:
     @staticmethod
     @_assinatura("converter_string", "qualquer")
     def converter_string(valor) -> str:
-        if valor is None or isinstance(valor, bool):
-            return Builtins._repr(valor)  # nulo, verdadeiro, falso
-        return str(valor)
+        if isinstance(valor, float):
+            return str(valor)  # 2.0 continua "2.0"
+        return Builtins._repr(valor)
 
     @staticmethod
     @_assinatura("converter_bool", "qualquer")
@@ -326,7 +365,7 @@ class Builtins:
         try:
             if isinstance(valor, float) and valor.is_integer():
                 return str(int(valor))
-            return repr(valor)
+            return _mostrar_interno(valor)
         except ValueError:
             # o Python limita a conversao de inteiros com milhares de digitos
             raise GuruDevError("numero grande demais para exibir") from None
@@ -590,7 +629,7 @@ def _arr_pop(arr: list):
 
 @ArrayMethods.register("contem", "qualquer")
 def _arr_contem(arr: list, item) -> bool:
-    return item in arr
+    return _posicao(arr, item) >= 0
 
 
 @ArrayMethods.register("ordenar")
@@ -607,8 +646,9 @@ def _arr_juntar(arr: list, sep: str = ", ") -> str:
 
 @ArrayMethods.register("remover", "qualquer")
 def _arr_remover(arr: list, item) -> None:
-    if item in arr:
-        arr.remove(item)
+    posicao = _posicao(arr, item)
+    if posicao >= 0:
+        del arr[posicao]
     return None
 
 
@@ -652,9 +692,10 @@ def _arr_ultimo(arr: list):
 
 @ArrayMethods.register("indice", "qualquer")
 def _arr_indice(arr: list, item) -> int:
-    if item not in arr:
+    posicao = _posicao(arr, item)
+    if posicao < 0:
         raise GuruDevError("indice(): valor nao encontrado no Array")
-    return arr.index(item)
+    return posicao
 
 
 @ArrayMethods.register("limpar")

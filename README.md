@@ -173,7 +173,7 @@ GuruDev foi projetada com foco em quatro verticais estratégicas:
 Recursos presentes em versões anteriores e ainda não reincorporados ao parser/interpretador atual (os exemplos que dependem deles estão marcados como pendentes em `tests/test_examples.py`):
 
 - **Herança e interfaces de classe** — `extends`/`implements` são reconhecidos, mas ainda não resolvidos
-- **Tipos de usuário em atributos** — atributo cujo tipo é outra classe ainda não é verificado
+- **Listas de tipo de usuário** — atributo cujo tipo é outra classe é verificado; lista de uma classe (`Pessoa[]`) ainda não é
 - **`mapear()` / `filtrar()`** com funções GuruDev como argumento
 
 - **Controle de Fluxo** — `se`/`senao_se`/`senao`, `enquanto`, `para`, `quebra`/`continua`

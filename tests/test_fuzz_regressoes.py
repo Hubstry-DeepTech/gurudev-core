@@ -5,7 +5,8 @@ Testes gerados a partir do fuzzing (fuzz/). Ver fuzz/README.md.
   vazando (status OK, SINTAXE ou ERRO_GURU). Casos com causa documentada em
   fuzz/analise-falhas.md entram como xfail(strict=True): quando o bug for
   corrigido, o teste passa a "XPASS" e falha, avisando para tirar o xfail.
-- test_conformidade: programas válidos do corpus devem manter a mesma saída.
+- test_conformidade: programas do corpus devem manter a mesma saída (ou o mesmo
+  erro da linguagem, quando o caso traz a chave "erro").
 
 Os programas rodam no executor isolado (processo próprio, timeout, limite de
 memória), então um caso que trava ou estoura memória não derruba o pytest.
@@ -67,7 +68,10 @@ def test_regressao(caso, executor, request):
 @pytest.mark.parametrize("caso", CONFORMIDADE, ids=[c["arquivo"] for c in CONFORMIDADE])
 def test_conformidade(caso, executor):
     r = executor.rodar(_ler(caso["arquivo"]))
-    assert r["status"] == "OK", f"{r.get('status')} {r.get('exc', '')}"
+    # "erro": programa que a linguagem passou a recusar, com a mensagem esperada
+    esperado = "ERRO_GURU" if "erro" in caso else "OK"
+    assert r["status"] == esperado, f"{r.get('status')} {r.get('exc', '')}"
+    assert r.get("msg") == caso.get("erro")
     assert r["saida"] == caso["saida"]
 
 
