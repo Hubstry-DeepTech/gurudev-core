@@ -2,6 +2,13 @@
 
 A versão é definida em `pyproject.toml`.
 
+## Não lançado
+
+- Dentro de listas, objetos e instâncias, `verdadeiro`, `falso` e `nulo` aparecem em português. Com isso, `hash()` e `converter_string()` desses valores mudam.
+- `contem()`, `indice()` e `remover()` seguem a igualdade da linguagem: `1` não é igual a `verdadeiro`.
+- Dar valor a variável, parâmetro ou atributo cujo tipo não existe é erro.
+- Classes de mesmo nome declaradas em lugares diferentes são tipos diferentes.
+
 ## 1.2.0b1 — beta fechado
 
 Primeira versão marcada do repositório.

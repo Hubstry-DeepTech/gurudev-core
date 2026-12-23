@@ -12,10 +12,7 @@ Itens anotados e **não iniciados**. Nada daqui começa sem decisão do autor. O
 
 ## Defeitos conhecidos
 
-- `escrever([verdadeiro, nulo])` mostra `[True, None]`.
-- `[1].contem(verdadeiro)` responde `verdadeiro`.
-- A checagem de tipo procura a classe no lugar de quem chama; só afeta classe declarada dentro de função ou com nome repetido.
-- Tipo de classe inexistente é aceito: `Fantasma f = 5;`.
+- Tipos compostos, como `Int[]` e `Array<Int>`, são aceitos sem verificação.
 - `constante` protege o nome: outro nome para a mesma lista ainda a altera. Atributo de classe não aceita `constante`.
 - A recursão para em 98 níveis. Aumentar exige reduzir o uso de pilha do interpretador.
 - No modo interativo, `senao` em linha separada, comentário `/*` em várias linhas e blocos `[bloco]` não funcionam.

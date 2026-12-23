@@ -45,7 +45,8 @@
   },
   {
     "arquivo": "conformidade/27c02e6a9a91078a.guru",
-    "saida": "Erro sintático: token inesperado 'x' (tipo: ID) na linha 11\nErro sintático: token inesperado '}' (tipo: RBRACE) na linha 13\n"
+    "saida": "Erro sintático: token inesperado 'x' (tipo: ID) na linha 11\nErro sintático: token inesperado '}' (tipo: RBRACE) na linha 13\n",
+    "erro": "tipo 'chamadaInt' nao existe: E.n"
   },
   {
     "arquivo": "conformidade/307b4a763b51b9a8.guru",

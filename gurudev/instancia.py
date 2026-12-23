@@ -14,6 +14,10 @@ class EspacoDeClasse(dict):
     Tipo proprio para nao se confundir com um Object do programa.
     """
 
+    def __deepcopy__(self, memo):
+        # Copiar uma instancia (caso ABL) nao cria outra classe.
+        return self
+
 
 class Instancia:
     """Objeto criado a partir de uma classe GuruDev."""

@@ -207,9 +207,11 @@ def test_falha_e_deterministica():
     assert mensagens == {"tipo incompativel: Empresa.empregados e Int, recebeu String"}
 
 
-def test_tipo_de_usuario_nao_e_verificado_nesta_etapa():
-    e = _run(EMPRESA_TIPADA + 'Empresa e = Empresa("Brasil", 1); e.pais = "qualquer";')
-    assert e.env.get("e").atributos["pais"] == "qualquer"
+def test_atributo_de_classe_inexistente_so_aceita_vazio():
+    e = _run(EMPRESA_TIPADA + 'Empresa e = Empresa("Brasil", 1);').env.get("e")
+    assert e.atributos["pais"] is None
+    with pytest.raises(GuruDevError, match="tipo 'Pais' nao existe: Empresa.pais"):
+        _run(EMPRESA_TIPADA + 'Empresa e = Empresa("Brasil", 1); e.pais = "x";')
 
 
 def test_atributo_nao_preenchido_fica_vazio_sem_erro_de_tipo():

@@ -12,7 +12,7 @@ from .ast_nodes import AcessoIndice, AcessoPropriedade
 from .ast_nodes import DeclaracaoVariavel, DefinicaoFuncao
 from .ast_nodes import Identificador, Literal, Node, Se
 from .erros import GuruDevError
-from .nativas import Builtins, StringMethods, ArrayMethods
+from .nativas import Builtins, StringMethods, ArrayMethods, _iguais
 from .instancia import EspacoDeClasse, Instancia
 
 NATIVAS = Builtins.registro()
@@ -61,17 +61,6 @@ def _na_linha(n) -> str:
 def _descrever(origem, valor) -> str:
     """Nome da variavel ou, em expressao encadeada, o tipo do valor."""
     return f"'{origem}'" if isinstance(origem, str) else _nome_tipo(valor)
-
-
-def _iguais(a, b) -> bool:
-    """Igualdade estrita entre Bool e numeros (True == 1 e False)."""
-    if isinstance(a, bool) != isinstance(b, bool):
-        return False
-    if isinstance(a, list) and isinstance(b, list):
-        return len(a) == len(b) and all(_iguais(x, y) for x, y in zip(a, b))
-    if isinstance(a, dict) and isinstance(b, dict):
-        return a.keys() == b.keys() and all(_iguais(a[k], b[k]) for k in a)
-    return a == b
 
 
 # Contrato de tipos dos atributos de classe. Apenas os tipos primitivos
@@ -232,6 +221,13 @@ class Ambiente:
         if self.pai:
             return self.pai.has(nome)
         return False
+
+    def ambiente_da_variavel(self, nome):
+        """Ambiente em que a variavel visivel com esse nome foi declarada."""
+        atual = self
+        while atual is not None and nome not in atual.vars:
+            atual = atual.pai
+        return atual
 
     def tipo_de(self, nome):
         atual = self
@@ -564,6 +560,7 @@ class Interpreter:
                 val,
                 f"{obj.classe}.{n.propriedade}",
                 permitir_nulo=True,
+                ambiente=obj.definicao["__ambiente__"],
             )
             obj.atributos[n.propriedade] = val
             return
@@ -583,7 +580,11 @@ class Interpreter:
         eh_literal_nulo = isinstance(n.valor, Literal) and n.valor.tipo == "null"
         if tipo_decl:
             self._verificar_tipo(
-                tipo_decl, val, f"variavel '{n.alvo}'", permitir_nulo=eh_literal_nulo
+                tipo_decl,
+                val,
+                f"variavel '{n.alvo}'",
+                permitir_nulo=eh_literal_nulo,
+                ambiente=self.env.ambiente_da_variavel(n.alvo),
             )
         if caso is not None:
             if self.env.has(n.alvo):
@@ -626,6 +627,7 @@ class Interpreter:
                 retorno,
                 f"retorno de '{fn.nome}'",
                 permitir_nulo=(tipo_ret in ("Void", "Object")),
+                ambiente=amb_def,
             )
         if caso == "ABL":
             return copy.deepcopy(retorno)
@@ -654,8 +656,8 @@ class Interpreter:
     # CLASSES / INSTANCIAS
     # ================================================================
 
-    def _buscar_classe(self, nome):
-        amb = self.env
+    def _buscar_classe(self, nome, ambiente=None):
+        amb = ambiente or self.env
         while amb is not None:
             if nome in amb.classes:
                 return amb.classes[nome]
@@ -676,6 +678,7 @@ class Interpreter:
                 valor,
                 f"{classe['__name__']}.{decl.nome}",
                 permitir_nulo=(decl.valor is None),
+                ambiente=classe["__ambiente__"],
             )
             atributos[decl.nome] = valor
         inst = Instancia(classe["__name__"], classe, atributos)
@@ -689,28 +692,31 @@ class Interpreter:
             )
         return inst
 
-    def _eh_instancia_de(self, valor, nome_classe):
-        """Verifica se valor e Instancia de nome_classe ou de subclasse dela."""
+    def _eh_instancia_de(self, valor, classe):
+        """Verifica se valor e instancia desta classe ou de subclasse dela.
+
+        Compara a definicao, nao o nome: duas classes de mesmo nome, em
+        lugares diferentes, sao classes diferentes.
+        """
         if not isinstance(valor, Instancia):
             return False
-        atual = valor.classe
-        definicao = valor.definicao
-        visitados = set()
-        while atual is not None and atual not in visitados:
-            if atual == nome_classe:
+        atual = valor.definicao
+        visitadas = []
+        while atual is not None and not any(atual is v for v in visitadas):
+            if atual is classe:
                 return True
-            visitados.add(atual)
-            super_nome = (
-                definicao.get("__super__") if isinstance(definicao, dict) else None
-            )
-            if not super_nome:
+            visitadas.append(atual)
+            nome_super = atual.get("__super__")
+            if not nome_super:
                 break
-            atual = super_nome
-            definicao = self._buscar_classe(super_nome)
+            atual = self._buscar_classe(nome_super, atual["__ambiente__"])
         return False
 
-    def _verificar_tipo(self, tipo, valor, contexto, permitir_nulo=True):
-        """Valida valor contra tipo declarado (primitivos, Object, Void, classes)."""
+    def _verificar_tipo(self, tipo, valor, contexto, permitir_nulo=True, ambiente=None):
+        """Valida valor contra tipo declarado (primitivos, Object, Void, classes).
+
+        `ambiente` e onde o tipo foi escrito; sem ele, vale o ambiente atual.
+        """
         if not tipo:
             return
         if tipo in _TIPOS_MULTIMODAIS:
@@ -736,12 +742,17 @@ class Interpreter:
                     f"recebeu {_nome_tipo(valor)}"
                 )
             return
-        if self._buscar_classe(tipo) is not None:
-            if not self._eh_instancia_de(valor, tipo):
-                raise GuruDevError(
-                    f"tipo incompativel: {contexto} e {tipo}, "
-                    f"recebeu {_nome_tipo(valor)}"
-                )
+        if "[" in tipo or "<" in tipo:
+            return  # tipos compostos (Int[], Array<Int>) ainda nao sao verificados
+        # Sem valor, o tipo pode ser de classe declarada mais adiante.
+        classe = self._buscar_classe(tipo, ambiente)
+        if classe is None:
+            raise GuruDevError(f"tipo '{tipo}' nao existe: {contexto}")
+        if not self._eh_instancia_de(valor, classe):
+            raise GuruDevError(
+                f"tipo incompativel: {contexto} e {tipo}, "
+                f"recebeu {_nome_tipo(valor)}"
+            )
 
     def _tipo_do_atributo(self, inst, atributo):
         for decl in inst.definicao.get("__atributos__", []):
@@ -792,6 +803,7 @@ class Interpreter:
                 val,
                 f"parametro '{p.nome}' de '{fn.nome}'",
                 permitir_nulo=False,
+                ambiente=amb_def,
             )
             call_env.decl(p.nome, val, tipo=p.tipo)
 
