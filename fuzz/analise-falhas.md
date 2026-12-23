@@ -114,7 +114,7 @@ determinístico e com triagem, esclarece os três:
 - Causa e correção: unário `-` exige número (`_eh_numero`) em `_x_OperacaoUnaria`,
   levantando `GuruDevError` para outros tipos. **Corrigida em LING-02.**
 
-### F7 — biblioteca padrão sem validação de argumentos (P2)
+### F7 — biblioteca padrão sem validação de argumentos (P2) — CORRIGIDA (STD-01)
 
 - Família: `CRASH_INTERP|Nativas`, 42 assinaturas em 28 funções e métodos.
   Ocorrências: 3.694. Exceções: `TypeError` (27), `ValueError` (5),
@@ -133,9 +133,9 @@ determinístico e com triagem, esclarece os três:
   escrevem boa mensagem, mas com a classe errada: `tamanho` levanta `TypeError`
   ("tipo_de(Int) nao suporta tamanho()") e `pop`/`primeiro`/`ultimo` levantam
   `RuntimeError` ("pop() em array vazio.").
-- Correção sugerida: uma camada única de validação (decorador com aridade,
-  tipos e faixas) que levante `GuruDevError`, e trocar `TypeError`/`RuntimeError`
-  deliberados por `GuruDevError`.
+- Correção: camada única de validação (`_assinatura`, em `gurudev/nativas.py`)
+  com aridade e tipos por função; faixas checadas em cada nativa; toda falha
+  levanta `GuruDevError`. **Corrigida em STD-01.**
 
 ### F8 — métodos Python dos valores acessíveis e sem validação (P2, ligado a S1) — CORRIGIDA no PR #25
 
@@ -220,6 +220,8 @@ confirmação, porque o recurso é documentado.
 
 ## Justificativa dos xfail
 
+Nenhuma família está pendente no momento. Quando houver, vale a regra a seguir.
+
 Todas as famílias abaixo têm causa identificada no código, caso mínimo estável
 (reproduz 3 de 3 vezes) e correção sugerida acima. Elas entram como xfail para
 que a suíte continue verde enquanto as correções não são feitas, sem esconder o
@@ -227,5 +229,4 @@ bug: cada uma aparece no relatório do pytest como XFAIL com o motivo, e qualque
 correção faz o teste falhar como XPASS até o marcador ser removido.
 
 ```xfail
-CRASH_INTERP|Nativas: F7 (P2) biblioteca padrão sem validação de argumentos; ver fuzz/analise-falhas.md
 ```

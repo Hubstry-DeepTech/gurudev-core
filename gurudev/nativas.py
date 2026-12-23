@@ -6,17 +6,118 @@ do interpretador em baac865. Mantido em modulo proprio para ser
 acrescentado ao interpretador atual sem alterar sua estrutura.
 """
 
+import functools
 import hashlib
 import json
 import math
 from typing import Any, Dict
 
+from .erros import GuruDevError
 from .instancia import Instancia
+
+# Tamanho maximo do texto criado por String.repetir().
+MAX_TEXTO_REPETIDO = 1_000_000
 
 
 def _eh_instancia(valor) -> bool:
     """Instancia de classe GuruDev (dict com __classe__)."""
     return isinstance(valor, dict) and "__classe__" in valor
+
+
+# ============================================================
+# VALIDACAO DE ARGUMENTOS
+# ============================================================
+
+
+def _eh_int(v) -> bool:
+    return isinstance(v, int) and not isinstance(v, bool)
+
+
+def _eh_numero(v) -> bool:
+    return isinstance(v, (int, float)) and not isinstance(v, bool)
+
+
+# Tipos aceitos nas assinaturas. Bool nunca conta como numero.
+_TIPOS_ARGUMENTO = {
+    "qualquer": lambda v: True,
+    "Int": _eh_int,
+    "Int ou nulo": lambda v: v is None or _eh_int(v),
+    "numero": _eh_numero,
+    "String": lambda v: isinstance(v, str),
+    "Int, Float, Bool ou String": lambda v: isinstance(v, (int, float, str)),
+    "String, Array ou Object": lambda v: isinstance(v, (str, list, dict)),
+    "funcao": callable,
+}
+
+
+def _assinatura(nome, *tipos, opcionais=0, variavel=False, receptor=False):
+    """Valida quantidade e tipos dos argumentos antes de executar a nativa.
+
+    `opcionais` conta os ultimos parametros que podem faltar; `variavel`
+    aceita qualquer quantidade; `receptor` indica metodo de String/Array,
+    cujo primeiro valor e o proprio objeto. Falha do Python que ainda ocorra
+    na execucao vira GuruDevError: nenhuma excecao interna chega ao programa.
+    """
+    maximo = len(tipos)
+    minimo = maximo - opcionais
+
+    def decorador(fn):
+        @functools.wraps(fn)
+        def nativa(*valores):
+            args = valores[1:] if receptor else valores
+            if not variavel and not minimo <= len(args) <= maximo:
+                esperado = (
+                    str(maximo) if minimo == maximo else f"entre {minimo} e {maximo}"
+                )
+                raise GuruDevError(
+                    f"{nome}() espera {esperado} argumento(s), recebeu {len(args)}"
+                )
+            for i, (tipo, valor) in enumerate(zip(tipos, args), start=1):
+                if not _TIPOS_ARGUMENTO[tipo](valor):
+                    raise GuruDevError(
+                        f"{nome}() espera {tipo} no argumento {i}, "
+                        f"recebeu {Builtins.tipo_de(valor)}"
+                    )
+            try:
+                return fn(*valores)
+            except (OverflowError, MemoryError):
+                raise GuruDevError(f"{nome}(): valor grande demais") from None
+            except RecursionError:
+                raise GuruDevError(
+                    f"{nome}(): estrutura circular ou profunda demais"
+                ) from None
+            except (TypeError, ValueError, ArithmeticError):
+                raise GuruDevError(f"{nome}(): argumento invalido") from None
+
+        return nativa
+
+    return decorador
+
+
+def _exigir_comparaveis(nome, valores):
+    """Ordenacao so e definida entre numeros ou entre textos."""
+    if all(_eh_numero(v) for v in valores) or all(isinstance(v, str) for v in valores):
+        return
+    raise GuruDevError(f"{nome}() exige apenas numeros ou apenas textos")
+
+
+def _extremo(nome, escolher):
+    """maximo/minimo: recebe uma lista (ou texto) ou dois ou mais valores."""
+
+    @_assinatura(nome, variavel=True)
+    def nativa(*args):
+        if len(args) == 1 and isinstance(args[0], (list, str)):
+            valores = args[0]
+            if not valores:
+                raise GuruDevError(f"{nome}() de lista ou texto vazio")
+        elif len(args) >= 2:
+            valores = args
+        else:
+            raise GuruDevError(f"{nome}() espera uma lista ou dois ou mais valores")
+        _exigir_comparaveis(nome, valores)
+        return escolher(valores)
+
+    return nativa
 
 
 # ============================================================
@@ -31,6 +132,7 @@ class Builtins:
     """
 
     @staticmethod
+    @_assinatura("escrever", variavel=True)
     def escrever(*args) -> None:
         """escrever(...) — imprime no stdout."""
         partes = [Builtins._repr(a) for a in args]
@@ -38,11 +140,13 @@ class Builtins:
         return None
 
     @staticmethod
+    @_assinatura("imprimir", variavel=True)
     def imprimir(*args) -> None:
         """imprimir(...) — alias para escrever."""
         return Builtins.escrever(*args)
 
     @staticmethod
+    @_assinatura("tipo_de", "qualquer")
     def tipo_de(valor) -> str:
         """tipo_de(valor) — retorna o tipo do valor como string."""
         if valor is None:
@@ -66,65 +170,143 @@ class Builtins:
         return type(valor).__name__
 
     @staticmethod
+    @_assinatura("hash", "qualquer")
     def hash_guru(valor) -> str:
         """hash(valor) — retorna hash SHA-256 do valor."""
         texto = Builtins._repr(valor)
         return hashlib.sha256(texto.encode("utf-8")).hexdigest()[:16]
 
     @staticmethod
+    @_assinatura("tamanho", "String, Array ou Object")
     def tamanho(valor) -> int:
         """tamanho(valor) — retorna o tamanho."""
-        if isinstance(valor, (str, list, dict)):
-            return len(valor)
-        raise TypeError(f"tipo_de({Builtins.tipo_de(valor)}) nao suporta tamanho().")
+        return len(valor)
 
     @staticmethod
+    @_assinatura("converter_int", "Int, Float, Bool ou String")
     def converter_int(valor) -> int:
-        return int(valor)
+        try:
+            return int(valor)
+        except ValueError:
+            texto = Builtins._repr(valor)[:40]
+            raise GuruDevError(
+                f"converter_int(): '{texto}' nao pode virar Int"
+            ) from None
 
     @staticmethod
+    @_assinatura("converter_float", "Int, Float, Bool ou String")
     def converter_float(valor) -> float:
-        return float(valor)
+        try:
+            return float(valor)
+        except ValueError:
+            texto = Builtins._repr(valor)[:40]
+            raise GuruDevError(
+                f"converter_float(): '{texto}' nao pode virar Float"
+            ) from None
 
     @staticmethod
+    @_assinatura("converter_string", "qualquer")
     def converter_string(valor) -> str:
         return str(valor)
 
     @staticmethod
+    @_assinatura("converter_bool", "qualquer")
     def converter_bool(valor) -> bool:
         return bool(valor)
 
     @staticmethod
+    @_assinatura("ler_entrada")
     def ler_entrada() -> str:
-        return input()
+        try:
+            return input()
+        except EOFError:
+            raise GuruDevError("ler_entrada(): fim da entrada") from None
 
     @staticmethod
+    @_assinatura("para_json", "qualquer")
     def para_json(valor) -> str:
-        return json.dumps(
-            Builtins._to_json_serializable(valor), ensure_ascii=False, indent=2
-        )
+        try:
+            return json.dumps(
+                Builtins._to_json_serializable(valor), ensure_ascii=False, indent=2
+            )
+        except TypeError:
+            raise GuruDevError(
+                "para_json(): ha valor que nao pode ser convertido para JSON"
+            ) from None
 
     @staticmethod
+    @_assinatura("de_json", "String")
     def de_json(texto: str):
-        return json.loads(texto)
+        try:
+            return json.loads(texto)
+        except json.JSONDecodeError as e:
+            raise GuruDevError(
+                f"de_json(): JSON invalido na linha {e.lineno}, coluna {e.colno}"
+            ) from None
 
     @staticmethod
+    @_assinatura("randint", "Int", "Int")
     def randint(inicio: int, fim: int) -> int:
         import random
 
+        if inicio > fim:
+            raise GuruDevError("randint(): o inicio deve ser menor ou igual ao fim")
         return random.randint(inicio, fim)
 
     @staticmethod
+    @_assinatura("raiz", "numero", "numero", opcionais=1)
     def raiz(valor, indice: float = 2.0) -> float:
+        if indice == 0:
+            raise GuruDevError("raiz(): o indice nao pode ser zero")
+        if valor == 0 and indice < 0:
+            raise GuruDevError("raiz(): zero nao tem raiz de indice negativo")
+        if valor < 0:
+            if indice % 2 != 1:
+                raise GuruDevError(
+                    "raiz() de numero negativo exige indice inteiro impar"
+                )
+            return -((-valor) ** (1.0 / indice))
         return valor ** (1.0 / indice)
 
     @staticmethod
+    @_assinatura("absoluto", "numero")
     def absoluto(valor) -> float:
         return abs(valor)
 
     @staticmethod
+    @_assinatura("arredondar", "numero", "Int", opcionais=1)
     def arredondar(valor, casas: int = 0) -> float:
         return float(round(valor, casas))
+
+    @staticmethod
+    @_assinatura("seno", "numero")
+    def seno(valor) -> float:
+        return math.sin(valor)
+
+    @staticmethod
+    @_assinatura("cosseno", "numero")
+    def cosseno(valor) -> float:
+        return math.cos(valor)
+
+    @staticmethod
+    @_assinatura("tangente", "numero")
+    def tangente(valor) -> float:
+        return math.tan(valor)
+
+    @staticmethod
+    @_assinatura("logaritmo", "numero", "numero", opcionais=1)
+    def logaritmo(valor, base=math.e) -> float:
+        """logaritmo(valor, base) — natural quando a base e omitida."""
+        if valor <= 0:
+            raise GuruDevError("logaritmo() exige valor maior que zero")
+        if base <= 0 or base == 1:
+            raise GuruDevError("logaritmo() exige base positiva e diferente de 1")
+        return math.log(valor) if base == math.e else math.log(valor, base)
+
+    @staticmethod
+    @_assinatura("potencia", "numero", "numero")
+    def potencia(base, expoente) -> float:
+        return math.pow(base, expoente)
 
     # --- Helpers internos ---
 
@@ -137,9 +319,13 @@ class Builtins:
             return "verdadeiro" if valor else "falso"
         if isinstance(valor, str):
             return valor
-        if isinstance(valor, float) and valor == int(valor):
-            return str(int(valor))
-        return repr(valor)
+        try:
+            if isinstance(valor, float) and valor.is_integer():
+                return str(int(valor))
+            return repr(valor)
+        except ValueError:
+            # o Python limita a conversao de inteiros com milhares de digitos
+            raise GuruDevError("numero grande demais para exibir") from None
 
     @staticmethod
     def _to_json_serializable(valor):
@@ -169,15 +355,15 @@ class Builtins:
             "raiz": Builtins.raiz,
             "absoluto": Builtins.absoluto,
             "arredondar": Builtins.arredondar,
-            "seno": math.sin,
-            "cosseno": math.cos,
-            "tangente": math.tan,
-            "logaritmo": math.log,
-            "potencia": math.pow,
+            "seno": Builtins.seno,
+            "cosseno": Builtins.cosseno,
+            "tangente": Builtins.tangente,
+            "logaritmo": Builtins.logaritmo,
+            "potencia": Builtins.potencia,
             "pi": math.pi,
             "euler": math.e,
-            "maximo": max,
-            "minimo": min,
+            "maximo": _extremo("maximo", max),
+            "minimo": _extremo("minimo", min),
         }
 
 
@@ -196,12 +382,14 @@ class StringMethods:
         handler = cls._METHODS.get(metodo)
         if handler:
             return handler(obj_str, *args)
-        raise AttributeError(f"Metodo '{metodo}' nao existe em String.")
+        raise GuruDevError(f"metodo '{metodo}' nao existe em String")
 
     @classmethod
-    def register(cls, name):
+    def register(cls, name, *tipos, opcionais=0):
         def decorator(fn):
-            cls._METHODS[name] = fn
+            cls._METHODS[name] = _assinatura(
+                name, *tipos, opcionais=opcionais, receptor=True
+            )(fn)
             return fn
 
         return decorator
@@ -230,12 +418,14 @@ def _str_minusculo(s: str) -> str:
     return s.lower()
 
 
-@StringMethods.register("dividir")
+@StringMethods.register("dividir", "String", opcionais=1)
 def _str_dividir(s: str, sep: str = " ") -> list:
+    if not sep:
+        raise GuruDevError("dividir(): o separador nao pode ser vazio")
     return s.split(sep)
 
 
-@StringMethods.register("substring")
+@StringMethods.register("substring", "Int", "Int ou nulo", opcionais=1)
 def _str_substring(s: str, inicio: int, fim: int = -1) -> str:
     if fim == -1 or fim is None:
         return s[inicio:]
@@ -247,23 +437,29 @@ def _str_trim(s: str) -> str:
     return s.strip()
 
 
-@StringMethods.register("contem")
+@StringMethods.register("contem", "String")
 def _str_contem(s: str, sub: str) -> bool:
     return sub in s
 
 
-@StringMethods.register("substituir")
+@StringMethods.register("substituir", "String", "String")
 def _str_substituir(s: str, antigo: str, novo: str) -> str:
     return s.replace(antigo, novo)
 
 
-@StringMethods.register("indice")
+@StringMethods.register("indice", "String")
 def _str_indice(s: str, sub: str) -> int:
     return s.find(sub)
 
 
-@StringMethods.register("repetir")
+@StringMethods.register("repetir", "Int")
 def _str_repetir(s: str, n: int) -> str:
+    if n < 0:
+        raise GuruDevError("repetir(): a quantidade nao pode ser negativa")
+    if len(s) * n > MAX_TEXTO_REPETIDO:
+        raise GuruDevError(
+            f"repetir(): o resultado passaria de {MAX_TEXTO_REPETIDO} caracteres"
+        )
     return s * n
 
 
@@ -291,17 +487,17 @@ def _str_reverse(s: str) -> str:
     return s[::-1]
 
 
-@StringMethods.register("comeca_com")
+@StringMethods.register("comeca_com", "String")
 def _str_startswith(s: str, prefixo: str) -> bool:
     return s.startswith(prefixo)
 
 
-@StringMethods.register("termina_com")
+@StringMethods.register("termina_com", "String")
 def _str_endswith(s: str, sufixo: str) -> bool:
     return s.endswith(sufixo)
 
 
-@StringMethods.register("ultimo_indice")
+@StringMethods.register("ultimo_indice", "String")
 def _str_rfind(s: str, sub: str) -> int:
     return s.rfind(sub)
 
@@ -321,12 +517,14 @@ class ArrayMethods:
         handler = cls._METHODS.get(metodo)
         if handler:
             return handler(obj_list, *args)
-        raise AttributeError(f"Metodo '{metodo}' nao existe em Array.")
+        raise GuruDevError(f"metodo '{metodo}' nao existe em Array")
 
     @classmethod
-    def register(cls, name):
+    def register(cls, name, *tipos, opcionais=0):
         def decorator(fn):
-            cls._METHODS[name] = fn
+            cls._METHODS[name] = _assinatura(
+                name, *tipos, opcionais=opcionais, receptor=True
+            )(fn)
             return fn
 
         return decorator
@@ -345,13 +543,13 @@ def _arr_length(arr: list) -> int:
     return len(arr)
 
 
-@ArrayMethods.register("adicionar")
+@ArrayMethods.register("adicionar", "qualquer")
 def _arr_adicionar(arr: list, item) -> None:
     arr.append(item)
     return None
 
 
-@ArrayMethods.register("push")
+@ArrayMethods.register("push", "qualquer")
 def _arr_push(arr: list, item) -> None:
     arr.append(item)
     return None
@@ -360,41 +558,42 @@ def _arr_push(arr: list, item) -> None:
 @ArrayMethods.register("remover_ultimo")
 def _arr_remover_ultimo(arr: list):
     if not arr:
-        raise RuntimeError("remover_ultimo() em array vazio.")
+        raise GuruDevError("remover_ultimo() em array vazio")
     return arr.pop()
 
 
 @ArrayMethods.register("pop")
 def _arr_pop(arr: list):
     if not arr:
-        raise RuntimeError("pop() em array vazio.")
+        raise GuruDevError("pop() em array vazio")
     return arr.pop()
 
 
-@ArrayMethods.register("contem")
+@ArrayMethods.register("contem", "qualquer")
 def _arr_contem(arr: list, item) -> bool:
     return item in arr
 
 
 @ArrayMethods.register("ordenar")
 def _arr_ordenar(arr: list) -> list:
+    _exigir_comparaveis("ordenar", arr)
     arr.sort()
     return arr
 
 
-@ArrayMethods.register("juntar")
+@ArrayMethods.register("juntar", "qualquer", opcionais=1)
 def _arr_juntar(arr: list, sep: str = ", ") -> str:
     return Builtins._repr(sep).join(Builtins._repr(x) for x in arr)
 
 
-@ArrayMethods.register("remover")
+@ArrayMethods.register("remover", "qualquer")
 def _arr_remover(arr: list, item) -> None:
     if item in arr:
         arr.remove(item)
     return None
 
 
-@ArrayMethods.register("inserir")
+@ArrayMethods.register("inserir", "Int", "qualquer")
 def _arr_inserir(arr: list, indice: int, item) -> None:
     arr.insert(indice, item)
     return None
@@ -411,7 +610,7 @@ def _arr_vazio(arr: list) -> bool:
     return len(arr) == 0
 
 
-@ArrayMethods.register("fatia")
+@ArrayMethods.register("fatia", "Int", "Int ou nulo", opcionais=1)
 def _arr_fatia(arr: list, inicio: int, fim: int = -1) -> list:
     if fim == -1 or fim is None:
         return arr[inicio:]
@@ -421,19 +620,21 @@ def _arr_fatia(arr: list, inicio: int, fim: int = -1) -> list:
 @ArrayMethods.register("primeiro")
 def _arr_primeiro(arr: list):
     if not arr:
-        raise RuntimeError("primeiro() em array vazio.")
+        raise GuruDevError("primeiro() em array vazio")
     return arr[0]
 
 
 @ArrayMethods.register("ultimo")
 def _arr_ultimo(arr: list):
     if not arr:
-        raise RuntimeError("ultimo() em array vazio.")
+        raise GuruDevError("ultimo() em array vazio")
     return arr[-1]
 
 
-@ArrayMethods.register("indice")
+@ArrayMethods.register("indice", "qualquer")
 def _arr_indice(arr: list, item) -> int:
+    if item not in arr:
+        raise GuruDevError("indice(): valor nao encontrado no Array")
     return arr.index(item)
 
 
@@ -448,11 +649,11 @@ def _arr_copiar(arr: list) -> list:
     return list(arr)
 
 
-@ArrayMethods.register("mapear")
+@ArrayMethods.register("mapear", "funcao")
 def _arr_map(arr: list, func) -> list:
     return [func(x) for x in arr]
 
 
-@ArrayMethods.register("filtrar")
+@ArrayMethods.register("filtrar", "funcao")
 def _arr_filtrar(arr: list, func) -> list:
     return [x for x in arr if func(x)]
