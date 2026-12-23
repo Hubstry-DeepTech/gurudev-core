@@ -148,4 +148,6 @@ VQE é o único algoritmo com cadeia consistente (sem anomalias detectáveis).
 
 ## Licença
 
-MIT — Guilherme Gonçalves Machado (Hubstry-DeepTech)
+Business Source License 1.1 (BSL 1.1) — ver [LICENSE](../../LICENSE). Uso comercial exige autorização prévia.
+
+Guilherme Gonçalves Machado (Hubstry-DeepTech)

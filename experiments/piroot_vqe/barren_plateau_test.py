@@ -28,7 +28,7 @@ Referencia teorica:
     DOI: 10.5281/zenodo.18776462
 
 Autor: Guilherme Goncalves Machado (Hubstry-DeepTech)
-Versao: 0.1.0 | Licenca: MIT
+Versao: 0.1.0 | Licenca: BSL 1.1 (ver LICENSE)
 """
 
 import math

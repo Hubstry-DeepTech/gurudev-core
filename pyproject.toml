@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "gurudev-core"
-version = "1.2.0a0"
+version = "1.2.0b1"
 description = "GuruDev — Linguagem Ontológica de Programação"
 readme = "README.md"
 license = {text = "Business Source License 1.1"}
@@ -13,7 +13,7 @@ authors = [
 ]
 keywords = ["programming language", "ontological", "gurudev", "interpreter", "compiler", "quantum", "hexarelational"]
 classifiers = [
-    "Development Status :: 2 - Pre-Alpha",
+    "Development Status :: 4 - Beta",
     "Intended Audience :: Developers",
     "Intended Audience :: Education",
     "Intended Audience :: Science/Research",

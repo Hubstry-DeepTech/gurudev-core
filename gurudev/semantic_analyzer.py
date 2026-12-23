@@ -1,4 +1,4 @@
-"""GuruDev Semantic Analyzer v1.0.0-alpha - Integracao com Alexandria"""
+"""GuruDev Semantic Analyzer - Integracao com Alexandria"""
 
 from typing import Dict, List, Any
 from .ast_nodes import SubescritaLinguagem

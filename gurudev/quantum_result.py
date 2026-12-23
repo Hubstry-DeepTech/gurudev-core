@@ -10,7 +10,7 @@ para redes). Nao executa computacao quantica real — simula o comportamento
 probabilistico esperado pela classificacao de delegacao.
 
 Autor: Guilherme Goncalves Machado (Hubstry-DeepTech)
-Versao: 0.3.0 | Licenca: MIT
+Versao: 0.3.0 | Licenca: BSL 1.1 (ver LICENSE)
 Referencia: Machado (2026b). pi*sqrt(f(A)) e Computacao Quantica.
     DOI: 10.5281/zenodo.18776462
 """

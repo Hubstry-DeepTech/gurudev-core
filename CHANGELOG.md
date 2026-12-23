@@ -1,0 +1,37 @@
+# Lista de mudanças
+
+A versão é definida em `pyproject.toml`.
+
+## 1.2.0b1 — beta fechado
+
+Primeira versão marcada do repositório.
+
+### Atenção: o que muda em programas existentes
+
+- **`ACU` não protege mais a variável; apenas atribui.** Para proteger, use `constante Int x = 1;`.
+- Função e método enxergam o lugar onde foram definidos, não as variáveis de quem os chama.
+- Tipos são conferidos em variáveis, parâmetros e retornos. `Int x = 10 / 2;` dá erro, porque `/` sempre gera `Float`.
+- Atribuir a variável não declarada dá erro, e variável criada dentro de um bloco não existe fora dele.
+- `verdadeiro` e `falso` não valem como número, e texto não pode ser multiplicado (`"a" * 3`); use `repetir()`.
+- Subescrita Python só executa com `--allow-python-subescrita`.
+- Erro de escrita no código impede a execução.
+- O pacote Python se chama `gurudev` (antes, `src`).
+
+### Novidades
+
+- Índices e objetos: `a[0]`, `a[0] = 5`, `{"nome": "Ana"}`, `o["nome"]`, `t[0]`.
+- Encadeamento: `t.trim().maiusculo()`, `a[0].nome = "Ana"`.
+- Palavra `constante`, literal `nulo`, escapes em texto (`\n`, `\t`) e constantes `pi` e `euler`.
+- `&&` e `||` param assim que o resultado está definido.
+
+### Correções
+
+- A biblioteca padrão confere os argumentos e responde com erro da linguagem.
+- O modo interativo (`gurudev repl`) e `gurudev test` voltam a funcionar.
+- `[subescritas]` e blocos de compensação executam como documentado.
+- As 58 falhas conhecidas da suíte foram resolvidas.
+
+### Projeto
+
+- Todos os arquivos passam a indicar a licença do repositório, a Business Source License 1.1. Alguns indicavam MIT.
+- Testes automáticos em Linux, Windows e macOS, do Python 3.10 ao 3.13.

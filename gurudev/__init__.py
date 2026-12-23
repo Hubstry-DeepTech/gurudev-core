@@ -1,4 +1,4 @@
-"""GuruDev Core v1.2.0-alpha"""
+"""GuruDev Core"""
 
 from importlib.metadata import PackageNotFoundError, version as _versao_pacote
 

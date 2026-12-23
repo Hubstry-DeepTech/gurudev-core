@@ -1,5 +1,5 @@
 """
-GuruDev® Parser — Versão 1.0.0-alpha
+GuruDev® Parser
 Analisador Sintático para a linguagem GuruDev®
 Autor: Guilherme Gonçalves Machado
 Ferramenta: PLY (Python Lex-Yacc)
@@ -1483,7 +1483,7 @@ if __name__ == "__main__":
 
     if ast:
         print("=" * 60)
-        print("AST GERADA PELO GuruDev® Parser v1.0.0-alpha")
+        print("AST GERADA PELO GuruDev® Parser")
         print("=" * 60)
         print(ast)
     else:

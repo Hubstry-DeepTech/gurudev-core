@@ -1,4 +1,4 @@
-"""GuruDev Interpreter v1.2.0-alpha.
+"""GuruDev Interpreter.
 
 Hermeneutic dispatch + compensacao + Alexandria + Quantum.
 """

@@ -1,5 +1,5 @@
 """
-GuruDev® Lexer — Versão 1.1.0-alpha
+GuruDev® Lexer
 Analisador Léxico para a linguagem GuruDev®
 Autor: Guilherme Gonçalves Machado
 Ferramenta: PLY (Python Lex-Yacc)
@@ -1305,7 +1305,7 @@ VOC.console.log(nome);
     tokens_result = tokenize(test_code)
 
     print("=" * 60)
-    print("TOKENS GERADOS PELO GuruDev® Lexer v1.1.0-alpha")
+    print("TOKENS GERADOS PELO GuruDev® Lexer")
     print("=" * 60)
 
     for tok in tokens_result:

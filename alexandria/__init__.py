@@ -3,7 +3,7 @@ GuruDev Core - Alexandria Library
 Biblioteca de Interoperabilidade e Programacao Comparada
 
 Autor: Guilherme Goncalves Machado (Hubstry-DeepTech)
-Versao: 0.3.0 | Licenca: MIT
+Versao: 0.3.0 | Licenca: BSL 1.1 (ver LICENSE)
 """
 
 __version__ = "0.3.0"

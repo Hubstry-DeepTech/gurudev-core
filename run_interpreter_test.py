@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-GuruDev Test Runner v1.1.0-alpha
+GuruDev Test Runner
 Hubstry-DeepTech
 """
 
