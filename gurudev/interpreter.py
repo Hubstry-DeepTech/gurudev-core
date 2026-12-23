@@ -8,7 +8,8 @@ import math
 import builtins
 import textwrap
 from .ast_nodes import Bloco  # noqa: F401
-from .ast_nodes import AcessoIndice, DeclaracaoVariavel, DefinicaoFuncao
+from .ast_nodes import AcessoIndice, AcessoPropriedade
+from .ast_nodes import DeclaracaoVariavel, DefinicaoFuncao
 from .ast_nodes import Identificador, Literal, Node, Se
 from .erros import GuruDevError
 from .nativas import Builtins, StringMethods, ArrayMethods
@@ -55,6 +56,11 @@ def _erro_operador(op, *valores, lineno=0) -> "GuruDevError":
 def _na_linha(n) -> str:
     lineno = getattr(n, "lineno", 0)
     return f" (linha {lineno})" if lineno else ""
+
+
+def _descrever(origem, valor) -> str:
+    """Nome da variavel ou, em expressao encadeada, o tipo do valor."""
+    return f"'{origem}'" if isinstance(origem, str) else _nome_tipo(valor)
 
 
 def _iguais(a, b) -> bool:
@@ -540,7 +546,14 @@ class Interpreter:
         self.env.classes[n.nome] = class_ns
 
     def _x_PropAtribuicao(self, n):
-        obj = self.env.get(n.objeto)
+        if isinstance(n.objeto, Node):
+            self._recusar_imutavel(n.objeto, n)
+            obj = self._e(n.objeto)
+        else:
+            obj = self.env.get(n.objeto)
+        if isinstance(obj, EspacoDeClasse):
+            # __metodos__, __ambiente__... sao do interpretador
+            _recusar_nome_interno(n.propriedade)
         val = self._e(n.valor)
         if isinstance(obj, Instancia):
             tipo = self._tipo_do_atributo(obj, n.propriedade)
@@ -555,7 +568,9 @@ class Interpreter:
         if isinstance(obj, dict):
             obj[n.propriedade] = val
             return
-        raise GuruDevError(f"nao e possivel atribuir '{n.propriedade}' em '{n.objeto}'")
+        raise GuruDevError(
+            f"nao e possivel atribuir '{n.propriedade}' em {_descrever(n.objeto, obj)}"
+        )
 
     def _x_Atribuicao(self, n):
         val = self._e(n.valor)
@@ -810,7 +825,9 @@ class Interpreter:
             method = getattr(obj, n.metodo, None)
             if callable(method):
                 return method(*args)
-        raise GuruDevError(f"metodo '{n.metodo}' nao encontrado em '{n.objeto}'")
+        raise GuruDevError(
+            f"metodo '{n.metodo}' nao encontrado em {_descrever(n.objeto, obj)}"
+        )
 
     # ================================================================
     # CONTROLE DE FLUXO
@@ -1030,13 +1047,22 @@ class Interpreter:
             raise GuruDevError(f"chave '{indice}' nao existe no objeto{_na_linha(n)}")
         return alvo[indice]
 
-    def _x_AtribuicaoIndice(self, n):
-        raiz = n.alvo
-        while isinstance(raiz, AcessoIndice):
-            raiz = raiz.alvo
-        nome = raiz.nome if isinstance(raiz, Identificador) else raiz.objeto
-        if self.env.congelada(nome):
+    def _recusar_imutavel(self, destino, n):
+        """Recusa alterar um caminho (a[0], a.b[1].c) que parte de variavel ACU.
+
+        Caminho que passa por chamada, como f()[0], nao parte de variavel.
+        """
+        while isinstance(destino, (AcessoIndice, AcessoPropriedade)):
+            if isinstance(destino, AcessoIndice):
+                destino = destino.alvo
+            else:
+                destino = destino.objeto
+        nome = destino.nome if isinstance(destino, Identificador) else destino
+        if isinstance(nome, str) and self.env.congelada(nome):
             raise GuruDevError(f"variavel '{nome}' imutavel (ACU){_na_linha(n)}")
+
+    def _x_AtribuicaoIndice(self, n):
+        self._recusar_imutavel(n.alvo, n)
         alvo = self._e(n.alvo)
         indice = self._e(n.indice)
         self._validar_indice(alvo, indice, n)

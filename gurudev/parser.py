@@ -67,7 +67,7 @@ precedence = (
     ("left", "PLUS", "MINUS"),
     ("left", "MULTIPLY", "DIVIDE", "MODULO"),
     ("right", "UMINUS", "UNOT"),  # unários: -x, !x
-    ("left", "LBRACKET"),  # índice: -a[0] é -(a[0])
+    ("left", "LBRACKET", "DOT"),  # -a[0] é -(a[0]); !t.vazio() é !(t.vazio())
 )
 
 # ============================================================
@@ -576,13 +576,8 @@ def p_oracao_atribuicao(p):
     p[0] = p[1]
 
 
-def p_oracao_chamada_funcao(p):
-    """oracao_de_codigo : chamada_funcao SEMICOLON"""
-    p[0] = p[1]
-
-
-def p_oracao_chamada_metodo(p):
-    """oracao_de_codigo : chamada_metodo SEMICOLON"""
+def p_oracao_chamada(p):
+    """oracao_de_codigo : chamada SEMICOLON"""
     p[0] = p[1]
 
 
@@ -591,8 +586,8 @@ def p_oracao_prop_atribuicao(p):
     p[0] = p[1]
 
 
-def p_oracao_atribuicao_indice(p):
-    """oracao_de_codigo : atribuicao_indice SEMICOLON"""
+def p_oracao_atribuicao_caminho(p):
+    """oracao_de_codigo : atribuicao_caminho SEMICOLON"""
     p[0] = p[1]
 
 
@@ -1007,30 +1002,81 @@ def p_prop_atribuicao_caso(p):
     )
 
 
-# --- Atribuicao por indice: a[0] = valor; obj["chave"] = valor; ---
+# --- Atribuicao por caminho: a[0] = v; o["k"] = v; a[0].nome = v; ---
 
 
-def p_atribuicao_indice(p):
-    """atribuicao_indice : alvo_indice ASSIGN producao_de_valor"""
-    alvo, indice = p[1]
-    p[0] = AtribuicaoIndice(alvo=alvo, indice=indice, valor=p[3], lineno=p.lineno(2))
+def _atribuicao_em(destino, valor, lineno):
+    """Monta a atribuicao conforme o destino termine em indice ou propriedade."""
+    if isinstance(destino, AcessoIndice):
+        return AtribuicaoIndice(
+            alvo=destino.alvo, indice=destino.indice, valor=valor, lineno=lineno
+        )
+    return PropAtribuicao(
+        objeto=destino.objeto,
+        propriedade=destino.propriedade,
+        valor=valor,
+        lineno=lineno,
+    )
 
 
-def p_alvo_indice_id(p):
-    """alvo_indice : ID LBRACKET producao_de_valor RBRACKET"""
-    p[0] = (Identificador(nome=p[1], lineno=p.lineno(1)), p[3])
+def p_atribuicao_caminho(p):
+    """atribuicao_caminho : caminho ASSIGN producao_de_valor"""
+    p[0] = _atribuicao_em(p[1], p[3], p.lineno(2))
 
 
-def p_alvo_indice_propriedade(p):
-    """alvo_indice : ID DOT ID LBRACKET producao_de_valor RBRACKET"""
+# Um caminho comeca em variavel ou chamada e segue por .nome e [indice].
+# "a = v" e "a.b = v" tem regras proprias (atribuicao e prop_atribuicao).
+
+
+def p_caminho_id_indice(p):
+    """caminho : ID LBRACKET producao_de_valor RBRACKET"""
+    alvo = Identificador(nome=p[1], lineno=p.lineno(1))
+    p[0] = AcessoIndice(alvo=alvo, indice=p[3], lineno=p.lineno(2))
+
+
+def p_caminho_propriedade_indice(p):
+    """caminho : ID DOT ID LBRACKET producao_de_valor RBRACKET"""
     alvo = AcessoPropriedade(objeto=p[1], propriedade=p[3], lineno=p.lineno(1))
-    p[0] = (alvo, p[5])
+    p[0] = AcessoIndice(alvo=alvo, indice=p[5], lineno=p.lineno(4))
 
 
-def p_alvo_indice_encadeado(p):
-    """alvo_indice : alvo_indice LBRACKET producao_de_valor RBRACKET"""
-    alvo, indice = p[1]
-    p[0] = (AcessoIndice(alvo=alvo, indice=indice, lineno=p.lineno(2)), p[3])
+def p_caminho_propriedade_propriedade(p):
+    """caminho : ID DOT ID DOT ID"""
+    alvo = AcessoPropriedade(objeto=p[1], propriedade=p[3], lineno=p.lineno(1))
+    p[0] = AcessoPropriedade(objeto=alvo, propriedade=p[5], lineno=p.lineno(4))
+
+
+def p_caminho_mais_indice(p):
+    """caminho : caminho LBRACKET producao_de_valor RBRACKET
+    | chamada LBRACKET producao_de_valor RBRACKET"""
+    p[0] = AcessoIndice(alvo=p[1], indice=p[3], lineno=p.lineno(2))
+
+
+def p_caminho_mais_propriedade(p):
+    """caminho : caminho DOT ID
+    | chamada DOT ID"""
+    p[0] = AcessoPropriedade(objeto=p[1], propriedade=p[3], lineno=p.lineno(2))
+
+
+# Chamada como oracao: f(); a.b(); a.b().c(); a[0].b(); this.itens.adicionar(1);
+
+
+def p_chamada_simples(p):
+    """chamada : chamada_funcao
+    | chamada_metodo"""
+    p[0] = p[1]
+
+
+def p_chamada_em_propriedade(p):
+    """chamada : ID DOT ID DOT ID LPAREN argumentos_opt RPAREN"""
+    alvo = AcessoPropriedade(objeto=p[1], propriedade=p[3], lineno=p.lineno(1))
+    p[0] = ChamadaMetodo(objeto=alvo, metodo=p[5], argumentos=p[7], lineno=p.lineno(4))
+
+
+def p_chamada_encadeada(p):
+    """chamada : caminho DOT ID LPAREN argumentos_opt RPAREN
+    | chamada DOT ID LPAREN argumentos_opt RPAREN"""
+    p[0] = ChamadaMetodo(objeto=p[1], metodo=p[3], argumentos=p[5], lineno=p.lineno(2))
 
 
 # --- Funcao / Metodo chamadas ---
@@ -1189,20 +1235,6 @@ def p_producao_str_metodo(p):
     p[0] = ChamadaMetodo(objeto=lit, metodo=p[3], argumentos=p[5], lineno=p.lineno(1))
 
 
-# Method call on array literal: [1,2,3].metodo(args)
-
-
-def p_producao_arr_metodo(p):
-    """producao_de_valor : LBRACKET lista_valores_opt RBRACKET DOT ID LPAREN argumentos_opt RPAREN"""  # noqa: E501
-    arr = ArrayLiteral(elementos=p[2] if p[2] else [], lineno=p.lineno(1))
-    p[0] = ChamadaMetodo(
-        objeto=arr,  # ArrayLiteral node directly
-        metodo=p[6],
-        argumentos=p[8],
-        lineno=p.lineno(1),
-    )
-
-
 # Property access on string literal: "texto".prop
 
 
@@ -1241,6 +1273,19 @@ def p_producao_array_literal(p):
 def p_producao_acesso_indice(p):
     """producao_de_valor : producao_de_valor LBRACKET producao_de_valor RBRACKET"""
     p[0] = AcessoIndice(alvo=p[1], indice=p[3], lineno=p.lineno(2))
+
+
+# Encadeamento: a.b().c(), a[0].nome, f().itens
+
+
+def p_producao_metodo_encadeado(p):
+    """producao_de_valor : producao_de_valor DOT ID LPAREN argumentos_opt RPAREN"""
+    p[0] = ChamadaMetodo(objeto=p[1], metodo=p[3], argumentos=p[5], lineno=p.lineno(2))
+
+
+def p_producao_acesso_encadeado(p):
+    """producao_de_valor : producao_de_valor DOT ID"""
+    p[0] = AcessoPropriedade(objeto=p[1], propriedade=p[3], lineno=p.lineno(2))
 
 
 # Objeto literal: {} ou {"chave": valor, ...}

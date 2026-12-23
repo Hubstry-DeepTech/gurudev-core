@@ -164,6 +164,7 @@ GuruDev foi projetada com foco em quatro verticais estratégicas:
 - **Métodos String** — `tamanho()`, `maiusculo()`, `minusculo()`, `dividir()`, `substring()`, `trim()`, `contem()`, `substituir()`, `indice()`, `repetir()`, `vazio()`, `maiusculo_primeiro()`, `minusculo_primeiro()`, `inverter()`, `comeca_com()`, `termina_com()`, `ultimo_indice()`
 - **Métodos Array** — `tamanho()`, `adicionar()`, `remover_ultimo()`, `contem()`, `ordenar()`, `juntar()`, `remover()`, `inserir()`, `inverter()`, `vazio()`, `fatia()`, `primeiro()`, `ultimo()`, `indice()`, `limpar()`, `copiar()`
 - **Listas e objetos** — leitura e alteração por posição ou chave (`a[0]`, `a[0] = 5`, `o["nome"]`), literal de objeto (`{"nome": "Ana"}`), leitura de letra em texto (`t[0]`)
+- **Encadeamento** — métodos, atributos e índices em sequência (`texto.trim().maiusculo()`, `a[0].nome`, `a[0].nome = "Ana"`)
 - **Classes** — instanciação, construtor `iniciar()`, `this`/`isto`, leitura e atribuição de propriedades, contrato de tipos dos atributos (`String`, `Int`, `Float`, `Bool`, `Array`)
 
 ### Em reimplementação
@@ -172,7 +173,6 @@ Recursos presentes em versões anteriores e ainda não reincorporados ao parser/
 
 - **Herança e interfaces de classe** — `extends`/`implements` são reconhecidos, mas ainda não resolvidos
 - **Tipos de usuário em atributos** — atributo cujo tipo é outra classe ainda não é verificado
-- **Encadeamento de métodos** — `texto.trim().maiusculo()`
 - **`mapear()` / `filtrar()`** com funções GuruDev como argumento
 
 - **Controle de Fluxo** — `se`/`senao_se`/`senao`, `enquanto`, `para`, `quebra`/`continua`

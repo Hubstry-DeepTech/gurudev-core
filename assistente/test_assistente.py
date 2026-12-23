@@ -84,8 +84,15 @@ def test_pergunta_generica_cai_na_apresentacao(pergunta):
     assert any(s.endswith("Em uma frase") for s in secoes)
 
 
-def test_r07_recupera_ficha_em_reimplementacao():
+def test_encadeamento_recupera_exemplo_que_roda():
+    """R07 do V1 media este limite; o encadeamento passou a existir (PAR-04)."""
     fichas = BUSCADOR.buscar("Posso usar texto.trim().maiusculo() em GuruDev?")
+    exemplo = [f for f in fichas if f["fonte"] == "examples/hello_pendente.guru"]
+    assert exemplo and exemplo[0]["estado"] == "roda_hoje"
+
+
+def test_limite_atual_recupera_ficha_em_reimplementacao():
+    fichas = BUSCADOR.buscar("Posso usar herança com extends em GuruDev?")
     assert any(f["estado"] == "em_reimplementacao" for f in fichas)
 
 

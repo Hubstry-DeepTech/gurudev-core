@@ -34,9 +34,10 @@ apenas construcoes que rodam hoje:
    - controle: if (...) { } else { }, while (...) { }, for (Int x : lista) { }
    - nativas: absoluto(), raiz(), arredondar(), tamanho(), \
 converter_string()
-   - metodos de texto: t.trim(), t.maiusculo(), t.minusculo() \
-(um metodo por instrucao; encadeamento esta em reimplementacao)
-   - Nao use Math, Texto, NOM.versao(), VOC.ler() nem literal de objeto {}.
+   - metodos de texto: t.trim(), t.maiusculo(), t.minusculo(); \
+podem ser encadeados: t.trim().maiusculo()
+   - lista e objeto: a[0], a[0] = 5, Object o = {"nome": "Ana"}, o["nome"]
+   - Nao use Math, Texto, NOM.versao() nem VOC.ler().
 5. Nao inclua subescritas (codigo de outra linguagem) a menos que o \
 usuario peca; se pedir, explique que a demo publica nao as executa.
 6. Responda em portugues, de forma curta e direta.
