@@ -12,7 +12,7 @@ from .ast_nodes import AcessoIndice, AcessoPropriedade
 from .ast_nodes import DeclaracaoVariavel, DefinicaoFuncao
 from .ast_nodes import Identificador, Literal, Node, Se
 from .erros import GuruDevError
-from .nativas import Builtins, StringMethods, ArrayMethods, _iguais
+from .nativas import ArrayMethods, Builtins, ObjectMethods, StringMethods, _iguais
 from .instancia import EspacoDeClasse, FuncaoValor, Instancia
 
 NATIVAS = Builtins.registro()
@@ -951,6 +951,12 @@ class Interpreter:
                 return self._invocar(fn, args)
             elif callable(fn):
                 return fn(*args)
+            elif n.metodo in ObjectMethods._METHODS and not isinstance(
+                obj, EspacoDeClasse
+            ):
+                if n.metodo in ObjectMethods.MUTADORES:
+                    self._recusar_imutavel(n.objeto, n)
+                return ObjectMethods.dispatch(obj, n.metodo, args)
         elif isinstance(obj, str) and n.metodo in StringMethods._METHODS:
             return StringMethods.dispatch(obj, n.metodo, args)
         elif isinstance(obj, list) and n.metodo in ArrayMethods._METHODS:

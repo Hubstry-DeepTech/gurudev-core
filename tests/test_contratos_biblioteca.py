@@ -39,6 +39,8 @@ CONTRATOS = [
     ("absoluto", "escrever(absoluto(-5));", "", "5\n"),
     ("raiz", "escrever(raiz(16));", "", "4\n"),
     ("arredondar", "escrever(arredondar(3.7));", "", "4\n"),
+    ("teto", "escrever(teto(2.1));", "", "3\n"),
+    ("piso", "escrever(piso(2.9));", "", "2\n"),
     ("tamanho", 'escrever(tamanho("abc"));', "", "3\n"),
     (
         "String.maiusculo",

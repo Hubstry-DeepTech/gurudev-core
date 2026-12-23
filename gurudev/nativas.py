@@ -19,11 +19,6 @@ from .instancia import EspacoDeClasse, FuncaoValor, Instancia
 MAX_TEXTO_REPETIDO = 1_000_000
 
 
-def _eh_instancia(valor) -> bool:
-    """Instancia de classe GuruDev (dict com __classe__)."""
-    return isinstance(valor, dict) and "__classe__" in valor
-
-
 def _iguais(a, b) -> bool:
     """Igualdade estrita entre Bool e numeros (True == 1 e False)."""
     if isinstance(a, bool) != isinstance(b, bool):
@@ -183,7 +178,7 @@ class Builtins:
     @staticmethod
     @_assinatura("imprimir", variavel=True)
     def imprimir(*args) -> None:
-        """imprimir(...) — alias para escrever."""
+        """imprimir(...) — o mesmo que escrever: ambas quebram a linha no fim."""
         return Builtins.escrever(*args)
 
     @staticmethod
@@ -206,8 +201,6 @@ class Builtins:
             return valor.classe
         if isinstance(valor, FuncaoValor):
             return "Funcao"
-        if _eh_instancia(valor):
-            return valor["__classe__"]
         if isinstance(valor, dict):
             return "Object"
         return type(valor).__name__
@@ -324,6 +317,18 @@ class Builtins:
         return float(round(valor, casas))
 
     @staticmethod
+    @_assinatura("teto", "numero")
+    def teto(valor) -> int:
+        """teto(valor) — menor inteiro maior ou igual ao valor."""
+        return math.ceil(valor)
+
+    @staticmethod
+    @_assinatura("piso", "numero")
+    def piso(valor) -> int:
+        """piso(valor) — maior inteiro menor ou igual ao valor."""
+        return math.floor(valor)
+
+    @staticmethod
     @_assinatura("seno", "numero")
     def seno(valor) -> float:
         return math.sin(valor)
@@ -378,6 +383,11 @@ class Builtins:
             return [Builtins._to_json_serializable(v) for v in valor]
         if isinstance(valor, dict):
             return {k: Builtins._to_json_serializable(v) for k, v in valor.items()}
+        if isinstance(valor, Instancia):
+            objeto = {"__classe__": valor.classe}
+            for nome, v in valor.atributos.items():
+                objeto.setdefault(nome, Builtins._to_json_serializable(v))
+            return objeto
         return valor
 
     @staticmethod
@@ -400,6 +410,8 @@ class Builtins:
             "raiz": Builtins.raiz,
             "absoluto": Builtins.absoluto,
             "arredondar": Builtins.arredondar,
+            "teto": Builtins.teto,
+            "piso": Builtins.piso,
             "seno": Builtins.seno,
             "cosseno": Builtins.cosseno,
             "tangente": Builtins.tangente,
@@ -723,3 +735,93 @@ def _arr_map(arr: list, func) -> list:
 @ArrayMethods.register("filtrar", "funcao")
 def _arr_filtrar(arr: list, func) -> list:
     return [x for x in list(arr) if func(x)]
+
+
+# ============================================================
+# 6. OBJECT METHOD DISPATCHER
+# ============================================================
+
+
+class ObjectMethods:
+    """Dispatch de metodos de Object em GuruDev.
+
+    Funcao guardada no objeto tem precedencia sobre o metodo de mesmo nome;
+    quem decide isso e o interpretador.
+    """
+
+    # Alteram o proprio objeto; recusados quando ele parte de constante.
+    MUTADORES = frozenset({"remover", "limpar"})
+
+    _METHODS = {}
+
+    @classmethod
+    def dispatch(cls, objeto: dict, metodo: str, args: list) -> Any:
+        handler = cls._METHODS.get(metodo)
+        if handler:
+            return handler(objeto, *args)
+        raise GuruDevError(f"metodo '{metodo}' nao existe em Object")
+
+    @classmethod
+    def register(cls, name, *tipos, opcionais=0):
+        def decorator(fn):
+            cls._METHODS[name] = _assinatura(
+                name, *tipos, opcionais=opcionais, receptor=True
+            )(fn)
+            return fn
+
+        return decorator
+
+
+@ObjectMethods.register("chaves")
+def _obj_chaves(objeto: dict) -> list:
+    return list(objeto)
+
+
+@ObjectMethods.register("valores")
+def _obj_valores(objeto: dict) -> list:
+    return list(objeto.values())
+
+
+@ObjectMethods.register("itens")
+def _obj_itens(objeto: dict) -> list:
+    """Lista de pares [chave, valor]."""
+    return [[chave, valor] for chave, valor in objeto.items()]
+
+
+@ObjectMethods.register("tem_chave", "String")
+def _obj_tem_chave(objeto: dict, chave: str) -> bool:
+    return chave in objeto
+
+
+@ObjectMethods.register("obter", "String", "qualquer", opcionais=1)
+def _obj_obter(objeto: dict, chave: str, padrao=None):
+    """Valor da chave; se ela faltar, o padrao (nulo quando omitido)."""
+    return objeto.get(chave, padrao)
+
+
+@ObjectMethods.register("remover", "String")
+def _obj_remover(objeto: dict, chave: str) -> None:
+    """Remove a chave; se ela faltar, nada muda, como em Array."""
+    objeto.pop(chave, None)
+    return None
+
+
+@ObjectMethods.register("tamanho")
+def _obj_tamanho(objeto: dict) -> int:
+    return len(objeto)
+
+
+@ObjectMethods.register("vazio")
+def _obj_vazio(objeto: dict) -> bool:
+    return not objeto
+
+
+@ObjectMethods.register("limpar")
+def _obj_limpar(objeto: dict) -> None:
+    objeto.clear()
+    return None
+
+
+@ObjectMethods.register("copiar")
+def _obj_copiar(objeto: dict) -> dict:
+    return dict(objeto)

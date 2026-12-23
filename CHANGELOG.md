@@ -4,6 +4,10 @@ A versão é definida em `pyproject.toml`.
 
 ## Não lançado
 
+- Métodos de objetos: `chaves()`, `valores()`, `itens()`, `tem_chave()`, `obter()`, `remover()`, `tamanho()`, `vazio()`, `limpar()` e `copiar()`.
+- Funções `teto()` e `piso()`.
+- `para_json()` aceita instâncias; o nome da classe vai na chave `__classe__`. Ao ler esse texto com `de_json()`, o resultado é um `Object`, não uma instância.
+- `escrever()` e `imprimir()` continuam iguais: as duas quebram a linha no fim.
 - Herança: `extends` traz atributos e métodos da mãe, e `super.metodo()` chama a versão dela.
 - Interfaces: `implements` exige os métodos da classe indicada.
 - Classe mãe ou interface não declarada antes é erro. Até aqui, o nome era ignorado.

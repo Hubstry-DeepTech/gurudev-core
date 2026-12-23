@@ -9,13 +9,13 @@ Documentação oficial dos objetos, métodos e funções nativas da linguagem Gu
 
 | Documentado | Estado hoje | Use hoje |
 |---|---|---|
-| `VOC.escrever(texto)` | Funciona, com diferença: quebra a linha ao final | — |
+| `VOC.escrever(texto)` | Funciona, com diferença: quebra a linha ao final, como `VOC.imprimir` | — |
 | `VOC.imprimir(texto)` | Funciona | — |
 | `VOC.ler()` | Não implementado | `ler_entrada()` |
 | `NOM.versao()`, `NOM.autor()` | Não implementado | Sem equivalente |
 | `Math.abs(n)` | Não implementado | `absoluto(n)` |
 | `Math.sqrt(n)` | Não implementado | `raiz(n)` |
-| `Math.ceil(n)`, `Math.floor(n)` | Não implementado | Sem equivalente. `arredondar(n)` não substitui: arredonda, em vez de sempre para cima ou para baixo |
+| `Math.ceil(n)`, `Math.floor(n)` | Não implementado | `teto(n)`, `piso(n)` |
 | `Texto.tamanho(t)` | Não implementado | `tamanho(t)` |
 | `Texto.maiusculo(t)`, `Texto.minusculo(t)` | Não implementado | `t.maiusculo()`, `t.minusculo()` (método do próprio texto) |
 

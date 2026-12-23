@@ -5,7 +5,7 @@ Itens anotados e **não iniciados**. Nada daqui começa sem decisão do autor. O
 ## Rumo à versão 1.0
 
 1. Programas em vários arquivos (LING-07)
-2. Ler e gravar arquivos, argumentos e código de saída (STD-03); `para_json()` de instâncias, `teto` e `piso` (STD-02)
+2. Ler e gravar arquivos, argumentos e código de saída (STD-03)
 3. Guia de uso conferido pelos testes (DOC-01), documentos e links desatualizados (DOC-02), limites de segurança (DOC-03)
 4. Arquivos de governança (GOV-02) e publicação no PyPI (REL-02)
 
@@ -14,6 +14,7 @@ Itens anotados e **não iniciados**. Nada daqui começa sem decisão do autor. O
 - Tipos compostos, como `Int[]` e `Array<Int>`, são aceitos sem verificação.
 - `constante` protege o nome: outro nome para a mesma lista ainda a altera. Atributo de classe não aceita `constante`.
 - Método de uma instância não pode ser usado como valor (`a.mapear(c.metodo)`), nem classe (`a.mapear(Classe)`). Chamar direto o resultado de uma chamada (`f()()`) não é aceito pela gramática.
+- `para_json()` de um número infinito escreve `Infinity`, que não é JSON válido.
 - A recursão para em 98 níveis. Aumentar exige reduzir o uso de pilha do interpretador.
 - No modo interativo, `senao` em linha separada, comentário `/*` em várias linhas e blocos `[bloco]` não funcionam.
 - `examples/quantum_demo.guru` não declara o paradigma quântico e, por isso, não aciona a parte quântica (TST-02).

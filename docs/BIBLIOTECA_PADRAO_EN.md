@@ -17,7 +17,7 @@ Official documentation of native objects, methods, and functions of the GuruDevÂ
 | `NOM.versao()`, `NOM.autor()` | Not implemented | No equivalent |
 | `Math.abs(n)` | Not implemented | `absoluto(n)` |
 | `Math.sqrt(n)` | Not implemented | `raiz(n)` |
-| `Math.ceil(n)`, `Math.floor(n)` | Not implemented | No equivalent. `arredondar(n)` is not a substitute: it rounds instead of always rounding up or down |
+| `Math.ceil(n)`, `Math.floor(n)` | Not implemented | `teto(n)`, `piso(n)` |
 | `Texto.tamanho(t)` | Not implemented | `tamanho(t)` |
 | `Texto.maiusculo(t)`, `Texto.minusculo(t)` | Not implemented | `t.maiusculo()`, `t.minusculo()` (method of the string itself) |
 

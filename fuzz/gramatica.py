@@ -140,7 +140,8 @@ class Gramatica:
         try:
             from gurudev import interpreter as I, nativas as N
             self.nativas = sorted(I.NATIVAS)
-            self.metodos = sorted(set(N.StringMethods._METHODS) | set(N.ArrayMethods._METHODS))
+            self.metodos = sorted(set(N.StringMethods._METHODS) | set(N.ArrayMethods._METHODS)
+                                  | set(N.ObjectMethods._METHODS))
         except Exception:  # noqa: BLE001 — gerador continua sem a API se a estrutura mudar
             pass
         ids = list(self.vocab.get("ID", []))
