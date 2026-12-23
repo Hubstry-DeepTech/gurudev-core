@@ -86,7 +86,7 @@ def test_metodo_uso_correto(codigo, esperado, capsys):
         ('converter_int("abc");', "'abc' nao pode virar Int"),
         ('converter_float("abc");', "'abc' nao pode virar Float"),
         ('de_json("{");', "JSON invalido na linha 1, coluna 2"),
-        ("classe P { } P p = P(); para_json(p);", "convertido para JSON"),
+        ("classe P { } P p = P(); para_json(P);", "convertido para JSON"),
         ("Array a = []; a.adicionar(a); para_json(a);", "circular"),
         ("maximo([]);", "vazio"),
         ("maximo(1);", "dois ou mais"),
@@ -152,6 +152,11 @@ ALVOS += [
     (f"Array.{n}", f, r)
     for n, f in nativas.ArrayMethods._METHODS.items()
     for r in (lambda: [], lambda: [3, 1, 2], lambda: [1, "x"])
+]
+ALVOS += [
+    (f"Object.{n}", f, r)
+    for n, f in nativas.ObjectMethods._METHODS.items()
+    for r in (lambda: {}, lambda: {"k": 1, "x": [1]})
 ]
 
 

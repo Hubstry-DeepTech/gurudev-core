@@ -160,9 +160,10 @@ GuruDev foi projetada com foco em quatro verticais estratégicas:
 - **Parser (PLY)** — gramática completa incluindo blocos ontológicos
 - **Interpretador** — tree-walker com motor ontológico ativo
 - **CLI** — `gurudev run`, `gurudev test`
-- **Funções nativas** — `escrever()`, `imprimir()`, `tipo_de()`, `hash()`, `tamanho()`, `converter_int()`, `converter_float()`, `converter_string()`, `converter_bool()`, `ler_entrada()`, `para_json()`, `de_json()`, `randint()`, `raiz()`, `absoluto()`, `arredondar()`, `seno()`, `cosseno()`, `tangente()`, `logaritmo()`, `potencia()`, `maximo()`, `minimo()`
+- **Funções nativas** — `escrever()`, `imprimir()`, `tipo_de()`, `hash()`, `tamanho()`, `converter_int()`, `converter_float()`, `converter_string()`, `converter_bool()`, `ler_entrada()`, `para_json()`, `de_json()`, `randint()`, `raiz()`, `absoluto()`, `arredondar()`, `teto()`, `piso()`, `seno()`, `cosseno()`, `tangente()`, `logaritmo()`, `potencia()`, `maximo()`, `minimo()`
 - **Métodos String** — `tamanho()`, `maiusculo()`, `minusculo()`, `dividir()`, `substring()`, `trim()`, `contem()`, `substituir()`, `indice()`, `repetir()`, `vazio()`, `maiusculo_primeiro()`, `minusculo_primeiro()`, `inverter()`, `comeca_com()`, `termina_com()`, `ultimo_indice()`
 - **Métodos Array** — `tamanho()`, `adicionar()`, `remover_ultimo()`, `contem()`, `ordenar()`, `juntar()`, `remover()`, `inserir()`, `inverter()`, `vazio()`, `fatia()`, `primeiro()`, `ultimo()`, `indice()`, `limpar()`, `copiar()`, `mapear()`, `filtrar()`
+- **Métodos Object** — `chaves()`, `valores()`, `itens()`, `tem_chave()`, `obter()`, `remover()`, `tamanho()`, `vazio()`, `limpar()`, `copiar()`
 - **Listas e objetos** — leitura e alteração por posição ou chave (`a[0]`, `a[0] = 5`, `o["nome"]`), literal de objeto (`{"nome": "Ana"}`), leitura de letra em texto (`t[0]`)
 - **Constantes** — `constante Int x = 1;` impede reatribuir a variável ou alterar o conteúdo pelo nome dela; `ACU.x = valor` apenas atribui
 - **Encadeamento** — métodos, atributos e índices em sequência (`texto.trim().maiusculo()`, `a[0].nome`, `a[0].nome = "Ana"`)
