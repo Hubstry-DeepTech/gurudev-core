@@ -20,6 +20,8 @@ sudo systemctl restart assistente-gurudev
     --commit-esperado <sha-do-merge> --saida ~/v2-1.7b.jsonl
 ```
 
+O caso V2-F2 pergunta por herança e espera a resposta "ainda não suportada". Isso vale no commit da rodada oficial; hoje a herança existe. O caso não foi alterado: medir o interpretador atual exige um conjunto novo.
+
 São 59 execuções (3 por caso normal, 5 por crítico). Teste do ambiente antes, não oficial: acrescente `--limite 2` e use outro arquivo de saída.
 
 ## Análise e revisão cega

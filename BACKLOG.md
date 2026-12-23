@@ -4,11 +4,10 @@ Itens anotados e **não iniciados**. Nada daqui começa sem decisão do autor. O
 
 ## Rumo à versão 1.0
 
-1. Herança e interfaces: `extends`, `implements` (LING-07)
-2. Programas em vários arquivos (LING-07)
-3. Ler e gravar arquivos, argumentos e código de saída (STD-03); `para_json()` de instâncias, `teto` e `piso` (STD-02)
-4. Guia de uso conferido pelos testes (DOC-01), documentos e links desatualizados (DOC-02), limites de segurança (DOC-03)
-5. Arquivos de governança (GOV-02) e publicação no PyPI (REL-02)
+1. Programas em vários arquivos (LING-07)
+2. Ler e gravar arquivos, argumentos e código de saída (STD-03); `para_json()` de instâncias, `teto` e `piso` (STD-02)
+3. Guia de uso conferido pelos testes (DOC-01), documentos e links desatualizados (DOC-02), limites de segurança (DOC-03)
+4. Arquivos de governança (GOV-02) e publicação no PyPI (REL-02)
 
 ## Defeitos conhecidos
 

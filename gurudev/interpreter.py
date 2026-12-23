@@ -150,6 +150,27 @@ def _recusar_nome_interno(nome):
         )
 
 
+def _aridade(fn):
+    """(minimo, maximo) de argumentos aceitos pela funcao."""
+    obrigatorios = [
+        p for p in fn.parametros if getattr(p, "valor_padrao", None) is None
+    ]
+    return len(obrigatorios), len(fn.parametros)
+
+
+def _membro(obj, nome):
+    """Valor de um Object, ou membro lido pela classe (inclui os herdados)."""
+    if not isinstance(obj, EspacoDeClasse):
+        return obj.get(nome)
+    for classe in obj.linhagem():
+        if nome in classe:
+            valor = classe[nome]
+            if isinstance(valor, DefinicaoFuncao):
+                return FuncaoValor(valor.nome, valor, classe["__ambiente__"])
+            return valor
+    return None
+
+
 class Ambiente:
     """Ambiente de execucao com suporte a escopos, congelamento e classes."""
 
@@ -160,6 +181,7 @@ class Ambiente:
         self.classes = {}
         self.frozen = set()
         self.pai = pai
+        self.metodo_de = None  # (instancia, classe dona), em chamada de metodo
 
     def get(self, nome):
         if nome in self.vars:
@@ -539,7 +561,15 @@ class Interpreter:
             self.call_log.append(n.nome)
 
     def _x_DefinicaoClasse(self, n):
-        class_ns = EspacoDeClasse(__name__=n.nome, __super__=n.superclasse)
+        mae = None
+        if n.superclasse:
+            mae = self._classe_declarada(n.superclasse, f"classe mae de '{n.nome}'")
+        interfaces = [
+            self._classe_declarada(i, f"interface de '{n.nome}'") for i in n.interfaces
+        ]
+        class_ns = EspacoDeClasse(
+            __name__=n.nome, __mae__=mae, __interfaces__=interfaces
+        )
         metodos = {}
         atributos = []
         for membro in n.membros:
@@ -556,8 +586,56 @@ class Interpreter:
         class_ns["__metodos__"] = metodos
         class_ns["__ambiente__"] = self.env
         class_ns["__atributos__"] = atributos
+        self._conferir_atributos_herdados(class_ns)
+        for interface in interfaces:
+            self._conferir_interface(class_ns, interface)
         self.env.decl(n.nome, class_ns)
         self.env.classes[n.nome] = class_ns
+
+    def _classe_declarada(self, nome, papel):
+        classe = self._buscar_classe(nome)
+        if classe is None:
+            raise GuruDevError(f"{papel} nao existe: declare '{nome}' antes")
+        return classe
+
+    def _conferir_atributos_herdados(self, classe):
+        """Atributo herdado so pode ser redeclarado com o mesmo tipo."""
+        if classe["__mae__"] is None:
+            return
+        herdados = classe["__mae__"].atributos()
+        for decl in classe["__atributos__"]:
+            if decl.nome not in herdados:
+                continue
+            antes, dona = herdados[decl.nome]
+            tipos = [
+                self._buscar_classe(d.tipo, c["__ambiente__"]) if d.tipo else None
+                for d, c in ((antes, dona), (decl, classe))
+            ]
+            if antes.tipo != decl.tipo or (
+                None not in tipos and tipos[0] is not tipos[1]
+            ):
+                raise GuruDevError(
+                    f"atributo '{decl.nome}' de '{classe['__name__']}' tem outro "
+                    f"tipo na classe mae '{dona['__name__']}': {antes.tipo}"
+                )
+
+    def _conferir_interface(self, classe, interface):
+        """Exige os metodos da interface, aceitando as mesmas quantidades."""
+        nomes = {m for c in interface.linhagem() for m in c["__metodos__"]}
+        for nome in sorted(nomes - {"iniciar"}):
+            pedido, _ = interface.metodo(nome)
+            feito, _ = classe.metodo(nome)
+            if feito is None:
+                raise GuruDevError(
+                    f"classe '{classe['__name__']}' nao tem o metodo '{nome}' "
+                    f"da interface '{interface['__name__']}'"
+                )
+            minimo, maximo = _aridade(pedido)
+            if _aridade(feito)[0] > minimo or _aridade(feito)[1] < maximo:
+                raise GuruDevError(
+                    f"metodo '{nome}' de '{classe['__name__']}' nao aceita os "
+                    f"mesmos argumentos da interface '{interface['__name__']}'"
+                )
 
     def _x_PropAtribuicao(self, n):
         self._recusar_imutavel(n.objeto, n)
@@ -570,14 +648,15 @@ class Interpreter:
             _recusar_nome_interno(n.propriedade)
         val = self._e(n.valor)
         if isinstance(obj, Instancia):
-            tipo = self._tipo_do_atributo(obj, n.propriedade)
-            self._verificar_tipo(
-                tipo,
-                val,
-                f"{obj.classe}.{n.propriedade}",
-                permitir_nulo=True,
-                ambiente=obj.definicao["__ambiente__"],
-            )
+            decl, dona = obj.definicao.atributos().get(n.propriedade, (None, None))
+            if decl is not None:
+                self._verificar_tipo(
+                    decl.tipo,
+                    val,
+                    f"{obj.classe}.{n.propriedade}",
+                    permitir_nulo=True,
+                    ambiente=dona["__ambiente__"],
+                )
             obj.atributos[n.propriedade] = val
             return
         if isinstance(obj, dict):
@@ -689,9 +768,9 @@ class Interpreter:
     def _instanciar(self, classe, args):
         """Cria a Instancia com os atributos declarados no estado inicial."""
         atributos = {}
-        for decl in classe.get("__atributos__", []):
+        for decl, dona in classe.atributos().values():
             valor = (
-                self._avaliar_em(decl.valor, classe["__ambiente__"])
+                self._avaliar_em(decl.valor, dona["__ambiente__"])
                 if decl.valor
                 else None
             )
@@ -700,13 +779,13 @@ class Interpreter:
                 valor,
                 f"{classe['__name__']}.{decl.nome}",
                 permitir_nulo=(decl.valor is None),
-                ambiente=classe["__ambiente__"],
+                ambiente=dona["__ambiente__"],
             )
             atributos[decl.nome] = valor
         inst = Instancia(classe["__name__"], classe, atributos)
-        construtor = inst.metodo("iniciar")
+        construtor, dona = inst.metodo("iniciar")
         if construtor is not None:
-            self._chamar_metodo(inst, construtor, args)
+            self._chamar_metodo(inst, construtor, args, dona)
         elif args:
             raise GuruDevError(
                 f"construtor de '{classe['__name__']}' espera 0 argumentos, "
@@ -715,24 +794,12 @@ class Interpreter:
         return inst
 
     def _eh_instancia_de(self, valor, classe):
-        """Verifica se valor e instancia desta classe ou de subclasse dela.
+        """True se valor e desta classe, de uma filha ou de quem a implementa.
 
         Compara a definicao, nao o nome: duas classes de mesmo nome, em
         lugares diferentes, sao classes diferentes.
         """
-        if not isinstance(valor, Instancia):
-            return False
-        atual = valor.definicao
-        visitadas = []
-        while atual is not None and not any(atual is v for v in visitadas):
-            if atual is classe:
-                return True
-            visitadas.append(atual)
-            nome_super = atual.get("__super__")
-            if not nome_super:
-                break
-            atual = self._buscar_classe(nome_super, atual["__ambiente__"])
-        return False
+        return isinstance(valor, Instancia) and valor.definicao.eh(classe)
 
     def _verificar_tipo(self, tipo, valor, contexto, permitir_nulo=True, ambiente=None):
         """Valida valor contra tipo declarado (primitivos, Object, Void, classes).
@@ -783,23 +850,47 @@ class Interpreter:
                 f"recebeu {_nome_tipo(valor)}"
             )
 
-    def _tipo_do_atributo(self, inst, atributo):
-        for decl in inst.definicao.get("__atributos__", []):
-            if decl.nome == atributo:
-                return decl.tipo
-        return None
-
-    def _chamar_metodo(self, inst, fn, args):
+    def _chamar_metodo(self, inst, fn, args, dona):
         """Executa um metodo com this/isto ligados a instancia.
 
         'isto' e apenas o nome em portugues para o mesmo objeto: ambos
-        os nomes apontam para a mesma Instancia.
+        os nomes apontam para a mesma Instancia. `dona` e a classe que
+        declarou o metodo: vale o ambiente dela, e `super` parte dela.
         """
-        amb_def = inst.definicao["__ambiente__"]
+        amb_def = dona["__ambiente__"]
         call_env = Ambiente(pai=amb_def)
+        call_env.metodo_de = (inst, dona)
         call_env.decl("this", inst)
         call_env.decl("isto", inst)
         return self._executar_funcao(fn, call_env, args, amb_def)
+
+    def _chamar_super(self, nome, argumentos):
+        """super.nome(...): o metodo da classe mae, na mesma instancia."""
+        inst, dona = self._metodo_atual()
+        if dona is None or dona["__mae__"] is None:
+            raise GuruDevError("'super' so vale em metodo de classe com 'extends'")
+        fn, dona_da_mae = dona["__mae__"].metodo(nome)
+        if fn is None:
+            raise GuruDevError(
+                f"metodo '{nome}' nao existe na classe mae "
+                f"'{dona['__mae__']['__name__']}'"
+            )
+        args = [self._e(a) for a in argumentos]
+        return self._chamar_metodo(inst, fn, args, dona_da_mae)
+
+    def _metodo_atual(self):
+        """(instancia, classe dona) do metodo em execucao, ou (None, None)."""
+        amb = self.env
+        while amb is not None:
+            if amb.metodo_de is not None:
+                return amb.metodo_de
+            amb = amb.pai
+        return None, None
+
+    def _eh_super(self, objeto):
+        """True para a palavra super, salvo variavel do programa com o nome."""
+        nome = objeto.nome if isinstance(objeto, Identificador) else objeto
+        return isinstance(nome, str) and nome == "super" and not self.env.has("super")
 
     def _ligar_parametros(self, fn, args, call_env, amb_def):
         """Valida aridade/tipos e liga argumentos e defaults ao escopo.
@@ -807,8 +898,7 @@ class Interpreter:
         Valores padrao sao avaliados no ambiente de definicao (amb_def).
         """
         params = fn.parametros
-        max_args = len(params)
-        min_args = sum(1 for p in params if getattr(p, "valor_padrao", None) is None)
+        min_args, max_args = _aridade(fn)
         if len(args) < min_args or len(args) > max_args:
             if min_args == max_args:
                 esperado = f"{max_args}"
@@ -838,13 +928,15 @@ class Interpreter:
 
     def _x_ChamadaMetodo(self, n):
         _recusar_nome_interno(n.metodo)
+        if self._eh_super(n.objeto):
+            return self._chamar_super(n.metodo, n.argumentos)
         if isinstance(n.objeto, Node):
             obj = self._e(n.objeto)
         else:
             obj = self.env.get(n.objeto)
         args = [self._e(a) for a in n.argumentos]
         if isinstance(obj, Instancia):
-            fn = obj.metodo(n.metodo)
+            fn, dona = obj.metodo(n.metodo)
             if fn is None:
                 guardada = obj.atributos.get(n.metodo)
                 if isinstance(guardada, FuncaoValor):
@@ -852,11 +944,9 @@ class Interpreter:
                 raise GuruDevError(
                     f"metodo '{n.metodo}' nao existe na classe '{obj.classe}'"
                 )
-            return self._chamar_metodo(obj, fn, args)
+            return self._chamar_metodo(obj, fn, args, dona)
         if isinstance(obj, dict):
-            fn = obj.get(n.metodo)
-            if isinstance(fn, DefinicaoFuncao):  # metodo chamado pela classe
-                fn = FuncaoValor(fn.nome, fn, obj["__ambiente__"])
+            fn = _membro(obj, n.metodo)
             if isinstance(fn, FuncaoValor):
                 return self._invocar(fn, args)
             elif callable(fn):
@@ -1210,6 +1300,10 @@ class Interpreter:
 
     def _x_AcessoPropriedade(self, n):
         _recusar_nome_interno(n.propriedade)
+        if self._eh_super(n.objeto):
+            raise GuruDevError(
+                f"'super' so chama metodos: use this.{n.propriedade} para o atributo"
+            )
         if isinstance(n.objeto, Node):
             obj = self._e(n.objeto)
         else:
@@ -1221,10 +1315,7 @@ class Interpreter:
                 )
             return obj.atributos[n.propriedade]
         if isinstance(obj, dict):
-            valor = obj.get(n.propriedade)
-            if isinstance(valor, DefinicaoFuncao):  # metodo lido pela classe
-                return FuncaoValor(valor.nome, valor, obj["__ambiente__"])
-            return valor
+            return _membro(obj, n.propriedade)
         if self.tipos_interop and isinstance(obj, self.tipos_interop):
             return getattr(obj, n.propriedade, None)
         # Fora da linguagem e da allowlist: None, como antes, sem consultar

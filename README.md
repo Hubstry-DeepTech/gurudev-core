@@ -168,12 +168,13 @@ GuruDev foi projetada com foco em quatro verticais estratégicas:
 - **Encadeamento** — métodos, atributos e índices em sequência (`texto.trim().maiusculo()`, `a[0].nome`, `a[0].nome = "Ana"`)
 - **Funções como valor** — guardar em variável (`Funcao f = dobro;`), passar para outra função, devolver, e usar em `mapear()` e `filtrar()`; a função devolvida continua enxergando as variáveis de onde foi definida
 - **Classes** — instanciação, construtor `iniciar()`, `this`/`isto`, leitura e atribuição de propriedades, contrato de tipos dos atributos (`String`, `Int`, `Float`, `Bool`, `Array`)
+- **Herança** — `classe Cao extends Animal` recebe atributos e métodos da mãe, que precisa ser declarada antes. Sem `iniciar()` na filha, vale o da mãe; com um próprio, o da mãe só roda por `super.iniciar(...)`. `super.metodo()` chama a versão da mãe. Onde se pede a mãe, a filha serve
+- **Interfaces** — `classe Circulo implements Forma` exige que `Circulo` tenha todos os métodos da classe `Forma`, aceitando as mesmas quantidades de argumentos; onde se pede `Forma`, `Circulo` serve
 
 ### Em reimplementação
 
 Recursos presentes em versões anteriores e ainda não reincorporados ao parser/interpretador atual (os exemplos que dependem deles estão marcados como pendentes em `tests/test_examples.py`):
 
-- **Herança e interfaces de classe** — `extends`/`implements` são reconhecidos, mas ainda não resolvidos
 - **Listas de tipo de usuário** — atributo cujo tipo é outra classe é verificado; lista de uma classe (`Pessoa[]`) ainda não é
 
 - **Controle de Fluxo** — `se`/`senao_se`/`senao`, `enquanto`, `para`, `quebra`/`continua`

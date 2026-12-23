@@ -18,6 +18,46 @@ class EspacoDeClasse(dict):
         # Copiar uma instancia (caso ABL) nao cria outra classe.
         return self
 
+    def linhagem(self):
+        """A propria classe, a mae, a mae da mae... (da filha para a mae)."""
+        classe = self
+        while classe is not None:
+            yield classe
+            classe = classe.get("__mae__")
+
+    def metodo(self, nome):
+        """(definicao, classe que a declarou), ou (None, None)."""
+        for classe in self.linhagem():
+            if nome in classe["__metodos__"]:
+                return classe["__metodos__"][nome], classe
+        return None, None
+
+    def atributos(self):
+        """{nome: (declaracao, classe que a escreveu)}, os da mae primeiro.
+
+        Atributo redeclarado na filha vale com o valor inicial dela.
+        """
+        todos = {}
+        for classe in reversed(list(self.linhagem())):
+            for decl in classe["__atributos__"]:
+                todos[decl.nome] = (decl, classe)
+        return todos
+
+    def eh(self, outra):
+        """True se for a outra classe, descender dela ou a implementar."""
+        pendentes, vistas = [self], set()
+        while pendentes:
+            classe = pendentes.pop()
+            if classe is outra:
+                return True
+            if id(classe) in vistas:
+                continue
+            vistas.add(id(classe))
+            if classe.get("__mae__") is not None:
+                pendentes.append(classe["__mae__"])
+            pendentes.extend(classe.get("__interfaces__", ()))
+        return False
+
 
 class FuncaoValor:
     """Funcao usada como valor: guardada, passada ou devolvida.
@@ -60,8 +100,8 @@ class Instancia:
         self.atributos = dict(atributos or {})
 
     def metodo(self, nome):
-        """Retorna a DefinicaoFuncao do metodo, ou None."""
-        return self.definicao.get("__metodos__", {}).get(nome)
+        """(definicao, classe que a declarou), ou (None, None)."""
+        return self.definicao.metodo(nome)
 
     def __repr__(self):
         attrs = ", ".join(f"{k}={v!r}" for k, v in self.atributos.items())
