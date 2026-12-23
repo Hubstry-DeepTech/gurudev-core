@@ -4,6 +4,8 @@ A versão é definida em `pyproject.toml`.
 
 ## Não lançado
 
+- Funções podem ser guardadas em variável, passadas, devolvidas e usadas em `mapear()` e `filtrar()`. O tipo se chama `Funcao`.
+- O nome de uma função usado sem parênteses, inclusive o de uma nativa, vale a própria função. Antes, era erro de variável não definida.
 - Dentro de listas, objetos e instâncias, `verdadeiro`, `falso` e `nulo` aparecem em português. Com isso, `hash()` e `converter_string()` desses valores mudam.
 - `contem()`, `indice()` e `remover()` seguem a igualdade da linguagem: `1` não é igual a `verdadeiro`.
 - Dar valor a variável, parâmetro ou atributo cujo tipo não existe é erro.

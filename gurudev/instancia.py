@@ -19,6 +19,38 @@ class EspacoDeClasse(dict):
         return self
 
 
+class FuncaoValor:
+    """Funcao usada como valor: guardada, passada ou devolvida.
+
+    Leva junto o ambiente em que foi definida, por isso continua enxergando
+    as variaveis de la. Funcao nativa tem `nativa` e nao tem `definicao`.
+    """
+
+    def __init__(self, nome, definicao=None, ambiente=None, nativa=None):
+        self.nome = nome
+        self.definicao = definicao
+        self.ambiente = ambiente
+        self.nativa = nativa
+
+    def __eq__(self, outra):
+        return (
+            isinstance(outra, FuncaoValor)
+            and self.definicao is outra.definicao
+            and self.ambiente is outra.ambiente
+            and self.nativa is outra.nativa
+        )
+
+    def __hash__(self):
+        return hash((id(self.definicao), id(self.ambiente), id(self.nativa)))
+
+    def __deepcopy__(self, memo):
+        # Copiar um valor (caso ABL) nao pode duplicar o ambiente de definicao.
+        return self
+
+    def __repr__(self):
+        return f"<funcao {self.nome}>"
+
+
 class Instancia:
     """Objeto criado a partir de uma classe GuruDev."""
 
