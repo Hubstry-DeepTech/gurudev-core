@@ -9,6 +9,7 @@ import builtins
 import textwrap
 from .ast_nodes import Bloco  # noqa: F401
 from .ast_nodes import DeclaracaoVariavel, DefinicaoFuncao, Literal, Node, Se
+from .erros import GuruDevError
 from .nativas import Builtins, StringMethods, ArrayMethods
 from .instancia import Instancia
 
@@ -71,10 +72,6 @@ _TIPOS_VERIFICADOS = {
 _TIPOS_MULTIMODAIS = frozenset(
     {"Formula", "Temporal", "Imagem", "Audio", "Video", "Tabela", "Grafo"}
 )
-
-
-class GuruDevError(Exception):
-    pass
 
 
 class ReturnSignal(Exception):
