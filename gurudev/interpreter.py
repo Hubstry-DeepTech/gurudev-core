@@ -193,6 +193,19 @@ class Ambiente:
             return self.pai.get_func(nome)
         return None
 
+    def ambiente_da_funcao(self, nome):
+        """Ambiente em que a funcao foi definida (onde o nome esta registrado)."""
+        atual = self
+        while atual is not None:
+            if nome in atual.funcs:
+                return atual
+            atual = atual.pai
+        return None
+
+    def __deepcopy__(self, memo):
+        # Copiar um valor (caso ABL) nao pode duplicar o ambiente de definicao.
+        return self
+
     def has(self, nome):
         if nome in self.vars:
             return True
@@ -287,6 +300,15 @@ class Interpreter:
 
     def _e(self, node):
         return self._x(node)
+
+    def _avaliar_em(self, node, ambiente):
+        """Avalia uma expressao em outro ambiente e restaura o atual."""
+        old = self.env
+        self.env = ambiente
+        try:
+            return self._e(node)
+        finally:
+            self.env = old
 
     # ================================================================
     # HERMENEUTIC DISPATCH
@@ -496,6 +518,7 @@ class Interpreter:
             elif isinstance(membro, DeclaracaoVariavel):
                 atributos.append(membro)
         class_ns["__metodos__"] = metodos
+        class_ns["__ambiente__"] = self.env
         class_ns["__atributos__"] = atributos
         self.env.decl(n.nome, class_ns)
         self.env.classes[n.nome] = class_ns
@@ -544,11 +567,11 @@ class Interpreter:
     # CHAMADAS
     # ================================================================
 
-    def _executar_funcao(self, fn, call_env, args, caso=None):
+    def _executar_funcao(self, fn, call_env, args, amb_def, caso=None):
         """Valida aridade/tipos, controla recursao e executa corpo de funcao."""
         if self._profundidade_chamada >= self.max_recursao:
             raise GuruDevError("profundidade maxima de recursao excedida")
-        self._ligar_parametros(fn, args, call_env)
+        self._ligar_parametros(fn, args, call_env, amb_def)
         old = self.env
         self.env = call_env
         self._profundidade_chamada += 1
@@ -590,11 +613,10 @@ class Interpreter:
                 return nativa(*[self._e(a) for a in n.argumentos])
             raise GuruDevError(f"funcao '{n.nome}' indefinida")
         args = [self._e(a) for a in n.argumentos]
-        if caso == "INS":
-            call_env = Ambiente()
-        else:
-            call_env = Ambiente(pai=self.env)
-        return self._executar_funcao(fn, call_env, args, caso=caso)
+        # escopo lexico: vale o ambiente de definicao, nao o de quem chama
+        amb_def = self.env.ambiente_da_funcao(n.nome)
+        call_env = Ambiente() if caso == "INS" else Ambiente(pai=amb_def)
+        return self._executar_funcao(fn, call_env, args, amb_def, caso=caso)
 
     # ================================================================
     # CLASSES / INSTANCIAS
@@ -612,7 +634,11 @@ class Interpreter:
         """Cria a Instancia com os atributos declarados no estado inicial."""
         atributos = {}
         for decl in classe.get("__atributos__", []):
-            valor = self._e(decl.valor) if decl.valor else None
+            valor = (
+                self._avaliar_em(decl.valor, classe["__ambiente__"])
+                if decl.valor
+                else None
+            )
             self._verificar_tipo(
                 decl.tipo,
                 valor,
@@ -697,13 +723,17 @@ class Interpreter:
         'isto' e apenas o nome em portugues para o mesmo objeto: ambos
         os nomes apontam para a mesma Instancia.
         """
-        call_env = Ambiente(pai=self.env)
+        amb_def = inst.definicao["__ambiente__"]
+        call_env = Ambiente(pai=amb_def)
         call_env.decl("this", inst)
         call_env.decl("isto", inst)
-        return self._executar_funcao(fn, call_env, args)
+        return self._executar_funcao(fn, call_env, args, amb_def)
 
-    def _ligar_parametros(self, fn, args, call_env):
-        """Valida aridade/tipos e liga argumentos e defaults ao escopo."""
+    def _ligar_parametros(self, fn, args, call_env, amb_def):
+        """Valida aridade/tipos e liga argumentos e defaults ao escopo.
+
+        Valores padrao sao avaliados no ambiente de definicao (amb_def).
+        """
         params = fn.parametros
         max_args = len(params)
         min_args = sum(1 for p in params if getattr(p, "valor_padrao", None) is None)
@@ -720,7 +750,7 @@ class Interpreter:
             if i < len(args):
                 val = args[i]
             elif getattr(p, "valor_padrao", None) is not None:
-                val = self._e(p.valor_padrao)
+                val = self._avaliar_em(p.valor_padrao, amb_def)
             else:
                 raise GuruDevError(
                     f"funcao '{fn.nome}': parametro obrigatorio '{p.nome}' ausente"
@@ -750,8 +780,9 @@ class Interpreter:
         if isinstance(obj, dict):
             fn = obj.get(n.metodo)
             if isinstance(fn, DefinicaoFuncao):
-                call_env = Ambiente(pai=self.env)
-                return self._executar_funcao(fn, call_env, args)
+                amb_def = obj.get("__ambiente__", self.env)
+                call_env = Ambiente(pai=amb_def)
+                return self._executar_funcao(fn, call_env, args, amb_def)
             elif callable(fn):
                 return fn(*args)
         elif isinstance(obj, str) and n.metodo in StringMethods._METHODS:
