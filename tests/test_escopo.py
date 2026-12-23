@@ -1,4 +1,4 @@
-"""Testes de semantica de escopos, cadeia Ambiente.set() e ACU consistente (LING-03)."""
+"""Testes de semantica de escopos, cadeia Ambiente.set() e constantes (LING-03)."""
 
 import pytest
 
@@ -43,21 +43,21 @@ def test_declaracao_em_escopo_filho_faz_shadowing_sem_alterar_pai():
     assert interp.env.get("x") == 1
 
 
-def test_acu_no_escopo_pai_bloqueia_atribuicao_em_funcao():
+def test_constante_no_escopo_pai_bloqueia_atribuicao_em_funcao():
     codigo = """
-    ACU.Int x = 1;
+    constante Int x = 1;
     funcao f() {
         x = 2;
     }
     f();
     """
-    with pytest.raises(GuruDevError, match="imutavel"):
+    with pytest.raises(GuruDevError, match="constante"):
         _executar(codigo)
 
 
-def test_acu_no_mesmo_escopo_bloqueia_redeclaracao():
-    with pytest.raises(GuruDevError, match="imutavel"):
-        _executar("ACU.Int x = 1; Int x = 2;")
+def test_constante_no_mesmo_escopo_bloqueia_redeclaracao():
+    with pytest.raises(GuruDevError, match="constante"):
+        _executar("constante Int x = 1; Int x = 2;")
 
 
 def test_decisao_1b_caso_gramatical_cria_vinculo_e_respeita_acu_dat_abl():
@@ -67,8 +67,8 @@ def test_decisao_1b_caso_gramatical_cria_vinculo_e_respeita_acu_dat_abl():
     assert interp.env.get("copia") == [1, 2]
     assert interp.env.get("copia") is not interp.env.get("orig")
 
-    with pytest.raises(GuruDevError, match="imutavel"):
-        _executar("ACU.x = 10; ACU.x = 20;")
+    interp = _executar("ACU.x = 10; ACU.x = 20;")
+    assert interp.env.get("x") == 20
 
 
 def test_escopo_de_bloco_se_nao_vaza_variavel_mas_atualiza_pai():

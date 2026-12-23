@@ -514,6 +514,21 @@ def _str_rfind(s: str, sub: str) -> int:
 class ArrayMethods:
     """Dispatch de metodos de array em GuruDev."""
 
+    # Alteram a propria lista; recusados quando ela parte de constante.
+    MUTADORES = frozenset(
+        {
+            "adicionar",
+            "push",
+            "pop",
+            "remover_ultimo",
+            "remover",
+            "inserir",
+            "ordenar",
+            "inverter",
+            "limpar",
+        }
+    )
+
     _METHODS = {}
 
     @classmethod
