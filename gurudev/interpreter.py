@@ -546,8 +546,8 @@ class Interpreter:
         self.env.classes[n.nome] = class_ns
 
     def _x_PropAtribuicao(self, n):
+        self._recusar_imutavel(n.objeto, n)
         if isinstance(n.objeto, Node):
-            self._recusar_imutavel(n.objeto, n)
             obj = self._e(n.objeto)
         else:
             obj = self.env.get(n.objeto)
@@ -820,6 +820,8 @@ class Interpreter:
         elif isinstance(obj, str) and n.metodo in StringMethods._METHODS:
             return StringMethods.dispatch(obj, n.metodo, args)
         elif isinstance(obj, list) and n.metodo in ArrayMethods._METHODS:
+            if n.metodo in ArrayMethods.MUTADORES:
+                self._recusar_imutavel(n.objeto, n)
             return ArrayMethods.dispatch(obj, n.metodo, args)
         elif self.tipos_interop and isinstance(obj, self.tipos_interop):
             method = getattr(obj, n.metodo, None)
@@ -1048,9 +1050,10 @@ class Interpreter:
         return alvo[indice]
 
     def _recusar_imutavel(self, destino, n):
-        """Recusa alterar um caminho (a[0], a.b[1].c) que parte de variavel ACU.
+        """Recusa alterar um caminho (a, a[0], a.b[1].c) que parte de variavel ACU.
 
         Caminho que passa por chamada, como f()[0], nao parte de variavel.
+        A protecao e do nome: outro nome para o mesmo valor ainda o altera.
         """
         while isinstance(destino, (AcessoIndice, AcessoPropriedade)):
             if isinstance(destino, AcessoIndice):
