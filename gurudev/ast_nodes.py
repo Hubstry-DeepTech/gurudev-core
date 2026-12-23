@@ -1,5 +1,5 @@
 """
-GuruDev AST Nodes v1.1.0-alpha
+GuruDev AST Nodes
 Definicao dos nos da Arvore Sintatico-Semantica (AST)
 Autor: Guilherme Goncalves Machado
 Hubstry-DeepTech

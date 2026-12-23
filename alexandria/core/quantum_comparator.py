@@ -6,7 +6,7 @@ classico-quanticos usando os perfis rho_1-rho_6 da algebra
 hexarrelacional de significancia.
 
 Autor: Guilherme Goncalves Machado (Hubstry-DeepTech)
-Versao: 0.3.0 | Licenca: MIT
+Versao: 0.3.0 | Licenca: BSL 1.1 (ver LICENSE)
 Referencia: Machado (2026b). pi*sqrt(f(A)) e Computacao Quantica.
 """
 

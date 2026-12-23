@@ -99,7 +99,7 @@ python -m pytest tests/ -v
 
 ---
 
-## Features (v1.2.0-alpha)
+## Features (v1.2.0-beta)
 
 ### Language
 - **Types**: Int, Float, String, Bool, Void, Array, Object, Formula, Temporal, Imagem, Audio, Video, Tabela, Grafo

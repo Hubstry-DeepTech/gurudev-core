@@ -3,7 +3,7 @@
 > 🌐 **Language / Idioma**: [Português](ALEXANDRIA_README.md) | **English** | [Bilingual Index](BILINGUAL_INDEX.md)
 
 [![PyPI version](https://badge.fury.io/py/alexandria-lang.svg)](https://badge.fury.io/py/alexandria-lang)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![License: BSL 1.1](https://img.shields.io/badge/License-BSL%201.1-blue.svg)](LICENSE)
 [![Python 3.8+](https://img.shields.io/badge/python-3.8+-blue.svg)](https://www.python.org/downloads/)
 
 ## 🏛️ About the Project
@@ -159,7 +159,7 @@ Contributions are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) before
 
 ## 📄 License
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+This project is licensed under the Business Source License 1.1 (BSL 1.1); commercial use requires prior authorization. See the [LICENSE](LICENSE) file for details.
 
 ## 🙏 Acknowledgments
 
