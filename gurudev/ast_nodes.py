@@ -194,6 +194,8 @@ class Atribuicao(Node):
 class PropAtribuicao(Node):
     """Ex: this.x = valor; obj.prop = valor; ou ACU.obj.prop = valor;
 
+    objeto e o nome da variavel ou, em caminho como a[0].nome, um Node.
+
     caso_gramatical registra o caso declarado (ACU, NOM...); a execucao e a
     mesma de obj.prop = valor.
     """
