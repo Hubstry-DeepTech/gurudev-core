@@ -80,14 +80,16 @@ def _assinatura(nome, *tipos, opcionais=0, variavel=False, receptor=False):
                     )
             try:
                 return fn(*valores)
-            except (OverflowError, MemoryError):
-                raise GuruDevError(f"{nome}(): valor grande demais") from None
-            except RecursionError:
+            # "from e" guarda a causa no erro (__cause__) para quem investiga,
+            # sem mostra-la na mensagem ao usuario.
+            except (OverflowError, MemoryError) as e:
+                raise GuruDevError(f"{nome}(): valor grande demais") from e
+            except RecursionError as e:
                 raise GuruDevError(
                     f"{nome}(): estrutura circular ou profunda demais"
-                ) from None
-            except (TypeError, ValueError, ArithmeticError):
-                raise GuruDevError(f"{nome}(): argumento invalido") from None
+                ) from e
+            except (TypeError, ValueError, ArithmeticError) as e:
+                raise GuruDevError(f"{nome}(): argumento invalido") from e
 
         return nativa
 
@@ -207,6 +209,8 @@ class Builtins:
     @staticmethod
     @_assinatura("converter_string", "qualquer")
     def converter_string(valor) -> str:
+        if valor is None or isinstance(valor, bool):
+            return Builtins._repr(valor)  # nulo, verdadeiro, falso
         return str(valor)
 
     @staticmethod

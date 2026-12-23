@@ -205,6 +205,15 @@ class PropAtribuicao(Node):
 
 
 @dataclass
+class AtribuicaoIndice(Node):
+    """Ex: a[0] = valor; obj["chave"] = valor; this.itens[0] = valor;"""
+
+    alvo: Optional[Node] = None
+    indice: Optional[Node] = None
+    valor: Optional[Node] = None
+
+
+@dataclass
 class Retorno(Node):
     """Ex: return valor; / retorna valor;"""
 
@@ -308,6 +317,22 @@ class ArrayLiteral(Node):
     """Array literal: [expr1, expr2, ...]"""
 
     elementos: List[Node] = field(default_factory=list)
+
+
+@dataclass
+class ObjetoLiteral(Node):
+    """Objeto literal: {"chave": valor, ...} (chaves e valores em paralelo)"""
+
+    chaves: List[Node] = field(default_factory=list)
+    valores: List[Node] = field(default_factory=list)
+
+
+@dataclass
+class AcessoIndice(Node):
+    """Ex: a[0], obj["chave"], a[0][1]"""
+
+    alvo: Optional[Node] = None
+    indice: Optional[Node] = None
 
 
 @dataclass

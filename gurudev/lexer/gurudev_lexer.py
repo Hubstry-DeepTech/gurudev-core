@@ -406,10 +406,11 @@ t_compensacao_ignore = " \t"
 # ============================================================
 
 # --- Transições de Estado ---
+# (?<!\w): em a[bloco], o colchete e indice de variavel, nao abertura de bloco.
 
 
 def t_SOBRESCRITA_START(t):
-    r"\[sobrescrita\]|\[?\$\$sobrescrita\$\$\]?"
+    r"(?<!\w)\[sobrescrita\]|\[?\$\$sobrescrita\$\$\]?"
     t.lexer.push_state("sobrescrita")
     return t
 
@@ -421,14 +422,14 @@ def t_CODIGO_START(t):
 
 
 def t_COMPENSACAO_START(t):
-    r"\[compensacao\]|\$\$compensacao\$\$"
+    r"(?<!\w)\[compensacao\]|\$\$compensacao\$\$"
     t.lexer.push_state("compensacao")
     return t
 
 
 # --- Tags que não mudam de estado ---
 def t_BLOCO_START(t):
-    r"\[bloco\]|\[?\$\$bloco\$\$\]?"
+    r"(?<!\w)\[bloco\]|\[?\$\$bloco\$\$\]?"
     return t
 
 
@@ -438,7 +439,7 @@ def t_BLOCO_END(t):
 
 
 def t_SUBESCRITAS_START(t):
-    r"\[subescritas\]|\[?\$\$subescritas\$\$\]?"
+    r"(?<!\w)\[subescritas\]|\[?\$\$subescritas\$\$\]?"
     return t
 
 
@@ -1120,7 +1121,7 @@ def t_rcode_error(t):
 
 
 def t_compensacao_ERRO_START(t):
-    r"\$\$erro[^\$\$]*\]"
+    r"\$\$erro[^$\]]*\]"
     return t
 
 
@@ -1130,7 +1131,7 @@ def t_compensacao_ERRO_END(t):
 
 
 def t_compensacao_DESEMPENHO_START(t):
-    r"\$\$desempenho[^\$\$]*\]"
+    r"\$\$desempenho[^$\]]*\]"
     return t
 
 
@@ -1140,7 +1141,7 @@ def t_compensacao_DESEMPENHO_END(t):
 
 
 def t_compensacao_ALTERNATIVA_START(t):
-    r"\$\$alternativa[^\$\$]*\]"
+    r"\$\$alternativa[^$\]]*\]"
     return t
 
 
@@ -1161,6 +1162,8 @@ t_compensacao_LPAREN = t_gurudevcode_LPAREN
 t_compensacao_RPAREN = t_gurudevcode_RPAREN
 t_compensacao_LBRACE = t_gurudevcode_LBRACE
 t_compensacao_RBRACE = t_gurudevcode_RBRACE
+t_compensacao_LBRACKET = t_gurudevcode_LBRACKET
+t_compensacao_RBRACKET = t_gurudevcode_RBRACKET
 t_compensacao_DOT = t_gurudevcode_DOT
 t_compensacao_COMMA = t_gurudevcode_COMMA
 t_compensacao_COLON = t_gurudevcode_COLON

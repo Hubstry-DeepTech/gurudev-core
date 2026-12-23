@@ -8,12 +8,15 @@ import math
 import builtins
 import textwrap
 from .ast_nodes import Bloco  # noqa: F401
-from .ast_nodes import DeclaracaoVariavel, DefinicaoFuncao, Literal, Node, Se
+from .ast_nodes import AcessoIndice, DeclaracaoVariavel, DefinicaoFuncao
+from .ast_nodes import Identificador, Literal, Node, Se
 from .erros import GuruDevError
 from .nativas import Builtins, StringMethods, ArrayMethods
-from .instancia import Instancia
+from .instancia import EspacoDeClasse, Instancia
 
 NATIVAS = Builtins.registro()
+# pi e euler: valem quando o programa nao declara variavel com o mesmo nome.
+CONSTANTES = {nome: v for nome, v in NATIVAS.items() if not callable(v)}
 
 
 def _eh_numero(v) -> bool:
@@ -49,12 +52,19 @@ def _erro_operador(op, *valores, lineno=0) -> "GuruDevError":
     return GuruDevError(f"operador '{op}' nao suportado para {tipos}{sufixo}")
 
 
+def _na_linha(n) -> str:
+    lineno = getattr(n, "lineno", 0)
+    return f" (linha {lineno})" if lineno else ""
+
+
 def _iguais(a, b) -> bool:
     """Igualdade estrita entre Bool e numeros (True == 1 e False)."""
     if isinstance(a, bool) != isinstance(b, bool):
         return False
     if isinstance(a, list) and isinstance(b, list):
         return len(a) == len(b) and all(_iguais(x, y) for x, y in zip(a, b))
+    if isinstance(a, dict) and isinstance(b, dict):
+        return a.keys() == b.keys() and all(_iguais(a[k], b[k]) for k in a)
     return a == b
 
 
@@ -189,6 +199,15 @@ class Ambiente:
         if self.pai:
             return self.pai.get_func(nome)
         return None
+
+    def congelada(self, nome):
+        """True se a variavel visivel com esse nome foi declarada com ACU."""
+        atual = self
+        while atual is not None:
+            if nome in atual.vars:
+                return nome in atual.frozen
+            atual = atual.pai
+        return False
 
     def ambiente_da_funcao(self, nome):
         """Ambiente em que a funcao foi definida (onde o nome esta registrado)."""
@@ -505,7 +524,7 @@ class Interpreter:
             self.call_log.append(n.nome)
 
     def _x_DefinicaoClasse(self, n):
-        class_ns = {"__name__": n.nome, "__super__": n.superclasse}
+        class_ns = EspacoDeClasse(__name__=n.nome, __super__=n.superclasse)
         metodos = {}
         atributos = []
         for membro in n.membros:
@@ -777,7 +796,8 @@ class Interpreter:
         if isinstance(obj, dict):
             fn = obj.get(n.metodo)
             if isinstance(fn, DefinicaoFuncao):
-                amb_def = obj.get("__ambiente__", self.env)
+                eh_classe = isinstance(obj, EspacoDeClasse)
+                amb_def = obj["__ambiente__"] if eh_classe else self.env
                 call_env = Ambiente(pai=amb_def)
                 return self._executar_funcao(fn, call_env, args, amb_def)
             elif callable(fn):
@@ -966,7 +986,67 @@ class Interpreter:
     def _x_ArrayLiteral(self, n):
         return [self._e(e) for e in n.elementos]
 
+    def _x_ObjetoLiteral(self, n):
+        objeto = {}
+        for no_chave, no_valor in zip(n.chaves, n.valores):
+            chave = self._e(no_chave)
+            if not isinstance(chave, str):
+                raise GuruDevError(
+                    f"chave de objeto deve ser String, recebeu {_nome_tipo(chave)}"
+                    f"{_na_linha(n)}"
+                )
+            objeto[chave] = self._e(no_valor)
+        return objeto
+
+    def _validar_indice(self, alvo, indice, n):
+        """Confere o tipo do indice e, em listas e textos, a posicao."""
+        if isinstance(alvo, (list, str)):
+            tipo = _nome_tipo(alvo)
+            if not isinstance(indice, int) or isinstance(indice, bool):
+                raise GuruDevError(
+                    f"indice de {tipo} deve ser Int, recebeu {_nome_tipo(indice)}"
+                    f"{_na_linha(n)}"
+                )
+            if not 0 <= indice < len(alvo):
+                raise GuruDevError(
+                    f"indice {Builtins._repr(indice)} fora dos limites: "
+                    f"{tipo} de tamanho {len(alvo)}{_na_linha(n)}"
+                )
+        elif isinstance(alvo, dict) and not isinstance(alvo, EspacoDeClasse):
+            if not isinstance(indice, str):
+                raise GuruDevError(
+                    f"chave de objeto deve ser String, recebeu {_nome_tipo(indice)}"
+                    f"{_na_linha(n)}"
+                )
+        else:
+            nome = "classe" if isinstance(alvo, EspacoDeClasse) else _nome_tipo(alvo)
+            raise GuruDevError(f"{nome} nao aceita acesso por indice{_na_linha(n)}")
+
+    def _x_AcessoIndice(self, n):
+        alvo = self._e(n.alvo)
+        indice = self._e(n.indice)
+        self._validar_indice(alvo, indice, n)
+        if isinstance(alvo, dict) and indice not in alvo:
+            raise GuruDevError(f"chave '{indice}' nao existe no objeto{_na_linha(n)}")
+        return alvo[indice]
+
+    def _x_AtribuicaoIndice(self, n):
+        raiz = n.alvo
+        while isinstance(raiz, AcessoIndice):
+            raiz = raiz.alvo
+        nome = raiz.nome if isinstance(raiz, Identificador) else raiz.objeto
+        if self.env.congelada(nome):
+            raise GuruDevError(f"variavel '{nome}' imutavel (ACU){_na_linha(n)}")
+        alvo = self._e(n.alvo)
+        indice = self._e(n.indice)
+        self._validar_indice(alvo, indice, n)
+        if isinstance(alvo, str):
+            raise GuruDevError(f"String nao pode ser alterada por indice{_na_linha(n)}")
+        alvo[indice] = self._e(n.valor)
+
     def _x_Identificador(self, n):
+        if n.nome in CONSTANTES and not self.env.has(n.nome):
+            return CONSTANTES[n.nome]
         return self.env.get(n.nome)
 
     def _x_OperacaoBinaria(self, n):

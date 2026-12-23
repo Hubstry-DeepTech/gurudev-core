@@ -15,10 +15,9 @@ RAIZ = Path(__file__).resolve().parent.parent
 EXEMPLOS = sorted((RAIZ / "examples").glob("*.guru"))
 
 # Exemplos que dependem de recursos ainda nao reimplementados
-# (encadeamento de metodos, literal de objeto). Ficam registrados aqui
+# (encadeamento de metodos). Ficam registrados aqui
 # ate a reimplementacao.
 PENDENTES = {
-    "demo_interpreter_pendente.guru": "literal de objeto ({})",
     "hello_pendente.guru": ("encadeamento de metodos (texto.trim().maiusculo())"),
 }
 
