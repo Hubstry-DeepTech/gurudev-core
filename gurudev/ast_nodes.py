@@ -135,13 +135,14 @@ class BlocoModulacao(Node):
 
 @dataclass
 class DeclaracaoVariavel(Node):
-    """Ex: String nome = "Guilherme";"""
+    """Ex: String nome = "Guilherme"; ou constante Int x = 1;"""
 
     tipo: str = ""
     nome: str = ""
     valor: Optional[Node] = None
     caso_gramatical: Optional[str] = None
     modificador_acesso: Optional[str] = None
+    constante: bool = False
 
 
 @dataclass

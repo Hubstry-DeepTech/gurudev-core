@@ -177,22 +177,20 @@ class Ambiente:
             return self.pai.get(nome)
         raise GuruDevError(f"variavel '{nome}' nao definida")
 
-    def set(self, nome, valor, freeze=False):
+    def set(self, nome, valor):
         atual = self
         while atual is not None:
             if nome in atual.vars:
                 if nome in atual.frozen:
-                    raise GuruDevError(f"variavel '{nome}' imutavel (ACU)")
+                    raise GuruDevError(f"'{nome}' e constante e nao pode mudar")
                 atual.vars[nome] = valor
-                if freeze:
-                    atual.frozen.add(nome)
                 return
             atual = atual.pai
         raise GuruDevError(f"variavel '{nome}' nao declarada")
 
     def decl(self, nome, valor, tipo=None, freeze=False):
         if nome in self.frozen:
-            raise GuruDevError(f"variavel '{nome}' imutavel (ACU)")
+            raise GuruDevError(f"'{nome}' e constante e nao pode mudar")
         self.vars[nome] = valor
         if tipo is not None:
             self.tipos[nome] = tipo
@@ -207,7 +205,7 @@ class Ambiente:
         return None
 
     def congelada(self, nome):
-        """True se a variavel visivel com esse nome foi declarada com ACU."""
+        """True se o nome visivel foi declarado com `constante`."""
         atual = self
         while atual is not None:
             if nome in atual.vars:
@@ -517,10 +515,9 @@ class Interpreter:
             permitir_nulo=(n.valor is None or eh_literal_nulo),
         )
         caso = n.caso_gramatical
-        freeze = caso == "ACU"
         if caso == "ABL" and val is not None:
             val = copy.deepcopy(val)
-        self.env.decl(n.nome, val, tipo=n.tipo, freeze=freeze)
+        self.env.decl(n.nome, val, tipo=n.tipo, freeze=n.constante)
         if caso == "DAT":
             self.recipients[n.nome] = val
 
@@ -538,6 +535,11 @@ class Interpreter:
                 class_ns[membro.nome] = membro
                 metodos[membro.nome] = membro
             elif isinstance(membro, DeclaracaoVariavel):
+                if membro.constante:
+                    raise GuruDevError(
+                        f"atributo constante ainda nao e suportado: "
+                        f"{n.nome}.{membro.nome}"
+                    )
                 atributos.append(membro)
         class_ns["__metodos__"] = metodos
         class_ns["__ambiente__"] = self.env
@@ -584,11 +586,10 @@ class Interpreter:
                 tipo_decl, val, f"variavel '{n.alvo}'", permitir_nulo=eh_literal_nulo
             )
         if caso is not None:
-            freeze = caso == "ACU"
             if self.env.has(n.alvo):
-                self.env.set(n.alvo, val, freeze=freeze)
+                self.env.set(n.alvo, val)
             else:
-                self.env.decl(n.alvo, val, freeze=freeze)
+                self.env.decl(n.alvo, val)
             if caso == "DAT":
                 self.recipients[n.alvo] = val
         else:
@@ -1050,7 +1051,7 @@ class Interpreter:
         return alvo[indice]
 
     def _recusar_imutavel(self, destino, n):
-        """Recusa alterar um caminho (a, a[0], a.b[1].c) que parte de variavel ACU.
+        """Recusa alterar um caminho (a, a[0], a.b[1].c) que parte de constante.
 
         Caminho que passa por chamada, como f()[0], nao parte de variavel.
         A protecao e do nome: outro nome para o mesmo valor ainda o altera.
@@ -1062,7 +1063,7 @@ class Interpreter:
                 destino = destino.objeto
         nome = destino.nome if isinstance(destino, Identificador) else destino
         if isinstance(nome, str) and self.env.congelada(nome):
-            raise GuruDevError(f"variavel '{nome}' imutavel (ACU){_na_linha(n)}")
+            raise GuruDevError(f"'{nome}' e constante e nao pode mudar{_na_linha(n)}")
 
     def _x_AtribuicaoIndice(self, n):
         self._recusar_imutavel(n.alvo, n)

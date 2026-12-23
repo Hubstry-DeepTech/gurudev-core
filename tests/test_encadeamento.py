@@ -98,9 +98,9 @@ def test_uso_correto(codigo, esperado, capsys):
         ('d.nome.x = "a";', "nao e possivel atribuir 'x' em String"),
         ("escrever(d.eu().__class__);", "nao permitido"),
         ("d.eu().__init__();", "nao permitido"),
-        ("ACU.Dados k = d; k.itens[0] = 1;", r"'k' imutavel \(ACU\)"),
-        ('ACU.Array k = [d]; k[0].nome = "a";', r"'k' imutavel \(ACU\)"),
-        ('ACU.Object k = {"a": {}}; k.a.b = 1;', r"'k' imutavel \(ACU\)"),
+        ("constante Dados k = d; k.itens[0] = 1;", "'k' e constante"),
+        ('constante Array k = [d]; k[0].nome = "a";', "'k' e constante"),
+        ('constante Object k = {"a": {}}; k.a.b = 1;', "'k' e constante"),
     ],
 )
 def test_uso_errado_da_erro_claro(codigo, mensagem):

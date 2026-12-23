@@ -104,6 +104,7 @@ tokens = (
     # Palavras-chave estruturais
     "FUNCAO",
     "CLASSE",
+    "CONSTANTE",
     "EXTENDS",
     "IMPLEMENTS",
     # Tipos de dados
@@ -209,6 +210,7 @@ reserved = {
     # Estruturais
     "funcao": "FUNCAO",
     "classe": "CLASSE",
+    "constante": "CONSTANTE",
     "extends": "EXTENDS",
     "implements": "IMPLEMENTS",
     # Controle de fluxo (com aliases em português)

@@ -37,12 +37,16 @@ class TestInterpreterBasico:
 
 class TestCasoACU:
 
-    def test_acu_congela_variavel(self):
+    def test_acu_atribui_sem_congelar(self):
+        i = _run("ACU.x = 10; ACU.x = 20;")
+        assert i.env.get("x") == 20
+
+    def test_constante_congela_variavel(self):
         try:
-            _run("ACU.x = 10; ACU.x = 20;")
+            _run("constante Int x = 10; x = 20;")
             assert False, "deveria ter lancado GuruDevError"
         except GuruDevError as e:
-            assert "imutavel" in str(e).lower()
+            assert "constante" in str(e).lower()
 
 
 class TestCasoVOC:

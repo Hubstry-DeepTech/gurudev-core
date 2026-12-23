@@ -656,6 +656,13 @@ def p_declaracao_variavel_com_valor(p):
     p[0] = DeclaracaoVariavel(tipo=p[1], nome=p[2], valor=p[4], lineno=p.lineno(1))
 
 
+def p_declaracao_constante(p):
+    """declaracao_variavel : CONSTANTE tipo ID ASSIGN producao_de_valor"""
+    p[0] = DeclaracaoVariavel(
+        tipo=p[2], nome=p[3], valor=p[5], constante=True, lineno=p.lineno(1)
+    )
+
+
 def p_declaracao_variavel_sem_valor(p):
     """declaracao_variavel : tipo ID"""
     p[0] = DeclaracaoVariavel(tipo=p[1], nome=p[2], lineno=p.lineno(1))
