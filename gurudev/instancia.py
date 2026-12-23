@@ -8,6 +8,13 @@ devera se apoiar.
 """
 
 
+class EspacoDeClasse(dict):
+    """Definicao interna de uma classe (metodos, atributos, ambiente).
+
+    Tipo proprio para nao se confundir com um Object do programa.
+    """
+
+
 class Instancia:
     """Objeto criado a partir de uma classe GuruDev."""
 

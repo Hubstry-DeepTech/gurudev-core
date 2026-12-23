@@ -16,10 +16,12 @@ import tempfile
 import ply.yacc as yacc
 from .lexer import tokens, build_lexer  # noqa: F401
 from .ast_nodes import (
+    AcessoIndice,
     AcessoPropriedade,
     AnotacaoSemantica,
     ArrayLiteral,
     Atribuicao,
+    AtribuicaoIndice,
     Bloco,
     BlocoAlternativa,
     BlocoCompensacao,
@@ -39,6 +41,7 @@ from .ast_nodes import (
     Identificador,
     Literal,
     Node,
+    ObjetoLiteral,
     OperacaoBinaria,
     OperacaoUnaria,
     Para,
@@ -64,6 +67,7 @@ precedence = (
     ("left", "PLUS", "MINUS"),
     ("left", "MULTIPLY", "DIVIDE", "MODULO"),
     ("right", "UMINUS", "UNOT"),  # unários: -x, !x
+    ("left", "LBRACKET"),  # índice: -a[0] é -(a[0])
 )
 
 # ============================================================
@@ -587,6 +591,11 @@ def p_oracao_prop_atribuicao(p):
     p[0] = p[1]
 
 
+def p_oracao_atribuicao_indice(p):
+    """oracao_de_codigo : atribuicao_indice SEMICOLON"""
+    p[0] = p[1]
+
+
 def p_oracao_retorno(p):
     """oracao_de_codigo : RETURN_KEYWORD producao_de_valor SEMICOLON"""
     p[0] = Retorno(valor=p[2], lineno=p.lineno(1))
@@ -816,6 +825,12 @@ def p_tipo_array(p):
     p[0] = f"{p[1]}[]"
 
 
+def p_tipo_array_de_classe(p):
+    """tipo : ID LBRACKET RBRACKET"""
+    # Regra propria porque, no inicio da oracao, "ID [" tambem abre a[0] = valor;
+    p[0] = f"{p[1]}[]"
+
+
 def p_tipo_generico(p):
     """tipo : tipo LESS_THAN tipo GREATER_THAN"""
     p[0] = f"{p[1]}<{p[3]}>"
@@ -990,6 +1005,32 @@ def p_prop_atribuicao_caso(p):
         caso_gramatical=p[1],
         lineno=p.lineno(1),
     )
+
+
+# --- Atribuicao por indice: a[0] = valor; obj["chave"] = valor; ---
+
+
+def p_atribuicao_indice(p):
+    """atribuicao_indice : alvo_indice ASSIGN producao_de_valor"""
+    alvo, indice = p[1]
+    p[0] = AtribuicaoIndice(alvo=alvo, indice=indice, valor=p[3], lineno=p.lineno(2))
+
+
+def p_alvo_indice_id(p):
+    """alvo_indice : ID LBRACKET producao_de_valor RBRACKET"""
+    p[0] = (Identificador(nome=p[1], lineno=p.lineno(1)), p[3])
+
+
+def p_alvo_indice_propriedade(p):
+    """alvo_indice : ID DOT ID LBRACKET producao_de_valor RBRACKET"""
+    alvo = AcessoPropriedade(objeto=p[1], propriedade=p[3], lineno=p.lineno(1))
+    p[0] = (alvo, p[5])
+
+
+def p_alvo_indice_encadeado(p):
+    """alvo_indice : alvo_indice LBRACKET producao_de_valor RBRACKET"""
+    alvo, indice = p[1]
+    p[0] = (AcessoIndice(alvo=alvo, indice=indice, lineno=p.lineno(2)), p[3])
 
 
 # --- Funcao / Metodo chamadas ---
@@ -1192,6 +1233,51 @@ def p_producao_acesso_com_caso(p):
 def p_producao_array_literal(p):
     """producao_de_valor : LBRACKET lista_valores_opt RBRACKET"""
     p[0] = ArrayLiteral(elementos=p[2], lineno=p.lineno(1))
+
+
+# Leitura por indice: a[0], obj["chave"], f()[0], a[0][1]
+
+
+def p_producao_acesso_indice(p):
+    """producao_de_valor : producao_de_valor LBRACKET producao_de_valor RBRACKET"""
+    p[0] = AcessoIndice(alvo=p[1], indice=p[3], lineno=p.lineno(2))
+
+
+# Objeto literal: {} ou {"chave": valor, ...}
+
+
+def p_producao_objeto_literal(p):
+    """producao_de_valor : LBRACE pares_opt RBRACE"""
+    p[0] = ObjetoLiteral(
+        chaves=[chave for chave, _ in p[2]],
+        valores=[valor for _, valor in p[2]],
+        lineno=p.lineno(1),
+    )
+
+
+def p_pares_opt_empty(p):
+    """pares_opt : empty"""
+    p[0] = []
+
+
+def p_pares_opt_present(p):
+    """pares_opt : pares"""
+    p[0] = p[1]
+
+
+def p_pares_multiple(p):
+    """pares : pares COMMA par"""
+    p[0] = p[1] + [p[3]]
+
+
+def p_pares_single(p):
+    """pares : par"""
+    p[0] = [p[1]]
+
+
+def p_par(p):
+    """par : producao_de_valor COLON producao_de_valor"""
+    p[0] = (p[1], p[3])
 
 
 def p_lista_valores_opt_empty(p):
