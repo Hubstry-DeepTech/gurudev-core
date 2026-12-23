@@ -25,9 +25,10 @@ ARGUMENTOS = {
     "contem": "1",
     "indice": "1",
     "fatia": "1",
+    "mapear": "tipo_de",
+    "filtrar": "tipo_de",
 }
-SEM_USO_NA_LINGUAGEM = {"mapear", "filtrar"}  # ainda nao recebem funcao GuruDev
-METODOS = sorted(set(ArrayMethods._METHODS) - SEM_USO_NA_LINGUAGEM)
+METODOS = sorted(ArrayMethods._METHODS)
 
 
 def _executar(codigo):

@@ -13,7 +13,7 @@ from .ast_nodes import DeclaracaoVariavel, DefinicaoFuncao
 from .ast_nodes import Identificador, Literal, Node, Se
 from .erros import GuruDevError
 from .nativas import Builtins, StringMethods, ArrayMethods, _iguais
-from .instancia import EspacoDeClasse, Instancia
+from .instancia import EspacoDeClasse, FuncaoValor, Instancia
 
 NATIVAS = Builtins.registro()
 # pi e euler: valem quando o programa nao declara variavel com o mesmo nome.
@@ -41,6 +41,8 @@ def _nome_tipo(v) -> str:
         return "Object"
     if isinstance(v, Instancia):
         return v.classe
+    if isinstance(v, FuncaoValor):
+        return "Funcao"
     if v is None:
         return "Void"
     return type(v).__name__
@@ -202,12 +204,26 @@ class Ambiente:
             atual = atual.pai
         return False
 
-    def ambiente_da_funcao(self, nome):
-        """Ambiente em que a funcao foi definida (onde o nome esta registrado)."""
+    def valor_ou_funcao(self, nome):
+        """Variavel ou funcao com esse nome, no escopo mais proximo, ou None."""
         atual = self
         while atual is not None:
+            if nome in atual.vars:
+                return atual.vars[nome]
             if nome in atual.funcs:
-                return atual
+                return FuncaoValor(nome, atual.funcs[nome], atual)
+            atual = atual.pai
+        return None
+
+    def funcao_chamavel(self, nome):
+        """Funcao que `nome(...)` chama: definida ou guardada em variavel."""
+        atual = self
+        while atual is not None:
+            valor = atual.vars.get(nome)
+            if isinstance(valor, FuncaoValor):
+                return valor
+            if nome in atual.funcs:
+                return FuncaoValor(nome, atual.funcs[nome], atual)
             atual = atual.pai
         return None
 
@@ -637,7 +653,7 @@ class Interpreter:
         caso = n.caso_gramatical
         if caso == "VOC":
             self.call_log.append(n.nome)
-        fn = self.env.get_func(n.nome)
+        fn = self.env.funcao_chamavel(n.nome)
         if fn is None:
             classe = self._buscar_classe(n.nome)
             if classe is not None:
@@ -646,11 +662,17 @@ class Interpreter:
             if callable(nativa):
                 return nativa(*[self._e(a) for a in n.argumentos])
             raise GuruDevError(f"funcao '{n.nome}' indefinida")
-        args = [self._e(a) for a in n.argumentos]
+        return self._invocar(fn, [self._e(a) for a in n.argumentos], caso=caso)
+
+    def _invocar(self, fn, args, caso=None):
+        """Chama uma FuncaoValor, definida no programa ou nativa."""
+        if fn.nativa is not None:
+            return fn.nativa(*args)
         # escopo lexico: vale o ambiente de definicao, nao o de quem chama
-        amb_def = self.env.ambiente_da_funcao(n.nome)
-        call_env = Ambiente() if caso == "INS" else Ambiente(pai=amb_def)
-        return self._executar_funcao(fn, call_env, args, amb_def, caso=caso)
+        call_env = Ambiente() if caso == "INS" else Ambiente(pai=fn.ambiente)
+        return self._executar_funcao(
+            fn.definicao, call_env, args, fn.ambiente, caso=caso
+        )
 
     # ================================================================
     # CLASSES / INSTANCIAS
@@ -746,6 +768,13 @@ class Interpreter:
             return  # tipos compostos (Int[], Array<Int>) ainda nao sao verificados
         # Sem valor, o tipo pode ser de classe declarada mais adiante.
         classe = self._buscar_classe(tipo, ambiente)
+        if classe is None and tipo == "Funcao":
+            if not isinstance(valor, FuncaoValor):
+                raise GuruDevError(
+                    f"tipo incompativel: {contexto} e Funcao, "
+                    f"recebeu {_nome_tipo(valor)}"
+                )
+            return
         if classe is None:
             raise GuruDevError(f"tipo '{tipo}' nao existe: {contexto}")
         if not self._eh_instancia_de(valor, classe):
@@ -817,17 +846,19 @@ class Interpreter:
         if isinstance(obj, Instancia):
             fn = obj.metodo(n.metodo)
             if fn is None:
+                guardada = obj.atributos.get(n.metodo)
+                if isinstance(guardada, FuncaoValor):
+                    return self._invocar(guardada, args)
                 raise GuruDevError(
                     f"metodo '{n.metodo}' nao existe na classe '{obj.classe}'"
                 )
             return self._chamar_metodo(obj, fn, args)
         if isinstance(obj, dict):
             fn = obj.get(n.metodo)
-            if isinstance(fn, DefinicaoFuncao):
-                eh_classe = isinstance(obj, EspacoDeClasse)
-                amb_def = obj["__ambiente__"] if eh_classe else self.env
-                call_env = Ambiente(pai=amb_def)
-                return self._executar_funcao(fn, call_env, args, amb_def)
+            if isinstance(fn, DefinicaoFuncao):  # metodo chamado pela classe
+                fn = FuncaoValor(fn.nome, fn, obj["__ambiente__"])
+            if isinstance(fn, FuncaoValor):
+                return self._invocar(fn, args)
             elif callable(fn):
                 return fn(*args)
         elif isinstance(obj, str) and n.metodo in StringMethods._METHODS:
@@ -835,6 +866,8 @@ class Interpreter:
         elif isinstance(obj, list) and n.metodo in ArrayMethods._METHODS:
             if n.metodo in ArrayMethods.MUTADORES:
                 self._recusar_imutavel(n.objeto, n)
+            if n.metodo in ArrayMethods.COM_FUNCAO:
+                args = [self._como_chamavel(a) for a in args]
             return ArrayMethods.dispatch(obj, n.metodo, args)
         elif self.tipos_interop and isinstance(obj, self.tipos_interop):
             method = getattr(obj, n.metodo, None)
@@ -843,6 +876,20 @@ class Interpreter:
         raise GuruDevError(
             f"metodo '{n.metodo}' nao encontrado em {_descrever(n.objeto, obj)}"
         )
+
+    def _como_chamavel(self, valor):
+        """Entrega uma FuncaoValor como funcao que a biblioteca pode chamar."""
+        if not isinstance(valor, FuncaoValor):
+            return valor
+
+        def chamar(*args):
+            try:
+                return self._invocar(valor, list(args))
+            except RecursionError:
+                # sem isto, mapear() acusaria uma lista circular
+                raise GuruDevError("profundidade maxima de recursao excedida")
+
+        return chamar
 
     # ================================================================
     # CONTROLE DE FLUXO
@@ -1087,8 +1134,12 @@ class Interpreter:
         alvo[indice] = self._e(n.valor)
 
     def _x_Identificador(self, n):
-        if n.nome in CONSTANTES and not self.env.has(n.nome):
+        if self.env.has(n.nome) or self.env.get_func(n.nome):
+            return self.env.valor_ou_funcao(n.nome)
+        if n.nome in CONSTANTES:
             return CONSTANTES[n.nome]
+        if n.nome in NATIVAS:
+            return FuncaoValor(n.nome, nativa=NATIVAS[n.nome])
         return self.env.get(n.nome)
 
     def _x_OperacaoBinaria(self, n):
@@ -1170,7 +1221,10 @@ class Interpreter:
                 )
             return obj.atributos[n.propriedade]
         if isinstance(obj, dict):
-            return obj.get(n.propriedade)
+            valor = obj.get(n.propriedade)
+            if isinstance(valor, DefinicaoFuncao):  # metodo lido pela classe
+                return FuncaoValor(valor.nome, valor, obj["__ambiente__"])
+            return valor
         if self.tipos_interop and isinstance(obj, self.tipos_interop):
             return getattr(obj, n.propriedade, None)
         # Fora da linguagem e da allowlist: None, como antes, sem consultar

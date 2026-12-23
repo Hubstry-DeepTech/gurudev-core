@@ -162,10 +162,11 @@ GuruDev foi projetada com foco em quatro verticais estratégicas:
 - **CLI** — `gurudev run`, `gurudev test`
 - **Funções nativas** — `escrever()`, `imprimir()`, `tipo_de()`, `hash()`, `tamanho()`, `converter_int()`, `converter_float()`, `converter_string()`, `converter_bool()`, `ler_entrada()`, `para_json()`, `de_json()`, `randint()`, `raiz()`, `absoluto()`, `arredondar()`, `seno()`, `cosseno()`, `tangente()`, `logaritmo()`, `potencia()`, `maximo()`, `minimo()`
 - **Métodos String** — `tamanho()`, `maiusculo()`, `minusculo()`, `dividir()`, `substring()`, `trim()`, `contem()`, `substituir()`, `indice()`, `repetir()`, `vazio()`, `maiusculo_primeiro()`, `minusculo_primeiro()`, `inverter()`, `comeca_com()`, `termina_com()`, `ultimo_indice()`
-- **Métodos Array** — `tamanho()`, `adicionar()`, `remover_ultimo()`, `contem()`, `ordenar()`, `juntar()`, `remover()`, `inserir()`, `inverter()`, `vazio()`, `fatia()`, `primeiro()`, `ultimo()`, `indice()`, `limpar()`, `copiar()`
+- **Métodos Array** — `tamanho()`, `adicionar()`, `remover_ultimo()`, `contem()`, `ordenar()`, `juntar()`, `remover()`, `inserir()`, `inverter()`, `vazio()`, `fatia()`, `primeiro()`, `ultimo()`, `indice()`, `limpar()`, `copiar()`, `mapear()`, `filtrar()`
 - **Listas e objetos** — leitura e alteração por posição ou chave (`a[0]`, `a[0] = 5`, `o["nome"]`), literal de objeto (`{"nome": "Ana"}`), leitura de letra em texto (`t[0]`)
 - **Constantes** — `constante Int x = 1;` impede reatribuir a variável ou alterar o conteúdo pelo nome dela; `ACU.x = valor` apenas atribui
 - **Encadeamento** — métodos, atributos e índices em sequência (`texto.trim().maiusculo()`, `a[0].nome`, `a[0].nome = "Ana"`)
+- **Funções como valor** — guardar em variável (`Funcao f = dobro;`), passar para outra função, devolver, e usar em `mapear()` e `filtrar()`; a função devolvida continua enxergando as variáveis de onde foi definida
 - **Classes** — instanciação, construtor `iniciar()`, `this`/`isto`, leitura e atribuição de propriedades, contrato de tipos dos atributos (`String`, `Int`, `Float`, `Bool`, `Array`)
 
 ### Em reimplementação
@@ -174,7 +175,6 @@ Recursos presentes em versões anteriores e ainda não reincorporados ao parser/
 
 - **Herança e interfaces de classe** — `extends`/`implements` são reconhecidos, mas ainda não resolvidos
 - **Listas de tipo de usuário** — atributo cujo tipo é outra classe é verificado; lista de uma classe (`Pessoa[]`) ainda não é
-- **`mapear()` / `filtrar()`** com funções GuruDev como argumento
 
 - **Controle de Fluxo** — `se`/`senao_se`/`senao`, `enquanto`, `para`, `quebra`/`continua`
 - **Funções** — definição, chamada, retorno, recursão, parâmetros opcionais

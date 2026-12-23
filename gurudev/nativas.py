@@ -13,7 +13,7 @@ import math
 from typing import Any, Dict
 
 from .erros import GuruDevError
-from .instancia import EspacoDeClasse, Instancia
+from .instancia import EspacoDeClasse, FuncaoValor, Instancia
 
 # Tamanho maximo do texto criado por String.repetir().
 MAX_TEXTO_REPETIDO = 1_000_000
@@ -204,6 +204,8 @@ class Builtins:
             return "Array"
         if isinstance(valor, Instancia):
             return valor.classe
+        if isinstance(valor, FuncaoValor):
+            return "Funcao"
         if _eh_instancia(valor):
             return valor["__classe__"]
         if isinstance(valor, dict):
@@ -553,6 +555,9 @@ def _str_rfind(s: str, sub: str) -> int:
 class ArrayMethods:
     """Dispatch de metodos de array em GuruDev."""
 
+    # Recebem funcao; o interpretador a entrega pronta para ser chamada.
+    COM_FUNCAO = frozenset({"mapear", "filtrar"})
+
     # Alteram a propria lista; recusados quando ela parte de constante.
     MUTADORES = frozenset(
         {
@@ -711,9 +716,10 @@ def _arr_copiar(arr: list) -> list:
 
 @ArrayMethods.register("mapear", "funcao")
 def _arr_map(arr: list, func) -> list:
-    return [func(x) for x in arr]
+    # copia: a funcao pode alterar a lista que esta sendo percorrida
+    return [func(x) for x in list(arr)]
 
 
 @ArrayMethods.register("filtrar", "funcao")
 def _arr_filtrar(arr: list, func) -> list:
-    return [x for x in arr if func(x)]
+    return [x for x in list(arr) if func(x)]
