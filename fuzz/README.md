@@ -14,6 +14,7 @@ novo; as que não acrescentam nada são descartadas.
 | Arquivo | Função |
 |---|---|
 | `executor.py` | Roda cada programa num processo próprio (fork), com timeout, limite de memória, de CPU, de arquivo e de processos. Coleta cobertura de `src/` e classifica o resultado. |
+| `executor_portatil.py` | Mesmo resultado sem fork: um processo Python novo por programa. Usado pelas regressões no Windows. |
 | `baseline.py` | Linha de base: commit, versões, hashes de `src/`, suíte com cobertura, exemplos e nós da AST sem execução. |
 | `sementes.py` | Programas reais (exemplos e textos dos testes) usados como ponto de partida, e o vocabulário de tokens observado. |
 | `gramatica.py` | Gera programas a partir das produções do parser PLY, lidas em tempo de execução. |
