@@ -1482,6 +1482,9 @@ def parse_com_erros(source_code: str, debug: bool = False):
     Garante que qualquer erro léxico ou sintático bloqueia o retorno da AST.
     """
     global _ACTIVE_SYNTAX_ERRORS
+    # Arquivos salvos no Windows terminam as linhas com CRLF e alguns editores
+    # gravam uma marca (BOM) no inicio. Nenhum dos dois faz parte do programa.
+    source_code = source_code.removeprefix("\ufeff").replace("\r\n", "\n")
     lexer = build_lexer()
     parser = build_parser(debug=True) if debug else _get_cached_parser()
     syntax_errors = []
