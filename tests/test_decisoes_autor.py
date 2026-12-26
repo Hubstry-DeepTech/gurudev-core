@@ -367,3 +367,34 @@ def test_equivalencia_vale_na_sobrescrita():
     eb = gm.classificar(b)[0].entradas()[0]
     assert ea.coordenada == eb.coordenada
     assert ea.coordenada.indices() == (None, 2, 7, 1, None)
+
+
+# ------------------------------------------------- 17: "linha N" nos erros
+
+
+@pytest.mark.parametrize(
+    "fonte, mensagem, linha",
+    [
+        ('escrever("a");\nbreak;', "break fora de laco", 2),
+        ('escrever("a");\n\ncontinue;', "continue fora de laco", 3),
+        ('escrever("a");\nretorna 2;', "return fora de funcao", 2),
+        ("funcao f() {\n    quebra;\n}\n\nf();", "break fora de laco", 2),
+        (
+            "Int fora = 5;\nfuncao ve() -> Int {\n    retorna fora;\n}\nINS.ve();",
+            "variavel 'fora' nao definida",
+            3,
+        ),
+    ],
+)
+def test_erro_cita_arquivo_e_linha_no_run_e_na_maquina_virtual(
+    tmp_path, fonte, mensagem, linha
+):
+    (tmp_path / "p.guru").write_text(fonte, encoding="utf-8")
+    interpretado = _cli("run", "p.guru", cwd=str(tmp_path))
+    assert interpretado.returncode == 1
+    assert mensagem in interpretado.stdout
+    assert f"em p.guru, linha {linha}" in interpretado.stdout
+    assert _cli("compilar", "p.guru", cwd=str(tmp_path)).returncode == 0
+    compilado = _cli("executar", "p.gurub", cwd=str(tmp_path))
+    assert compilado.returncode == 1
+    assert compilado.stdout == interpretado.stdout

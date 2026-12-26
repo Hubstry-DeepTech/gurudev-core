@@ -358,12 +358,12 @@ class Compilador:
             self._emitir("RETURN")
         else:
             self._emitir("POP")
-            self._emitir("RAISE", self._k("return fora de funcao"), sem_linha=True)
+            self._emitir("RAISE", self._k("return fora de funcao"))
 
     def _sair_do_laco(self, no, nome):
         u = self._u
         if not u.lacos:
-            self._emitir("RAISE", self._k(f"{nome} fora de laco"), sem_linha=True)
+            self._emitir("RAISE", self._k(f"{nome} fora de laco"))
             return None
         laco = u.lacos[-1]
         for _ in range(u.escopos - laco.escopos):

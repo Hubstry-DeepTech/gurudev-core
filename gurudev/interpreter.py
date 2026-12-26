@@ -45,16 +45,19 @@ _TIPOS_MULTIMODAIS = _op.TIPOS_MULTIMODAIS
 
 
 class ReturnSignal(Exception):
-    def __init__(self, value=None):
+    def __init__(self, value=None, linha=None):
         self.value = value
+        self.linha = linha
 
 
 class BreakSignal(Exception):
-    pass
+    def __init__(self, linha=None):
+        self.linha = linha
 
 
 class ContinueSignal(Exception):
-    pass
+    def __init__(self, linha=None):
+        self.linha = linha
 
 
 HERMENEUTIC_ORDINAL = {
@@ -338,11 +341,20 @@ class Interpreter:
             self.codigo_saida = saida.codigo
         except RecursionError:
             raise GuruDevError("profundidade maxima de recursao excedida") from None
-        except ReturnSignal:
-            raise GuruDevError("return fora de funcao")
+        except ReturnSignal as sinal:
+            raise self._erro_de_sinal("return fora de funcao", sinal) from None
         except (BreakSignal, ContinueSignal) as sinal:
-            raise GuruDevError(_fora_de_laco(sinal))
+            raise self._erro_de_sinal(_fora_de_laco(sinal), sinal) from None
         return self
+
+    def _erro_de_sinal(self, mensagem, sinal):
+        """Erro para return, break ou continue fora do lugar, com a linha
+        da propria instrucao."""
+        erro = GuruDevError(mensagem)
+        if sinal.linha:
+            erro.linha = sinal.linha
+            erro.arquivo = self.env.raiz().arquivo
+        return erro
 
     def executar_arquivo(self, caminho):
         """Le, analisa e executa um arquivo .guru como programa principal.
@@ -742,6 +754,9 @@ class Interpreter:
         """Valida aridade/tipos, controla recursao e executa corpo de funcao."""
         if self._profundidade_chamada >= self.max_recursao:
             raise GuruDevError("profundidade maxima de recursao excedida")
+        if caso == "INS":
+            # ambiente isolado: guarda so o arquivo, para as mensagens de erro
+            call_env.arquivo = amb_def.raiz().arquivo
         self._ligar_parametros(fn, args, call_env, amb_def)
         old = self.env
         self.env = call_env
@@ -754,7 +769,7 @@ class Interpreter:
             retorno = r.value
         except (BreakSignal, ContinueSignal) as sinal:
             # break/continue nao atravessam a fronteira da funcao
-            raise GuruDevError(_fora_de_laco(sinal))
+            raise self._erro_de_sinal(_fora_de_laco(sinal), sinal) from None
         finally:
             self._profundidade_chamada -= 1
             self.env = old
@@ -1047,10 +1062,14 @@ class Interpreter:
         self._carregando.append(real)
         try:
             self._x(ast)
-        except ReturnSignal:
-            raise GuruDevError(f"return fora de funcao no modulo '{como_escrito}'")
+        except ReturnSignal as sinal:
+            raise self._erro_de_sinal(
+                f"return fora de funcao no modulo '{como_escrito}'", sinal
+            ) from None
         except (BreakSignal, ContinueSignal) as sinal:
-            raise GuruDevError(f"{_fora_de_laco(sinal)} no modulo '{como_escrito}'")
+            raise self._erro_de_sinal(
+                f"{_fora_de_laco(sinal)} no modulo '{como_escrito}'", sinal
+            ) from None
         finally:
             self._carregando.pop()
             self.env = anterior
@@ -1099,7 +1118,7 @@ class Interpreter:
     # ================================================================
 
     def _x_Retorno(self, n):
-        raise ReturnSignal(self._e(n.valor) if n.valor else None)
+        raise ReturnSignal(self._e(n.valor) if n.valor else None, n.lineno)
 
     def _executar_em_escopo(self, stmts):
         old = self.env
@@ -1180,10 +1199,10 @@ class Interpreter:
                 self.env = old
 
     def _x_Break(self, n):
-        raise BreakSignal()
+        raise BreakSignal(n.lineno)
 
     def _x_Continue(self, n):
-        raise ContinueSignal()
+        raise ContinueSignal(n.lineno)
 
     # ================================================================
     # EXECUCAO SERIE / PARALELO / EM
