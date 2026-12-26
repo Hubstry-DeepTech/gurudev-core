@@ -1,0 +1,63 @@
+"""Compilador GuruDev (IR, geracao de bytecode e formato .gurub)."""
+
+from .compilador import (
+    Compilador,
+    ErroCompilacao,
+    compilar_arquivo,
+    compilar_ast,
+    compilar_codigo,
+)
+from .gurub import (
+    AUTORIA_PADRAO,
+    GURUB_COMPILADOR,
+    GURUB_ENCODING,
+    GURUB_MAGIC,
+    GURUB_VERSAO,
+    calcular_sha256_corpo,
+    caminho_gurub_padrao,
+    escrever_gurub,
+    serializar_gurub,
+)
+from .ir import (
+    CASOS_GRAMATICAIS,
+    OPCODES_ACRESCIMO,
+    OPCODES_SPEC_V011,
+    OPCODES_VALIDOS,
+    OPERADORES_BINARIOS,
+    OPERADORES_COMPARACAO,
+    OPERADORES_UNARIOS,
+    TIPOS_BLOCO,
+    BlocoCodigo,
+    Instrucao,
+    ModuloGurub,
+    ParametroIR,
+)
+
+__all__ = [
+    "AUTORIA_PADRAO",
+    "BlocoCodigo",
+    "CASOS_GRAMATICAIS",
+    "Compilador",
+    "ErroCompilacao",
+    "GURUB_COMPILADOR",
+    "GURUB_ENCODING",
+    "GURUB_MAGIC",
+    "GURUB_VERSAO",
+    "Instrucao",
+    "ModuloGurub",
+    "OPCODES_ACRESCIMO",
+    "OPCODES_SPEC_V011",
+    "OPCODES_VALIDOS",
+    "OPERADORES_BINARIOS",
+    "OPERADORES_COMPARACAO",
+    "OPERADORES_UNARIOS",
+    "ParametroIR",
+    "TIPOS_BLOCO",
+    "calcular_sha256_corpo",
+    "caminho_gurub_padrao",
+    "compilar_arquivo",
+    "compilar_ast",
+    "compilar_codigo",
+    "escrever_gurub",
+    "serializar_gurub",
+]
