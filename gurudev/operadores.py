@@ -9,6 +9,12 @@ from .erros import GuruDevError
 from .instancia import EspacoDeClasse, FuncaoValor, Instancia, Modulo
 from .nativas import Builtins, _iguais
 
+# Tipos primitivos conferidos em variaveis, parametros, retornos e atributos.
+# bool fica fora de Int/Float porque, em Python, bool herda de int.
+TIPOS_MULTIMODAIS = frozenset(
+    {"Formula", "Temporal", "Imagem", "Audio", "Video", "Tabela", "Grafo"}
+)
+
 
 def eh_numero(v) -> bool:
     """Retorna True se v for Int ou Float, excluindo Bool."""
@@ -128,3 +134,88 @@ def validar_indice(alvo, indice, lineno=0):
     else:
         nome = "classe" if isinstance(alvo, EspacoDeClasse) else nome_tipo(alvo)
         raise GuruDevError(f"{nome} nao aceita acesso por indice{sufixo_linha(lineno)}")
+
+
+def obter_indice(alvo, indice, lineno=0):
+    """Valor de alvo[indice], com as conferencias da linguagem."""
+    validar_indice(alvo, indice, lineno)
+    if isinstance(alvo, dict) and indice not in alvo:
+        raise GuruDevError(
+            f"chave '{indice}' nao existe no objeto{sufixo_linha(lineno)}"
+        )
+    return alvo[indice]
+
+
+def recusar_texto_por_indice(alvo, lineno=0):
+    if isinstance(alvo, str):
+        raise GuruDevError(
+            f"String nao pode ser alterada por indice{sufixo_linha(lineno)}"
+        )
+
+
+def atribuir_indice(alvo, indice, valor, lineno=0):
+    """alvo[indice] = valor. A posicao e conferida de novo: calcular o valor
+    pode ter mudado o tamanho da lista."""
+    validar_indice(alvo, indice, lineno)
+    recusar_texto_por_indice(alvo, lineno)
+    alvo[indice] = valor
+
+
+TIPOS_VERIFICADOS = {
+    "String": lambda v: isinstance(v, str),
+    "Int": lambda v: isinstance(v, int) and not isinstance(v, bool),
+    "Float": eh_numero,
+    "Bool": lambda v: isinstance(v, bool),
+    "Array": lambda v: isinstance(v, list),
+}
+
+
+def verificar_tipo(
+    tipo, valor, contexto, permitir_nulo=True, buscar_classe=None, ambiente=None
+):
+    """Valida valor contra o tipo declarado (primitivos, Object, Void, classes).
+
+    `buscar_classe(tipo, ambiente)` devolve a classe de usuario com esse nome,
+    ou None. Sem ela (maquina virtual v0.1), nenhum nome e classe.
+    """
+    if not tipo:
+        return
+    if tipo in TIPOS_MULTIMODAIS:
+        raise GuruDevError(f"tipo multimodal '{tipo}' ainda nao implementado")
+    if tipo == "Object":
+        return
+    if tipo == "Void":
+        if valor is not None:
+            raise GuruDevError(
+                f"tipo incompativel: {contexto} e Void, recebeu {nome_tipo(valor)}"
+            )
+        return
+    if valor is None:
+        if permitir_nulo:
+            return
+        raise GuruDevError(f"tipo incompativel: {contexto} e {tipo}, recebeu Void")
+    verificador = TIPOS_VERIFICADOS.get(tipo)
+    if verificador is not None:
+        if not verificador(valor):
+            raise GuruDevError(
+                f"tipo incompativel: {contexto} e {tipo}, "
+                f"recebeu {nome_tipo(valor)}"
+            )
+        return
+    if "[" in tipo or "<" in tipo:
+        return  # tipos compostos (Int[], Array<Int>) ainda nao sao verificados
+    # Sem valor, o tipo pode ser de classe declarada mais adiante.
+    classe = buscar_classe(tipo, ambiente) if buscar_classe is not None else None
+    if classe is None and tipo == "Funcao":
+        if not isinstance(valor, FuncaoValor):
+            raise GuruDevError(
+                f"tipo incompativel: {contexto} e Funcao, "
+                f"recebeu {nome_tipo(valor)}"
+            )
+        return
+    if classe is None:
+        raise GuruDevError(f"tipo '{tipo}' nao existe: {contexto}")
+    if not (isinstance(valor, Instancia) and valor.definicao.eh(classe)):
+        raise GuruDevError(
+            f"tipo incompativel: {contexto} e {tipo}, recebeu {nome_tipo(valor)}"
+        )

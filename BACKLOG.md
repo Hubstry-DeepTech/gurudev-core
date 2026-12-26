@@ -27,6 +27,9 @@ Feitos na 1.0 candidata (ver [lista de mudanças](CHANGELOG.md)): programas em v
 - Em `gurudev run`, valor fora dos eixos da GuruMatrix é aviso na saída de erro; só `--matriz-estrita`, `gurudev check`, `gurudev matriz` e `gurudev compilar` recusam. Tornar erro no `run` depende de regenerar a base do assistente, que ainda executa a cópia antiga do exemplo.
 - Valor de módulo alcançado por outro nome (`Array l = m.lista; l.adicionar(1);`) ainda é alterado: a proteção é do nome do módulo, como em `constante`.
 - `importar` dentro de função que nunca é chamada só é acusado por `gurudev check`; em `gurudev run`, o erro aparece quando a linha é executada.
+- GVM v0.1 não executa classes, `super`, `importar`, compensação, `paralelo`, subescritas, `em`, bloco plástico nem modulação: o compilador recusa. O projeto em vários arquivos de `examples/uso_geral/estoque/` só roda no interpretador.
+- `gurudev executar` não calcula o vetor de significância nem o registro hermenêutico (`gurudev run --significancia`).
+- O `SHA-256` do `.gurub` não é assinatura: não há chave nem verificação de autoria.
 - A AST ainda preenche `gm_tempo="compilacao"` e `gm_paradigma="imperativo"` quando a sobrescrita não os declara (testes antigos fixam isso). A GuruMatrix ignora esses padrões e lê só o que foi declarado.
 
 ## Com prazo

@@ -25,6 +25,12 @@ A versão é definida em `pyproject.toml`.
 - GuruMatrix em módulo próprio (`gurudev.gurumatrix`): eixos i (10), j (10), k (7), t (5) e l (lista aberta), conversão de rótulo para índice a partir de 1, matriz esparsa e consulta por célula e por plano. `espiritual` equivale a Tradição Espiritual, `geral` é sem campo definido e os níveis 8 a 13 valem como anotação, fora da matriz. Coordenada ausente fica ausente.
 - `gurudev matriz arquivo.guru` mostra a classificação em tabela ou em JSON (`--json`), com `--celula=i,j,k,t,l` e `--plano=eixo=valor,...`.
 - Valor fora dos eixos (`clave="banana"`) é erro com a linha em `gurudev check`, `gurudev matriz` e `gurudev run --matriz-estrita`. Em `gurudev run` sem a opção, vira aviso na saída de erro: a GuruMatrix não muda o resultado do programa.
+- Compilador e máquina virtual (GVM v0.1): `gurudev compilar programa.guru` grava `programa.gurub` ao lado do fonte e `gurudev executar programa.gurub a b` roda o arquivo, com argumentos. Suporta literais, variáveis, operadores, `se`, `enquanto`, `para`, para-cada, `break`, `continue`, funções, `retorna`, listas, objetos, métodos nativos, blocos `[bloco]` e `serie`. Descrição em [docs/GVM_IMPLEMENTACAO_v0.1.md](docs/GVM_IMPLEMENTACAO_v0.1.md).
+- O compilador recusa, com a linha, o que a GVM não executa: classes, `super`, `importar`, compensação (`COMPENSATE` reservado), `paralelo` (`PARALLELIZE` reservado), subescritas e coordenada fora dos eixos.
+- Arquivo `.gurub` em texto UTF-8: cada instrução guarda a linha do fonte e a coordenada da GuruMatrix, com índices a partir de 1 e `-` para eixo ausente. O rodapé traz `Authorship` e `SHA-256`. O SHA-256 confere integridade, não autoria.
+- O carregador trata o `.gurub` como entrada não confiável: valida cabeçalho, constantes, opcodes, operandos, saltos e pilha antes de executar; não usa `pickle`, `eval` nem `exec`.
+- Opcodes: `LOAD`, `JUMP`, `CALL`, `RETURN` e `TAG` vêm da especificação; os demais 41 são acréscimos documentados. Os outros opcodes da especificação ficam reservados.
+- Corrigido: `lista[i] = valor` em que calcular o valor encolhia a lista deixava escapar um erro interno do Python; agora é erro da linguagem, com a linha.
 - Cinco programas de uso geral em `examples/uso_geral/`, com testes: utilitário de texto, processador de CSV, transformador de JSON, projeto com classes em quatro arquivos e algoritmos clássicos.
 
 - Métodos de objetos: `chaves()`, `valores()`, `itens()`, `tem_chave()`, `obter()`, `remover()`, `tamanho()`, `vazio()`, `limpar()` e `copiar()`.

@@ -39,20 +39,9 @@ def _descrever(origem, valor) -> str:
     return f"'{origem}'" if isinstance(origem, str) else _nome_tipo(valor)
 
 
-# Contrato de tipos dos atributos de classe. Apenas os tipos primitivos
-# abaixo sao verificados; tipos de usuario (outra classe) ainda nao.
-# bool e excluido de Int/Float porque, em Python, bool herda de int.
-_TIPOS_VERIFICADOS = {
-    "String": lambda v: isinstance(v, str),
-    "Int": lambda v: isinstance(v, int) and not isinstance(v, bool),
-    "Float": _eh_numero,
-    "Bool": lambda v: isinstance(v, bool),
-    "Array": lambda v: isinstance(v, list),
-}
-
-_TIPOS_MULTIMODAIS = frozenset(
-    {"Formula", "Temporal", "Imagem", "Audio", "Video", "Tabela", "Grafo"}
-)
+# Contrato de tipos: regras em gurudev/operadores.py, comuns a GVM.
+_TIPOS_VERIFICADOS = _op.TIPOS_VERIFICADOS
+_TIPOS_MULTIMODAIS = _op.TIPOS_MULTIMODAIS
 
 
 class ReturnSignal(Exception):
@@ -875,48 +864,9 @@ class Interpreter:
 
         `ambiente` e onde o tipo foi escrito; sem ele, vale o ambiente atual.
         """
-        if not tipo:
-            return
-        if tipo in _TIPOS_MULTIMODAIS:
-            raise GuruDevError(f"tipo multimodal '{tipo}' ainda nao implementado")
-        if tipo == "Object":
-            return
-        if tipo == "Void":
-            if valor is not None:
-                raise GuruDevError(
-                    f"tipo incompativel: {contexto} e Void, "
-                    f"recebeu {_nome_tipo(valor)}"
-                )
-            return
-        if valor is None:
-            if permitir_nulo:
-                return
-            raise GuruDevError(f"tipo incompativel: {contexto} e {tipo}, recebeu Void")
-        verificador = _TIPOS_VERIFICADOS.get(tipo)
-        if verificador is not None:
-            if not verificador(valor):
-                raise GuruDevError(
-                    f"tipo incompativel: {contexto} e {tipo}, "
-                    f"recebeu {_nome_tipo(valor)}"
-                )
-            return
-        if "[" in tipo or "<" in tipo:
-            return  # tipos compostos (Int[], Array<Int>) ainda nao sao verificados
-        # Sem valor, o tipo pode ser de classe declarada mais adiante.
-        classe = self._buscar_classe(tipo, ambiente)
-        if classe is None and tipo == "Funcao":
-            if not isinstance(valor, FuncaoValor):
-                raise GuruDevError(
-                    f"tipo incompativel: {contexto} e Funcao, "
-                    f"recebeu {_nome_tipo(valor)}"
-                )
-            return
-        if classe is None:
-            raise GuruDevError(f"tipo '{tipo}' nao existe: {contexto}")
-        if not self._eh_instancia_de(valor, classe):
-            raise GuruDevError(
-                f"tipo incompativel: {contexto} e {tipo}, "
-                f"recebeu {_nome_tipo(valor)}"
+        if tipo:
+            _op.verificar_tipo(
+                tipo, valor, contexto, permitir_nulo, self._buscar_classe, ambiente
             )
 
     def _chamar_metodo(self, inst, fn, args, dona):
@@ -1356,10 +1306,7 @@ class Interpreter:
     def _x_AcessoIndice(self, n):
         alvo = self._e(n.alvo)
         indice = self._e(n.indice)
-        self._validar_indice(alvo, indice, n)
-        if isinstance(alvo, dict) and indice not in alvo:
-            raise GuruDevError(f"chave '{indice}' nao existe no objeto{_na_linha(n)}")
-        return alvo[indice]
+        return _op.obter_indice(alvo, indice, getattr(n, "lineno", 0))
 
     def _recusar_imutavel(self, destino, n):
         """Recusa alterar um caminho (a, a[0], a.b[1].c) que parte de constante.
@@ -1380,10 +1327,10 @@ class Interpreter:
         self._recusar_imutavel(n.alvo, n)
         alvo = self._e(n.alvo)
         indice = self._e(n.indice)
-        self._validar_indice(alvo, indice, n)
-        if isinstance(alvo, str):
-            raise GuruDevError(f"String nao pode ser alterada por indice{_na_linha(n)}")
-        alvo[indice] = self._e(n.valor)
+        lineno = getattr(n, "lineno", 0)
+        _op.validar_indice(alvo, indice, lineno)
+        _op.recusar_texto_por_indice(alvo, lineno)
+        _op.atribuir_indice(alvo, indice, self._e(n.valor), lineno)
 
     def _x_Identificador(self, n):
         if self.env.has(n.nome) or self.env.get_func(n.nome):

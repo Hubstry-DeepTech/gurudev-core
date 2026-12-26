@@ -5,6 +5,8 @@ Uso:
     gurudev run [opcoes] arquivo.guru [argumentos do programa]
     gurudev check arquivo.guru
     gurudev matriz [opcoes] arquivo.guru
+    gurudev compilar [opcoes] arquivo.guru
+    gurudev executar [opcoes] arquivo.gurub [argumentos do programa]
     gurudev repl [--debug]
     gurudev --version
     gurudev test
@@ -60,6 +62,14 @@ def main():
         _matriz(args[1:])
         return
 
+    if args[0] == "compilar":
+        _compilar(args[1:])
+        return
+
+    if args[0] == "executar":
+        _executar(args[1:])
+        return
+
     if args[0] == "repl":
         _run_repl(args[1:])
         return
@@ -104,6 +114,12 @@ def _print_help():
     print("    gurudev check <arquivo.guru>  Confere o programa sem executar")
     print("    gurudev matriz [opcoes] <arquivo.guru>  Mostra a GuruMatrix")
     print("        opcoes: --json, --celula=i,j,k,t,l, --plano=eixo=valor,...")
+    print("    gurudev compilar [opcoes] <arquivo.guru>  Gera arquivo.gurub ao lado")
+    print("        opcoes: --saida=ARQUIVO.gurub, --autoria=TEXTO")
+    print("    gurudev executar [opcoes] <arquivo.gurub> [argumentos do programa]")
+    print("        opcoes: --sem-arquivos, --raiz-arquivos=PASTA, --max-recursao=N,")
+    print("                --max-passos=N (limite de saltos e chamadas),")
+    print("                --rastro (visitas a cada coordenada da GuruMatrix)")
     print("    gurudev repl                Inicia o REPL interativo")
     print("    gurudev test                Roda a suite de testes")
     print("    gurudev --version           Mostra a versao")
@@ -129,6 +145,8 @@ def _print_help():
     print("    gurudev run --sem-arquivos filtro.guru -n 5")
     print("    gurudev run --allow-python-subescrita quantum_demo.guru")
     print("    gurudev check hello.guru")
+    print("    gurudev compilar hello.guru")
+    print("    gurudev executar hello.gurub a b")
     print("    gurudev repl")
     print()
 
@@ -448,6 +466,122 @@ def _consulta_da_matriz(matriz, opcoes):
             fixos[eixo.strip()] = valor(texto)
         return matriz.plano(**fixos), {"tipo": "plano", "valor": opcoes["--plano"]}
     return matriz.entradas(), None
+
+
+def _compilar(args):
+    """gurudev compilar: gera o .gurub ao lado do fonte, sem executar."""
+    opcoes, filepath, extras = _separar_argumentos(args, ("--saida", "--autoria"), ())
+    _exigir_arquivo("compilar", filepath)
+    if extras:
+        print(f"gurudev compilar: argumento inesperado '{extras[0]}'")
+        sys.exit(1)
+    saida = opcoes.get("--saida") or filepath[: -len(".guru")] + ".gurub"
+    if "--saida" in opcoes and not str(saida).endswith(".gurub"):
+        print("gurudev compilar: --saida espera um arquivo .gurub")
+        sys.exit(1)
+    autoria = opcoes.get("--autoria")
+    if "--autoria" in opcoes and not autoria:
+        print("gurudev compilar: --autoria espera um texto")
+        sys.exit(1)
+
+    from gurudev.compilador import compilar
+    from gurudev.erros import GuruDevError
+    from gurudev.gurub import gravar
+    from gurudev.verificacao import analisar_fonte
+
+    fonte = _ler_fonte(filepath)
+    ast, erros = analisar_fonte(fonte)
+    if erros or ast is None:
+        for erro in erros or [{}]:
+            detalhe = erro.get("mensagem") or "falha no parsing"
+            linha = erro.get("linha")
+            if linha and f"linha {linha}" not in detalhe:
+                detalhe += f" (linha {linha})"
+            print(f"gurudev compilar: erro: {filepath}: {detalhe}")
+        print("gurudev compilar: falha no parsing; nada foi gravado.")
+        sys.exit(1)
+    try:
+        programa = compilar(ast, os.path.basename(filepath))
+        programa.autoria = autoria
+        dados = gravar(programa, saida)
+    except RecursionError:
+        print(f"gurudev compilar: erro: {filepath}: programa aninhado demais.")
+        sys.exit(1)
+    except GuruDevError as erro:
+        texto = str(erro)
+        if erro.linha and f"linha {erro.linha}" not in texto:
+            texto += f" (linha {erro.linha})"
+        print(f"gurudev compilar: erro: {filepath}: {texto}")
+        print("gurudev compilar: nada foi gravado.")
+        sys.exit(1)
+    print(
+        f"gurudev compilar: {saida} ({len(programa.blocos)} bloco(s), "
+        f"{programa.total_de_instrucoes()} instrucao(oes), "
+        f"{len(programa.constantes)} constante(s), {len(dados)} bytes)"
+    )
+
+
+def _executar(args):
+    """gurudev executar: roda um .gurub na maquina virtual (GVM v0.1)."""
+    opcoes, filepath, args_programa = _separar_argumentos(
+        args,
+        ("--max-recursao", "--raiz-arquivos", "--max-passos"),
+        ("--sem-arquivos", "--rastro"),
+    )
+    _exigir_arquivo("executar", filepath, ".gurub")
+    max_recursao = _inteiro_da_opcao(
+        opcoes, "--max-recursao", MAX_RECURSAO_CLI, 1, 100000
+    )
+    permissoes = _permissoes_da_cli(opcoes)
+    max_passos = _inteiro_da_opcao(opcoes, "--max-passos", None, 1, 10**15)
+
+    from gurudev.erros import GuruDevError
+    from gurudev.gurub import carregar
+    from gurudev.gvm import GVM
+
+    try:
+        programa = carregar(filepath)
+    except GuruDevError as erro:
+        print(f"gurudev executar: {filepath}: {erro}")
+        sys.exit(1)
+
+    def executar(niveis):
+        maquina = GVM(
+            max_recursao=niveis,
+            permissoes=permissoes,
+            argumentos=args_programa,
+            max_passos=max_passos,
+        )
+        try:
+            maquina.executar(programa)
+        except BrokenPipeError:
+            return 0
+        except Exception as e:
+            _mostrar_erro(e)
+            return 1
+        if "--rastro" in opcoes:
+            _mostrar_rastro(maquina)
+        if maquina.codigo_saida is not None:
+            return maquina.codigo_saida
+        return 0
+
+    try:
+        codigo = _com_pilha(executar, max_recursao)
+    except KeyboardInterrupt:
+        print("gurudev: interrompido.")
+        codigo = 130
+    _encerrar(codigo)
+
+
+def _mostrar_rastro(maquina):
+    """Visitas a cada coordenada. So conta; nao mede significado."""
+    print()
+    print("Rastro da GuruMatrix (indices a partir de 1; '-' e ausente):")
+    linhas = maquina.rastro()
+    if not linhas:
+        print("  (o programa nao tem blocos com coordenada)")
+    for numero, texto, linha, visitas in linhas:
+        print(f"  C{numero:04d} {texto} linha {linha}: {visitas} visita(s)")
 
 
 def _check_file(args):

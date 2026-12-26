@@ -5,6 +5,8 @@ from importlib.metadata import PackageNotFoundError, version as _versao_pacote
 from .parser import parse
 from .interpreter import Interpreter, GuruDevError
 from .sistema import Permissoes
+from .compilador import compilar_fonte
+from .gvm import GVM
 from .semantic_analyzer import SemanticAnalyzer, SemanticAnalysisResult
 
 # Fonte unica da versao: pyproject.toml, lido do pacote instalado.
@@ -22,6 +24,8 @@ __all__ = [
     "SemanticAnalyzer",
     "SemanticAnalysisResult",
     "interpretar",
+    "compilar_fonte",
+    "GVM",
 ]
 
 
