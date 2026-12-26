@@ -5,7 +5,9 @@ Confere, sem executar o programa:
 - a sintaxe do arquivo e de cada modulo que ele importa;
 - se cada arquivo importado existe e termina em .guru;
 - se ha importacao circular;
-- se `importar` aparece so no nivel do arquivo.
+- se `importar` aparece so no nivel do arquivo;
+- se as coordenadas da GuruMatrix declaradas nas sobrescritas pertencem
+  aos eixos.
 
 Nada do programa roda: nenhuma saida, nenhum arquivo lido alem dos .guru.
 """
@@ -17,6 +19,7 @@ from dataclasses import dataclass, field
 from typing import List
 
 from .ast_nodes import Bloco, Importacao, Node
+from .gurumatrix import validar as validar_matriz
 
 
 @dataclass
@@ -126,6 +129,10 @@ def verificar_arquivo(caminho):
                 )
             return
         resultado.arvores[caminho_arquivo] = ast
+        for fora in validar_matriz(ast, caminho_arquivo):
+            resultado.problemas.append(
+                Problema(caminho_arquivo, fora.linha or 0, str(fora))
+            )
         base = os.path.dirname(caminho_arquivo)
         for no, no_nivel in importacoes(ast):
             if not no_nivel:

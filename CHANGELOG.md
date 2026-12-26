@@ -17,6 +17,9 @@ A versão é definida em `pyproject.toml`.
 - `para (Tipo item : expressão)` aceita qualquer expressão, como `texto.dividir(",")` ou `objeto.chaves()`. Percorrer o que não é lista, texto ou objeto é erro da linguagem.
 - `para_json()` recusa número infinito ou indefinido, e `de_json()` recusa `Infinity` e `NaN`, que não são JSON.
 - Na sobrescrita, `[paradigma="..."]` passa a valer com colchetes (antes só com `$$`), e `[tempo="..."]` declara o eixo t.
+- GuruMatrix em módulo próprio (`gurudev.gurumatrix`): eixos i (10), j (10), k (7), t (5) e l (lista aberta), conversão de rótulo para índice a partir de 1, matriz esparsa e consulta por célula e por plano. `espiritual` equivale a Tradição Espiritual, `geral` é sem campo definido e os níveis 8 a 13 valem como anotação, fora da matriz. Coordenada ausente fica ausente.
+- `gurudev matriz arquivo.guru` mostra a classificação em tabela ou em JSON (`--json`), com `--celula=i,j,k,t,l` e `--plano=eixo=valor,...`.
+- Valor fora dos eixos (`clave="banana"`) é erro com a linha em `gurudev check`, `gurudev matriz` e `gurudev run --matriz-estrita`. Em `gurudev run` sem a opção, vira aviso na saída de erro: a GuruMatrix não muda o resultado do programa.
 - Cinco programas de uso geral em `examples/uso_geral/`, com testes: utilitário de texto, processador de CSV, transformador de JSON, projeto com classes em quatro arquivos e algoritmos clássicos.
 
 - Métodos de objetos: `chaves()`, `valores()`, `itens()`, `tem_chave()`, `obter()`, `remover()`, `tamanho()`, `vazio()`, `limpar()` e `copiar()`.

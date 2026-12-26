@@ -24,7 +24,12 @@ MAX_RECURSAO_CLI = 1000
 # Opcoes de `gurudev run`. O que nao estiver aqui e vier depois do arquivo
 # pertence ao programa (gurudev run prog.guru -n 5).
 _RUN_COM_VALOR = ("--max-recursao", "--raiz-arquivos")
-_RUN_SEM_VALOR = ("--debug", "--allow-python-subescrita", "--sem-arquivos")
+_RUN_SEM_VALOR = (
+    "--debug",
+    "--allow-python-subescrita",
+    "--sem-arquivos",
+    "--matriz-estrita",
+)
 
 
 def main():
@@ -47,6 +52,10 @@ def main():
 
     if args[0] == "check":
         _check_file(args[1:])
+        return
+
+    if args[0] == "matriz":
+        _matriz(args[1:])
         return
 
     if args[0] == "repl":
@@ -91,6 +100,8 @@ def _print_help():
     print("  Uso:")
     print("    gurudev run <arquivo.guru> [opcoes] [argumentos do programa]")
     print("    gurudev check <arquivo.guru>  Confere o programa sem executar")
+    print("    gurudev matriz <arquivo.guru> Mostra a GuruMatrix do programa")
+    print("        [--json] [--celula=i,j,k,t,l] [--plano=eixo=valor,...]")
     print("    gurudev repl                Inicia o REPL interativo")
     print("    gurudev test                Roda a suite de testes")
     print("    gurudev --version           Mostra a versao")
@@ -101,6 +112,7 @@ def _print_help():
     print("    --sem-arquivos              Programa nao le nem grava arquivos")
     print("    --raiz-arquivos=PASTA       Limita arquivos e importacoes a PASTA")
     print(f"    --max-recursao=N            Chamadas aninhadas ({MAX_RECURSAO_CLI})")
+    print("    --matriz-estrita            Coordenada fora dos eixos impede a execucao")
     print("    --debug                     Diagnostico do analisador")
     print("    --                          O que vier depois vai para o programa")
     print()
@@ -267,6 +279,19 @@ def _run_file(args):
         print(f"  em {filepath}")
         sys.exit(1)
 
+    # GuruMatrix: valor fora dos eixos e avisado na saida de erro e, com
+    # --matriz-estrita, impede a execucao. O resultado do programa nao muda.
+    from gurudev.gurumatrix import validar
+
+    fora_dos_eixos = validar(ast, filepath)
+    estrita = "--matriz-estrita" in opcoes
+    for problema in fora_dos_eixos:
+        rotulo = "erro" if estrita else "aviso"
+        print(f"gurudev: {rotulo}: {filepath}: {problema}", file=sys.stderr)
+    if fora_dos_eixos and estrita:
+        print("gurudev: coordenada da GuruMatrix fora dos eixos; nada foi executado.")
+        sys.exit(1)
+
     def executar(niveis):
         interp = Interpreter(
             max_recursao=niveis,
@@ -334,6 +359,93 @@ def _mostrar_resultados_quanticos(interp):
             if qr.is_error:
                 print(f"  ERRO:          {qr.erro}")
         print()
+
+
+def _matriz(args):
+    """gurudev matriz: classifica o programa na GuruMatrix, sem executar."""
+    import json
+
+    opcoes, filepath, extras = _separar_argumentos(
+        args, ("--celula", "--plano"), ("--json",)
+    )
+    _exigir_arquivo("matriz", filepath)
+    if extras:
+        print(f"gurudev matriz: argumento inesperado '{extras[0]}'")
+        sys.exit(1)
+
+    from gurudev.gurumatrix import ErroDeEixo, GuruMatrix, classificar
+    from gurudev.verificacao import verificar_arquivo
+
+    resultado = verificar_arquivo(filepath)
+    problemas = [p.texto() for p in resultado.problemas]
+    matriz = GuruMatrix()
+    for caminho in resultado.arquivos:
+        ast = resultado.arvores.get(caminho)
+        if ast is None:
+            continue
+        classificar(ast, caminho, matriz)  # os problemas ja vieram da verificacao
+    if problemas:
+        for texto in problemas:
+            print(texto)
+        print(f"gurudev matriz: {len(problemas)} problema(s); matriz nao gerada.")
+        sys.exit(1)
+
+    try:
+        entradas, consulta = _consulta_da_matriz(matriz, opcoes)
+    except ErroDeEixo as erro:
+        print(f"gurudev matriz: {erro}")
+        sys.exit(1)
+
+    if "--json" in opcoes:
+        dados = matriz.para_dict(entradas)
+        dados["arquivo"] = filepath
+        dados["consulta"] = consulta
+        print(json.dumps(dados, ensure_ascii=False, indent=2))
+        return
+
+    print(f"GuruMatrix[i][j][k][t][l] — {filepath}")
+    if consulta:
+        print(f"Consulta: {consulta['tipo']} {consulta['valor']}")
+    print()
+    if entradas:
+        print(matriz.tabela(entradas))
+    else:
+        print("(nenhuma entrada)")
+    print()
+    print(
+        f"Entradas: {len(entradas)} | celulas ocupadas: {len(matriz.celulas)} | "
+        f"sem coordenadas (fora da matriz): {len(matriz.sem_coordenadas)}"
+    )
+    print("Indices a partir de 1; '-' e coordenada ausente.")
+
+
+def _consulta_da_matriz(matriz, opcoes):
+    """(entradas, descricao da consulta) conforme --celula ou --plano."""
+    from gurudev.gurumatrix import EIXOS, ErroDeEixo
+
+    def valor(texto):
+        texto = texto.strip()
+        if texto in ("", "-"):
+            return None
+        return int(texto) if texto.isdigit() else texto
+
+    if "--celula" in opcoes and "--plano" in opcoes:
+        raise ErroDeEixo("use --celula ou --plano, nao os dois")
+    if "--celula" in opcoes:
+        partes = (opcoes["--celula"] or "").split(",")
+        if len(partes) != 5:
+            raise ErroDeEixo("--celula espera cinco valores: i,j,k,t,l ('-' e ausente)")
+        fixos = {eixo: valor(parte) for eixo, parte in zip(EIXOS, partes)}
+        return matriz.celula(**fixos), {"tipo": "celula", "valor": opcoes["--celula"]}
+    if "--plano" in opcoes:
+        fixos = {}
+        for par in (opcoes["--plano"] or "").split(","):
+            eixo, sinal, texto = par.partition("=")
+            if not sinal or not eixo.strip():
+                raise ErroDeEixo("--plano espera pares eixo=valor, como i=acao,k=7")
+            fixos[eixo.strip()] = valor(texto)
+        return matriz.plano(**fixos), {"tipo": "plano", "valor": opcoes["--plano"]}
+    return matriz.entradas(), None
 
 
 def _check_file(args):

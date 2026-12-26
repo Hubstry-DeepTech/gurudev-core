@@ -23,6 +23,9 @@ Feitos na 1.0 candidata (ver [lista de mudanças](CHANGELOG.md)): programas em v
 - `examples/quantum_demo.guru` não declara o paradigma quântico e, por isso, não aciona a parte quântica (TST-02).
 - Nove programas saíram de `tests/fuzz_regressoes/conformidade.json` e podem voltar como testes de erro esperado.
 
+- `examples/ontologico.guru` e o caso `4a23a461057da314` do corpus de conformidade declaram `nivel="basico"`, que não pertence ao eixo k. `gurudev check` aponta; `gurudev run` só avisa.
+- A AST ainda preenche `gm_tempo="compilacao"` e `gm_paradigma="imperativo"` quando a sobrescrita não os declara (testes antigos fixam isso). A GuruMatrix ignora esses padrões e lê só o que foi declarado.
+
 ## Com prazo
 
 - **Até 18/02/2027:** trocar o formato do campo `license` em `pyproject.toml`. O setuptools avisa que deixará de aceitar o formato atual, e a geração do pacote falharia.
