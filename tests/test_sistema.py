@@ -255,18 +255,35 @@ def test_cli_passa_argumentos_e_devolve_codigo_de_saida(tmp_path):
         'Array a = args();\nescrever(a.juntar("|"));\nsair(tamanho(a));\n',
         encoding="utf-8",
     )
+    # tudo o que vem depois do arquivo e do programa, inclusive "--" e "-x"
     r = _cli("run", str(prog), "um", "dois", "--", "--tres", "-4")
-    assert r.stdout == "um|dois|--tres|-4\n"
-    assert r.returncode == 4
+    assert r.stdout == "um|dois|--|--tres|-4\n"
+    assert r.returncode == 5
     r = _cli(str(prog))  # sem argumentos e sem o comando run
     assert (r.stdout, r.returncode) == ("\n", 0)
-    r = _cli("run", str(prog), "--debug", "x")  # opcao do gurudev nao vai junto
-    assert r.stdout.endswith("x\n") and r.returncode == 1
-    # depois do arquivo, o que o gurudev nao conhece e do programa
+    # opcao do gurudev depois do arquivo tambem e argumento do programa
+    r = _cli("run", str(prog), "--debug", "--sem-arquivos", "x")
+    assert (r.stdout, r.returncode) == ("--debug|--sem-arquivos|x\n", 3)
     r = _cli("run", str(prog), "-n", "5", "--formato=csv")
     assert (r.stdout, r.returncode) == ("-n|5|--formato=csv\n", 3)
     r = _cli("run", "--debug", str(prog), "a")  # opcao antes do arquivo
     assert r.stdout.endswith("a\n") and r.returncode == 1
+    # opcao desconhecida antes do arquivo: erro, nada e executado
+    r = _cli("run", "--nao-existe", str(prog), "a")
+    assert r.returncode == 1 and "opcao desconhecida '--nao-existe'" in r.stdout
+    assert "a\n" not in r.stdout
+
+
+def test_args_devolve_so_textos_do_usuario_sem_o_nome_do_programa(tmp_path):
+    prog = tmp_path / "tipos.guru"
+    prog.write_text(
+        "para (String a : args()) { escrever(tipo_de(a) + \" \" + a); }\n"
+        "escrever(tamanho(args()));\n",
+        encoding="utf-8",
+    )
+    r = _cli("run", str(prog), "7", "verdadeiro", "3.5")
+    assert r.stdout == "String 7\nString verdadeiro\nString 3.5\n3\n"
+    assert str(prog) not in r.stdout and "tipos.guru" not in r.stdout
 
 
 def test_cli_le_e_grava_arquivos_e_pode_ser_restrita(tmp_path):
@@ -280,16 +297,16 @@ def test_cli_le_e_grava_arquivos_e_pode_ser_restrita(tmp_path):
     assert r.returncode == 0, r.stdout + r.stderr
     assert (tmp_path / "saida.txt").read_text(encoding="utf-8") == "OLÁ"
 
-    r = _cli("run", str(prog), "--sem-arquivos", cwd=str(tmp_path))
+    r = _cli("run", "--sem-arquivos", str(prog), cwd=str(tmp_path))
     assert r.returncode == 1
     assert "acesso a arquivos nao permitido" in r.stdout
 
     outra = tmp_path / "outra"
     outra.mkdir()
-    r = _cli("run", str(prog), f"--raiz-arquivos={outra}", cwd=str(tmp_path))
+    r = _cli("run", f"--raiz-arquivos={outra}", str(prog), cwd=str(tmp_path))
     assert r.returncode == 1
     assert "fora da pasta permitida" in r.stdout
-    r = _cli("run", str(prog), "--raiz-arquivos", str(tmp_path / "nao_ha"))
+    r = _cli("run", "--raiz-arquivos", str(tmp_path / "nao_ha"), str(prog))
     assert r.returncode == 1 and "pasta existente" in r.stdout
 
 
@@ -328,7 +345,7 @@ def test_cli_opcao_de_recursao_invalida(tmp_path):
     prog = tmp_path / "p.guru"
     prog.write_text("Int x = 1;\n", encoding="utf-8")
     for valor in ("abc", "0", "999999999"):
-        r = _cli("run", str(prog), f"--max-recursao={valor}")
+        r = _cli("run", f"--max-recursao={valor}", str(prog))
         assert r.returncode == 1
         assert "--max-recursao espera um inteiro" in r.stdout
 

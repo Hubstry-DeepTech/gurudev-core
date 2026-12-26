@@ -111,8 +111,8 @@ def test_check_uso_incorreto():
 
 
 def test_check_dos_exemplos():
-    # ontologico.guru declara nivel="basico", que nao pertence ao eixo k da
-    # GuruMatrix: o check aponta; os demais exemplos passam.
+    # ontologico.guru declarava nivel="basico", fora do eixo k; o autor o
+    # corrigiu para "literal" (decisao 15). Todos os exemplos passam.
     pasta = os.path.join(RAIZ, "examples")
     com_problema = {}
     for nome in sorted(os.listdir(pasta)):
@@ -120,6 +120,4 @@ def test_check_dos_exemplos():
             resultado = verificar_arquivo(os.path.join(pasta, nome))
             if not resultado.ok:
                 com_problema[nome] = [p.texto() for p in resultado.problemas]
-    assert list(com_problema) == ["ontologico.guru"], com_problema
-    (texto,) = com_problema["ontologico.guru"]
-    assert 'ontologico.guru:16: erro: nivel="basico" esta fora do eixo k' in texto
+    assert com_problema == {}

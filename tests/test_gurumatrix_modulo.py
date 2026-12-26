@@ -356,7 +356,7 @@ def test_comando_matriz_em_tabela(tmp_path):
 def test_comando_matriz_em_json(tmp_path):
     arquivo = tmp_path / "prog.guru"
     arquivo.write_text(PROGRAMA, encoding="utf-8")
-    r = _cli("matriz", str(arquivo), "--json")
+    r = _cli("matriz", "--json", str(arquivo))
     assert r.returncode == 0, r.stdout
     dados = json.loads(r.stdout)
     assert dados["indices_a_partir_de"] == 1
@@ -384,20 +384,20 @@ def test_comando_matriz_em_json(tmp_path):
 def test_comando_matriz_consultas(tmp_path):
     arquivo = tmp_path / "prog.guru"
     arquivo.write_text(PROGRAMA, encoding="utf-8")
-    r = _cli("matriz", str(arquivo), "--celula=4,2,7,3,2", "--json")
+    r = _cli("matriz", "--celula=4,2,7,3,2", "--json", str(arquivo))
     assert [e["nome"] for e in json.loads(r.stdout)["entradas"]] == [
         "FIS",
         "energia",
         "e",
         "Corpo",
     ]
-    r = _cli("matriz", str(arquivo), "--celula", "acao,-,-,-,qiskit")
+    r = _cli("matriz", "--celula", "acao,-,-,-,qiskit", str(arquivo))
     assert "Entradas: 1 |" in r.stdout and "Consulta: celula" in r.stdout
-    r = _cli("matriz", str(arquivo), "--plano=i=relacao,k=7", "--json")
+    r = _cli("matriz", "--plano=i=relacao,k=7", "--json", str(arquivo))
     dados = json.loads(r.stdout)
     assert len(dados["entradas"]) == 4
     assert dados["consulta"] == {"tipo": "plano", "valor": "i=relacao,k=7"}
-    r = _cli("matriz", str(arquivo), "--plano=k=literal")
+    r = _cli("matriz", "--plano=k=literal", str(arquivo))
     assert r.returncode == 0 and "(nenhuma entrada)" in r.stdout
 
     for args, trecho in [
@@ -407,11 +407,15 @@ def test_comando_matriz_consultas(tmp_path):
         (["--plano=acao"], "pares eixo=valor"),
         (["--plano=j=banana"], "fora do eixo j"),
         (["--plano=i=1", "--celula=1,1,1,1,1"], "nao os dois"),
-        (["sobra"], "argumento inesperado"),
+        (["--nao-existe"], "opcao desconhecida"),
     ]:
-        r = _cli("matriz", str(arquivo), *args)
+        r = _cli("matriz", *args, str(arquivo))
         assert r.returncode == 1, args
         assert trecho in r.stdout, args
+    # depois do arquivo nada e opcao do gurudev: sobra e recusada
+    for sobra in ("sobra", "--json"):
+        r = _cli("matriz", str(arquivo), sobra)
+        assert r.returncode == 1 and "argumento inesperado" in r.stdout, sobra
 
 
 def test_comando_matriz_recusa_valor_fora_dos_eixos(tmp_path):
@@ -436,14 +440,14 @@ def test_run_avisa_e_o_modo_estrito_recusa(tmp_path):
     assert "aviso: " in r.stderr and 'clave="banana"' in r.stderr
     assert "(linha 3)" in r.stderr
 
-    r = _cli("run", str(arquivo), "--matriz-estrita")
+    r = _cli("run", "--matriz-estrita", str(arquivo))
     assert r.returncode == 1
     assert "rodou" not in r.stdout
     assert "nada foi executado" in r.stdout and "erro: " in r.stderr
 
     bom = tmp_path / "bom.guru"
     bom.write_text(_bloco('[clave="arte"]', 'escrever("rodou");'), encoding="utf-8")
-    r = _cli("run", str(bom), "--matriz-estrita")
+    r = _cli("run", "--matriz-estrita", str(bom))
     assert (r.returncode, r.stdout, r.stderr) == (0, "rodou\n", "")
 
 
@@ -456,7 +460,7 @@ def test_matriz_inclui_os_modulos_importados(tmp_path):
     principal.write_text(
         'importar "lib.guru" como lib;\n' + _bloco('[ont="acao"]'), encoding="utf-8"
     )
-    r = _cli("matriz", str(principal), "--json")
+    r = _cli("matriz", "--json", str(principal))
     dados = json.loads(r.stdout)
     assert [c["coordenada"][0] for c in dados["celulas_ocupadas"]] == [2, 9]
     arquivos = {os.path.basename(e["arquivo"]) for e in dados["entradas"]}

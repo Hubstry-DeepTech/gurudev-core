@@ -2,8 +2,9 @@
 """
 GuruDev® CLI — Interface de linha de comando
 Uso:
-    gurudev run arquivo.guru [opcoes] [argumentos do programa]
+    gurudev run [opcoes] arquivo.guru [argumentos do programa]
     gurudev check arquivo.guru
+    gurudev matriz [opcoes] arquivo.guru
     gurudev repl [--debug]
     gurudev --version
     gurudev test
@@ -21,13 +22,14 @@ if _repo_dir not in sys.path:
 # Niveis de chamada aninhada que `gurudev run` garante ao programa.
 MAX_RECURSAO_CLI = 1000
 
-# Opcoes de `gurudev run`. O que nao estiver aqui e vier depois do arquivo
-# pertence ao programa (gurudev run prog.guru -n 5).
+# Opcoes de `gurudev run`, sempre antes do arquivo. Tudo o que vem depois do
+# arquivo pertence ao programa (gurudev run --debug prog.guru -n 5).
 _RUN_COM_VALOR = ("--max-recursao", "--raiz-arquivos")
 _RUN_SEM_VALOR = (
     "--debug",
     "--allow-python-subescrita",
     "--sem-arquivos",
+    "--significancia",
     "--matriz-estrita",
 )
 
@@ -98,33 +100,34 @@ def _print_help():
     print(f"  Hubstry-DeepTech | v{__version__}")
     print()
     print("  Uso:")
-    print("    gurudev run <arquivo.guru> [opcoes] [argumentos do programa]")
+    print("    gurudev run [opcoes] <arquivo.guru> [argumentos do programa]")
     print("    gurudev check <arquivo.guru>  Confere o programa sem executar")
-    print("    gurudev matriz <arquivo.guru> Mostra a GuruMatrix do programa")
-    print("        [--json] [--celula=i,j,k,t,l] [--plano=eixo=valor,...]")
+    print("    gurudev matriz [opcoes] <arquivo.guru>  Mostra a GuruMatrix")
+    print("        opcoes: --json, --celula=i,j,k,t,l, --plano=eixo=valor,...")
     print("    gurudev repl                Inicia o REPL interativo")
     print("    gurudev test                Roda a suite de testes")
     print("    gurudev --version           Mostra a versao")
     print("    gurudev help                Mostra esta ajuda")
     print()
-    print("  Opcoes de run (antes de '--'):")
+    print("  Opcoes de run (sempre antes do arquivo):")
     print("    --allow-python-subescrita   Executa subescritas Python")
     print("    --sem-arquivos              Programa nao le nem grava arquivos")
     print("    --raiz-arquivos=PASTA       Limita arquivos e importacoes a PASTA")
     print(f"    --max-recursao=N            Chamadas aninhadas ({MAX_RECURSAO_CLI})")
+    print("    --significancia             Mostra o bloco Quantum Results ao final")
     print("    --matriz-estrita            Coordenada fora dos eixos impede a execucao")
     print("    --debug                     Diagnostico do analisador")
-    print("    --                          O que vier depois vai para o programa")
     print()
-    print("  Os argumentos do programa vem depois do arquivo e chegam por args().")
+    print("  Tudo o que vem depois do arquivo pertence ao programa, inclusive o")
+    print("  que comeca com '-', e chega por args() como lista de String.")
     print()
     print("  Codigo de saida: 0 em sucesso, 1 em erro, ou o valor de sair(n).")
     print()
     print("  Exemplos:")
     print("    gurudev run hello.guru")
-    print("    gurudev run contar.guru texto.txt --debug")
-    print("    gurudev run filtro.guru entrada.txt -n 5")
-    print("    gurudev run quantum_demo.guru --allow-python-subescrita")
+    print("    gurudev run contar.guru --top 3 texto.txt")
+    print("    gurudev run --sem-arquivos filtro.guru -n 5")
+    print("    gurudev run --allow-python-subescrita quantum_demo.guru")
     print("    gurudev check hello.guru")
     print("    gurudev repl")
     print()
@@ -133,19 +136,16 @@ def _print_help():
 def _separar_argumentos(args, com_valor=_RUN_COM_VALOR, sem_valor=_RUN_SEM_VALOR):
     """(opcoes, arquivo, argumentos do programa).
 
-    Os argumentos do programa vem depois do arquivo: `gurudev run p.guru a b`.
-    As opcoes do gurudev valem antes ou depois do arquivo, ate `--`; depois
-    de `--`, tudo vai para o programa. Depois do arquivo, o que comeca com
-    `-` e nao e opcao do gurudev tambem vai para o programa. Opcao com valor
-    aceita `--nome=valor` e `--nome valor`.
+    As opcoes do gurudev vem antes do arquivo. Tudo o que vem depois do
+    arquivo pertence ao programa, inclusive o que comeca com `-`:
+    `gurudev run --debug p.guru -n 5 --debug` entrega `-n 5 --debug` a
+    args(). Opcao com valor aceita `--nome=valor` e `--nome valor`. Opcao
+    desconhecida antes do arquivo encerra com erro.
     """
     opcoes, arquivo, programa = {}, None, []
     i = 0
     while i < len(args):
         atual = args[i]
-        if atual == "--":
-            programa.extend(args[i + 1 :])
-            break
         nome, sinal, valor = atual.partition("=")
         if nome in com_valor:
             if not sinal:
@@ -154,13 +154,14 @@ def _separar_argumentos(args, com_valor=_RUN_COM_VALOR, sem_valor=_RUN_SEM_VALOR
             opcoes[nome] = valor
         elif atual in sem_valor:
             opcoes[atual] = True
-        elif arquivo is None:
-            if atual.startswith("-"):
-                opcoes[nome] = True  # desconhecida antes do arquivo: ignorada
-            else:
-                arquivo = atual
+        elif atual.startswith("-") and atual != "-":
+            print(f"gurudev: opcao desconhecida '{atual}'.")
+            print("As opcoes do gurudev vem antes do arquivo; veja 'gurudev help'.")
+            sys.exit(1)
         else:
-            programa.append(atual)
+            arquivo = atual
+            programa = list(args[i + 1 :])
+            break
         i += 1
     return opcoes, arquivo, programa
 
@@ -309,7 +310,8 @@ def _run_file(args):
             return 1
         if interp.codigo_saida is not None:
             return interp.codigo_saida
-        _mostrar_resultados_quanticos(interp)
+        if "--significancia" in opcoes:
+            _mostrar_resultados_quanticos(interp)
         return 0
 
     try:

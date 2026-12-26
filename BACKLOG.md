@@ -23,7 +23,10 @@ Feitos na 1.0 candidata (ver [lista de mudanças](CHANGELOG.md)): programas em v
 - `examples/quantum_demo.guru` não declara o paradigma quântico e, por isso, não aciona a parte quântica (TST-02).
 - Nove programas saíram de `tests/fuzz_regressoes/conformidade.json` e podem voltar como testes de erro esperado.
 
-- `examples/ontologico.guru` e o caso `4a23a461057da314` do corpus de conformidade declaram `nivel="basico"`, que não pertence ao eixo k. `gurudev check` aponta; `gurudev run` só avisa.
+- `assistente/base_conhecimento.json` guarda uma cópia de `examples/ontologico.guru` anterior à correção de `basico` para `literal`. Enquanto `python assistente/gerar_base.py` não for rodado, `assistente/test_base_conhecimento.py::test_base_esta_atualizada` falha. A pasta `assistente` não foi alterada nesta entrega.
+- Em `gurudev run`, valor fora dos eixos da GuruMatrix é aviso na saída de erro; só `--matriz-estrita`, `gurudev check`, `gurudev matriz` e `gurudev compilar` recusam. Tornar erro no `run` depende de regenerar a base do assistente, que ainda executa a cópia antiga do exemplo.
+- Valor de módulo alcançado por outro nome (`Array l = m.lista; l.adicionar(1);`) ainda é alterado: a proteção é do nome do módulo, como em `constante`.
+- `importar` dentro de função que nunca é chamada só é acusado por `gurudev check`; em `gurudev run`, o erro aparece quando a linha é executada.
 - A AST ainda preenche `gm_tempo="compilacao"` e `gm_paradigma="imperativo"` quando a sobrescrita não os declara (testes antigos fixam isso). A GuruMatrix ignora esses padrões e lê só o que foi declarado.
 
 ## Com prazo

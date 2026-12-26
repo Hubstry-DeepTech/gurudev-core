@@ -9,14 +9,19 @@ A versão é definida em `pyproject.toml`.
 - Importação: `importar "caminho.guru" como nome;`. O caminho parte do arquivo que importa, cada módulo é carregado uma vez, os nomes ficam isolados (`nome.funcao()`, `nome.Classe()`, `nome.variavel`) e ciclo ou arquivo ausente é erro. `importar` e `como` só têm papel especial nessa oração.
 - Classe de módulo vale como tipo (`geo.Ponto p = ...`), como mãe (`extends geo.Forma`) e como interface.
 - Arquivos em UTF-8: `ler_arquivo(caminho)`, `escrever_arquivo(caminho, texto)`, `anexar_arquivo(caminho, texto)` e `arquivo_existe(caminho)`. As quebras de linha não são traduzidas.
-- Argumentos e saída: `args()` devolve os textos passados depois do arquivo (`gurudev run programa.guru a b`) e `sair(codigo)` encerra o programa com o código de saída.
+- Argumentos e saída: `args()` devolve só os argumentos do usuário, como `String`, sem o nome do programa (`gurudev run programa.guru a b`), e `sair(codigo)` encerra o programa na hora com o código de saída, de 0 a 255. `Bool` e `String` em `sair()` são erro, e a compensação não captura a saída.
+- As opções do `gurudev` vêm antes do arquivo (`gurudev run --sem-arquivos programa.guru -n 5`). Tudo o que vem depois do arquivo pertence ao programa, inclusive o que começa com `-`. Opção desconhecida antes do arquivo é erro. **Mudança de uso:** `gurudev run arquivo.guru --allow-python-subescrita` deixa de ligar a opção; escreva `gurudev run --allow-python-subescrita arquivo.guru`.
+- A saída de `gurudev run` contém só o que o programa escreveu. O bloco "Quantum Results" aparece apenas com `--significancia` e avisa que os valores vêm de hash dos rótulos e não medem significado.
+- Caminhos de `ler_arquivo()` e das demais funções de arquivo partem da pasta onde o comando foi executado; só `importar` parte do arquivo `.guru`. `arquivo_existe()` devolve falso para pasta.
+- Nomes de um módulo importado podem ser lidos, mas não alterados por quem importa.
 - No terminal, `gurudev run` pode acessar arquivos (`--sem-arquivos` e `--raiz-arquivos=PASTA` restringem). No uso embutido (`Interpreter()`), o programa só lê, grava ou importa com `Permissoes` explícitas.
 - Erros de execução trazem arquivo e linha: `GuruDevError.linha`, `.arquivo` e `.localizado()`. A linha de comando mostra `em arquivo.guru, linha N` abaixo da mensagem, que não mudou.
 - `gurudev check arquivo.guru` confere a sintaxe e as importações sem executar nada.
 - Recursão: `gurudev run` garante 1000 chamadas aninhadas (`--max-recursao=N` muda o valor). O uso embutido alcança o limite declarado de 100; antes parava em 98.
 - `para (Tipo item : expressão)` aceita qualquer expressão, como `texto.dividir(",")` ou `objeto.chaves()`. Percorrer o que não é lista, texto ou objeto é erro da linguagem.
 - `para_json()` recusa número infinito ou indefinido, e `de_json()` recusa `Infinity` e `NaN`, que não são JSON.
-- Na sobrescrita, `[paradigma="..."]` passa a valer com colchetes (antes só com `$$`), e `[tempo="..."]` declara o eixo t.
+- Na sobrescrita, `$$tempo="..."$$` (ou `[tempo="..."]`) declara o eixo t, com `compilacao`, `interpretacao`, `execucao_linear`, `execucao_paralela` e `visualizacao`. Sem declaração, o tempo fica ausente. `[paradigma="..."]` passa a valer também com colchetes. Acentos e maiúsculas são equivalentes em todos os eixos.
+- `basico` não é nível hermenêutico: `examples/ontologico.guru` e a cópia no corpus de conformidade passam a declarar `nivel="literal"`.
 - GuruMatrix em módulo próprio (`gurudev.gurumatrix`): eixos i (10), j (10), k (7), t (5) e l (lista aberta), conversão de rótulo para índice a partir de 1, matriz esparsa e consulta por célula e por plano. `espiritual` equivale a Tradição Espiritual, `geral` é sem campo definido e os níveis 8 a 13 valem como anotação, fora da matriz. Coordenada ausente fica ausente.
 - `gurudev matriz arquivo.guru` mostra a classificação em tabela ou em JSON (`--json`), com `--celula=i,j,k,t,l` e `--plano=eixo=valor,...`.
 - Valor fora dos eixos (`clave="banana"`) é erro com a linha em `gurudev check`, `gurudev matriz` e `gurudev run --matriz-estrita`. Em `gurudev run` sem a opção, vira aviso na saída de erro: a GuruMatrix não muda o resultado do programa.

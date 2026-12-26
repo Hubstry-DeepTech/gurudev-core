@@ -114,9 +114,9 @@ def test_cli_roda_mil_niveis_e_limita_com_erro_claro(tmp_path):
         DESCE + "escrever(desce(900));\nescrever(desce(5000));\n", encoding="utf-8"
     )
     ambiente = {**os.environ, "PYTHONPATH": RAIZ, "PYTHONIOENCODING": "utf-8"}
-    comando = [sys.executable, "-m", "gurudev.cli", "run", str(prog)]
+    base = [sys.executable, "-m", "gurudev.cli", "run"]
     r = subprocess.run(
-        comando, capture_output=True, text=True, timeout=120, env=ambiente
+        base + [str(prog)], capture_output=True, text=True, timeout=120, env=ambiente
     )
     assert r.returncode == 1
     assert r.stdout.startswith("900\n")
@@ -124,7 +124,7 @@ def test_cli_roda_mil_niveis_e_limita_com_erro_claro(tmp_path):
     assert "Traceback" not in r.stdout + r.stderr
 
     r = subprocess.run(
-        comando + ["--max-recursao=6000"],
+        base + ["--max-recursao=6000", str(prog)],
         capture_output=True,
         text=True,
         timeout=120,

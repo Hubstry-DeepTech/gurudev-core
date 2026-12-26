@@ -96,8 +96,10 @@ EIXO_T = (
     "interpretacao",
     "execucao_linear",
     "execucao_paralela",
-    "visualizacao_educacao",
+    "visualizacao",
 )
+# GURU_MATRIX5D.md escreve o quinto tempo como "Visualizacao/Educacao".
+SINONIMOS_T = {"visualizacao_educacao": "visualizacao"}
 
 # Eixo l: lista aberta. Os seis primeiros sao os citados em
 # GURU_MATRIX5D.md, nessa ordem; os demais recebem indice pela ordem em que
@@ -132,7 +134,7 @@ _FECHADOS = {
     "i": (EIXO_I, SINONIMOS_I),
     "j": (EIXO_J, SINONIMOS_J),
     "k": (EIXO_K, {}),
-    "t": (EIXO_T, {}),
+    "t": (EIXO_T, SINONIMOS_T),
 }
 
 

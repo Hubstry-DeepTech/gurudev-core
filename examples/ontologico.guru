@@ -13,7 +13,7 @@ escrever("");
 // Bloco ontologico completo
 $$bloco$$
 $$sobrescrita$$
-$$nivel="basico"$$
+$$nivel="literal"$$
 $$raiz="demo"$$
 $$clave="ciencia"$$
 $$/sobrescrita$$
