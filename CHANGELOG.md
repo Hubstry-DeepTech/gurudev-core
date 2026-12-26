@@ -32,6 +32,10 @@ A versão é definida em `pyproject.toml`.
 - Opcodes: `LOAD`, `JUMP`, `CALL`, `RETURN` e `TAG` vêm da especificação; os demais 41 são acréscimos documentados. Os outros opcodes da especificação ficam reservados.
 - Teste diferencial (`python diferencial/comparar.py`): exemplos e corpus de testes rodam no interpretador e na GVM; compara saída, erro, linha e código de saída. `python diferencial/medir_tempo.py` mede o tempo dos dois nos mesmos programas.
 - Corrigido: `lista[i] = valor` em que calcular o valor encolhia a lista deixava escapar um erro interno do Python; agora é erro da linguagem, com a linha.
+- Documentos: [guia de início](docs/GUIA_INICIO.md) e [referência da linguagem](docs/REFERENCIA_LINGUAGEM.md). Todos os programas e comandos dos dois são executados por `tests/test_documentos.py`, que também confere se a referência cita cada função, método, valor de eixo e opção da linha de comando.
+- [Tabela de rastreabilidade](docs/RASTREABILIDADE.md): cada conceito do WHITEPAPER e da GuruMatrix como implementado (com arquivo, linha e teste), parcial ou só documentado. O teste confere as linhas e os testes citados.
+- Corrigido: `break`, `continue` e `retorna` fora do lugar agora informam o arquivo e a linha da própria instrução, no interpretador e na GVM. Antes, no nível do arquivo, o erro vinha sem linha.
+- Corrigido: erro dentro de função chamada com `INS` agora informa o arquivo, além da linha.
 - Cinco programas de uso geral em `examples/uso_geral/`, com testes: utilitário de texto, processador de CSV, transformador de JSON, projeto com classes em quatro arquivos e algoritmos clássicos.
 
 - Métodos de objetos: `chaves()`, `valores()`, `itens()`, `tem_chave()`, `obter()`, `remover()`, `tamanho()`, `vazio()`, `limpar()` e `copiar()`.
