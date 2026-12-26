@@ -36,6 +36,7 @@ MAX_PARAMETROS = 255
 MAX_ARGUMENTOS = 255
 MAX_ELEMENTOS = 65_535
 MAX_PILHA = 4_096
+MAX_ITERADORES = 256  # para-cada aninhados num mesmo bloco
 MAX_TEXTO = 1_000_000
 
 TIPO_PRINCIPAL = "MAIN"
@@ -448,28 +449,46 @@ def _conferir_instrucoes(programa, numero, bloco):
 
 
 def _conferir_pilha(numero, bloco):
-    """Simula a profundidade da pilha e dos escopos em todos os caminhos."""
+    """Simula pilha, escopos e iteradores em todos os caminhos.
+
+    `iteradores` guarda as posicoes da pilha ocupadas por iteradores, da mais
+    funda para a mais alta. Assim, FOR_NEXT so passa com um iterador no topo,
+    nenhuma outra instrucao usa um iterador como valor (so POP o descarta) e
+    dois caminhos so se encontram com os iteradores nas mesmas posicoes.
+    """
     instrucoes = bloco.instrucoes
-    estado = [None] * len(instrucoes)  # (pilha, escopos) na entrada
-    pendentes = [(0, 0, 0)]
+    estado = [None] * len(instrucoes)  # (pilha, escopos, iteradores) na entrada
+    pendentes = [(0, 0, 0, ())]
     while pendentes:
-        posicao, pilha, escopos = pendentes.pop()
+        posicao, pilha, escopos, iteradores = pendentes.pop()
         while True:
             visto = estado[posicao]
             if visto is not None:
-                if visto != (pilha, escopos):
+                if visto != (pilha, escopos, iteradores):
                     raise _falha(
-                        "pilha ou escopos inconsistentes entre caminhos",
+                        "pilha, escopos ou iteradores inconsistentes entre caminhos",
                         numero,
                         posicao,
                     )
                 break
-            estado[posicao] = (pilha, escopos)
+            estado[posicao] = (pilha, escopos, iteradores)
             instr = instrucoes[posicao]
             op = instr.op
             retira, coloca = efeito(instr)
             if pilha < retira:
                 raise _falha(f"{op} com pilha insuficiente", numero, posicao)
+            no_topo = bool(iteradores) and iteradores[-1] == pilha - 1
+            if op == "FOR_NEXT":
+                if not no_topo:
+                    raise _falha("FOR_NEXT sem iterador no topo", numero, posicao)
+            elif op == "POP" and no_topo:
+                iteradores = iteradores[:-1]
+            elif iteradores and iteradores[-1] >= pilha - retira:
+                raise _falha(f"{op} usa um iterador como valor", numero, posicao)
+            if op == "ITER":
+                iteradores += (pilha - 1,)
+                if len(iteradores) > MAX_ITERADORES:
+                    raise _falha("iteradores demais", numero, posicao)
             if op == "PUSH_SCOPE":
                 escopos += 1
                 if escopos > MAX_PILHA:
@@ -480,7 +499,10 @@ def _conferir_pilha(numero, bloco):
                 escopos -= 1
             if op in _EFEITO_NO_SALTO:
                 sai, entra = _EFEITO_NO_SALTO[op]
-                pendentes.append((instr.args[0], pilha - sai + entra, escopos))
+                restantes = iteradores[:-1] if op == "FOR_NEXT" else iteradores
+                pendentes.append(
+                    (instr.args[0], pilha - sai + entra, escopos, restantes)
+                )
             if op in TERMINADORES:
                 break
             pilha = pilha - retira + coloca

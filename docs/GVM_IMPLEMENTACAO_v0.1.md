@@ -25,7 +25,7 @@ gurudev executar [--sem-arquivos] [--raiz-arquivos=PASTA] [--max-recursao=N]
                  [--max-passos=N] [--rastro] programa.gurub [argumentos]
 ```
 
-`gurudev compilar` grava `programa.gurub` ao lado do fonte e não executa nada. Se o programa usa algo que a GVM não suporta, o comando para com a mensagem e a linha, e nada é gravado. `gurudev executar` entrega ao programa tudo o que vem depois do arquivo, como `gurudev run`.
+`gurudev compilar` grava `programa.gurub` ao lado do fonte e não executa nada. Se o programa usa algo que a GVM não suporta, o comando para com a mensagem e a linha, e nada é gravado. Se havia um `.gurub` de compilação anterior no destino, ele é removido, para não passar por atual. Só é removido arquivo com extensão `.gurub` e com o cabeçalho do formato. A gravação é atômica: usa um arquivo temporário na mesma pasta, que só então toma o lugar do destino. `gurudev executar` entrega ao programa tudo o que vem depois do arquivo, como `gurudev run`.
 
 ## O que a GVM v0.1 executa
 
@@ -96,7 +96,7 @@ O carregador (`gurudev.gurub.desserializar`) lê texto com gramática fechada, l
 4. cada opcode e a quantidade e o tipo dos operandos;
 5. índices de constantes, blocos e coordenadas, e alvos de salto dentro do bloco;
 6. índices dos eixos dentro dos limites e rótulos coerentes com os índices;
-7. profundidade da pilha e dos escopos em todos os caminhos de cada bloco, e término de cada bloco em `RETURN`, `HALT`, `RAISE` ou `JUMP`.
+7. profundidade da pilha e dos escopos e posição dos iteradores em todos os caminhos de cada bloco: `FOR_NEXT` exige um iterador no topo, nenhuma instrução usa iterador como valor e caminhos que se encontram têm de concordar; e término de cada bloco em `RETURN`, `HALT`, `RAISE` ou `JUMP`.
 
 Qualquer falha vira `arquivo .gurub invalido: ...`, com a linha do `.gurub` quando há. A GVM repete a verificação antes de executar e transforma qualquer falha interna em erro da linguagem. Nomes vindos do arquivo nunca são usados para buscar atributos do Python; métodos chamáveis são só os das tabelas da linguagem.
 

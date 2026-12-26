@@ -484,10 +484,19 @@ def _compilar(args):
 
     from gurudev.compilador import compilar
     from gurudev.erros import GuruDevError
-    from gurudev.gurub import gravar
+    from gurudev.gurub import gravar, invalidar
     from gurudev.verificacao import analisar_fonte
 
-    fonte = _ler_fonte(filepath)
+    def falhar():
+        # O .gurub de uma compilacao anterior nao pode passar por atual.
+        if invalidar(saida):
+            print(f"gurudev compilar: '{saida}', de compilacao anterior, removido.")
+        sys.exit(1)
+
+    try:
+        fonte = _ler_fonte(filepath)
+    except SystemExit:
+        falhar()
     ast, erros = analisar_fonte(fonte)
     if erros or ast is None:
         for erro in erros or [{}]:
@@ -497,21 +506,21 @@ def _compilar(args):
                 detalhe += f" (linha {linha})"
             print(f"gurudev compilar: erro: {filepath}: {detalhe}")
         print("gurudev compilar: falha no parsing; nada foi gravado.")
-        sys.exit(1)
+        falhar()
     try:
         programa = compilar(ast, os.path.basename(filepath))
         programa.autoria = autoria
         dados = gravar(programa, saida)
     except RecursionError:
         print(f"gurudev compilar: erro: {filepath}: programa aninhado demais.")
-        sys.exit(1)
+        falhar()
     except GuruDevError as erro:
         texto = str(erro)
         if erro.linha and f"linha {erro.linha}" not in texto:
             texto += f" (linha {erro.linha})"
         print(f"gurudev compilar: erro: {filepath}: {texto}")
         print("gurudev compilar: nada foi gravado.")
-        sys.exit(1)
+        falhar()
     print(
         f"gurudev compilar: {saida} ({len(programa.blocos)} bloco(s), "
         f"{programa.total_de_instrucoes()} instrucao(oes), "

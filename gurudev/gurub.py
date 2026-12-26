@@ -21,7 +21,9 @@ programa depois que `ir.verificar` conferiu operandos, saltos e pilha.
 
 import hashlib
 import json
+import os
 import re
+import secrets
 
 from . import gurumatrix as _gm
 from . import ir
@@ -167,18 +169,64 @@ def serializar(programa):
             "compilar: o programa tem texto ou numero sem representacao no .gurub"
         ) from None
     resumo = hashlib.sha256(corpo).hexdigest()
-    return corpo + f"SHA-256: {resumo}\n".encode("ascii")
+    dados = corpo + f"SHA-256: {resumo}\n".encode("ascii")
+    # Os mesmos limites do carregador: o que sai daqui tem de poder ser lido.
+    if any(len(linha) > MAX_LINHA for linha in linhas):
+        raise GuruDevError(
+            f"compilar: o programa gera uma linha com mais de {MAX_LINHA} caracteres"
+        )
+    if len(dados) > MAX_BYTES:
+        raise GuruDevError(
+            f"compilar: o programa gera um .gurub com mais de {MAX_BYTES} bytes"
+        )
+    return dados
 
 
 def gravar(programa, caminho):
-    """Grava o .gurub; devolve os bytes escritos."""
+    """Grava o .gurub de forma atomica; devolve os bytes escritos.
+
+    Os dados vao para um arquivo temporario na mesma pasta, que so entao toma
+    o lugar do destino. Uma interrupcao nunca deixa um arquivo pela metade.
+    """
     dados = serializar(programa)
+    desserializar(dados)  # so grava o que o proprio carregador aceita
+    caminho = os.fspath(caminho)
+    temporario = f"{caminho}.{secrets.token_hex(8)}.tmp"
     try:
-        with open(caminho, "wb") as f:
-            f.write(dados)
+        try:
+            with open(temporario, "xb") as f:
+                f.write(dados)
+                f.flush()
+                os.fsync(f.fileno())
+            os.replace(temporario, caminho)
+        except BaseException:
+            try:
+                os.unlink(temporario)
+            except OSError:
+                pass
+            raise
     except OSError:
         raise GuruDevError(f"compilar: nao foi possivel gravar '{caminho}'") from None
     return dados
+
+
+def invalidar(caminho):
+    """Remove o .gurub de uma compilacao anterior; devolve se removeu.
+
+    So apaga arquivo com extensao .gurub e com o cabecalho do formato, para
+    nunca destruir outro arquivo indicado por engano.
+    """
+    inicio = f"[HEADER]\nSignature: {ASSINATURA}\n".encode("ascii")
+    try:
+        if not os.fspath(caminho).endswith(EXTENSAO) or not os.path.isfile(caminho):
+            return False
+        with open(caminho, "rb") as f:
+            if f.read(len(inicio)) != inicio:
+                return False
+        os.unlink(caminho)
+    except OSError:
+        return False
+    return True
 
 
 # ------------------------------------------------------------------ leitura
@@ -509,8 +557,6 @@ def desserializar(dados):
 
 def carregar(caminho):
     """Le e valida um arquivo .gurub."""
-    import os
-
     try:
         if os.path.getsize(caminho) > MAX_BYTES:
             raise ErroDeGurub(f"arquivo com mais de {MAX_BYTES} bytes")
