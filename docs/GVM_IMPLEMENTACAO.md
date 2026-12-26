@@ -167,16 +167,19 @@ Por padrão, o arquivo `.gurub` é salvo **ao lado do fonte `.guru`, com o mesmo
 Todo `.gurub` é tratado como **entrada não confiável**:
 
 - Não utiliza `pickle`, `eval`, `exec`, `marshal` ou importação dinâmica.
-- Aplica leitura limitada a `max_tamanho_bytes + 1` (padrão 10 MiB) antes de carregar o arquivo inteiro na memória.
+- Aplica leitura limitada a `max_tamanho_bytes + 1` (padrão 10 MiB) em modo binário UTF-8, separando linhas **apenas por `\n`** (preservando separadores Unicode como `U+2028`, `U+2029`, `U+0085` e `\r` em textos, nomes e autoria).
+- Aceita **apenas dígitos ASCII** (`0-9`) em todos os campos numéricos do formato e recusa literais inteiros com mais de 4.300 dígitos já na compilação (com linha).
 - Recusa bytes nulos, UTF-8 inválido, seções ausentes/duplicadas/fora de ordem, versão desconhecida, constantes não finitas (`NaN`/`Infinity`), opcodes fora da allowlist, operandos malformados, índices de constante/coordenada/bloco inválidos, saltos fora dos limites do bloco e excesso de limites (`LimitesCarregador`).
+- Valida estaticamente em todos os caminhos alcançáveis a **altura da pilha**, a **profundidade de escopos** e a **profundidade de iteradores** (`_verificar_fluxo_bloco`), garantindo convergência consistente, ausência de subfluxo/estouro e retorno/parada limpos; qualquer invariante de bytecode violada em execução direta é reportada como `"bytecode inválido"` sem vazar mensagens internas do Python.
 - Verifica `Checksum: SHA256-...` com comparação em tempo constante (`hmac.compare_digest`).
+- A gravação de `.gurub` é **atômica** (arquivo temporário no mesmo diretório + `fsync` + `os.replace`) e, quando a compilação falha, apenas o arquivo `.gurub` de destino obsoleto é removido.
 
 > **Importante — Limite do SHA-256:** O checksum SHA-256 detecta **corrupção acidental**
 > ou truncamento do arquivo `.gurub`, mas **não impede falsificação deliberada**. Um
 > atacante que consiga modificar o arquivo também pode recalcular o SHA-256 do rodapé.
 > Por isso, o carregador valida integralmente toda a estrutura, limites, opcodes,
-> operandos e saltos independentemente do checksum; garantir autenticidade exigiria
-> assinatura criptográfica com chave verificável fora do arquivo.
+> operandos, saltos e fluxo de pilha/escopos/iteradores independentemente do checksum;
+> garantir autenticidade exigiria assinatura criptográfica com chave verificável fora do arquivo.
 
 ---
 
@@ -211,10 +214,14 @@ Todo `.gurub` é tratado como **entrada não confiável**:
   `--json`, com filtros de plano (`--ontologia`, `--campo`, `--hermeneutica`,
   `--tempo`, `--paradigma`) ou célula exata (`--celula`).
 - `cmd_compilar(args) -> int`: compila `.guru` em `.gurub` ao lado do fonte (ou em
-  `-o`/`--saida`), aceitando `--autoria`.
-- `cmd_executar(args) -> int`: carrega com `carregar_gurub`, executa na `GVM`
-  repassando argumentos após `--` (ou posicionais), suporta `--rastro` e
-  `--max-recursao`, e retorna o código de saída (incluindo o de `SairPrograma`).
+  `-o`/`--saida`) de forma atômica, aceitando `--autoria`; em caso de falha, remove
+  apenas o `.gurub` de destino obsoleto.
+- `cmd_executar(args) -> int`: aceita opções da GVM (`--rastro`, `--max-recursao`,
+  `-h`/`--help`) apenas **antes** do arquivo `.gurub`; tudo o que vem após o `.gurub`
+  (inclusive argumentos iniciados por `-`) pertence integralmente ao programa. Carrega
+  com `carregar_gurub`, executa na `GVM` (lendo `Interpreter.MAX_RECURSAO`
+  dinamicamente quando `--max-recursao` não é informado) e retorna o código de saída
+  (incluindo o de `SairPrograma`).
 
 Nenhum dos comandos permite que exceções cruas do Python cheguem ao usuário.
 

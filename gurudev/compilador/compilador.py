@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from pathlib import Path
+import re
 from typing import Any, Dict, List, Optional, Tuple, Union
 
 from ..ast_nodes import (
@@ -61,7 +62,14 @@ from ..gurumatrix import (
     extrair_coordenada_no,
 )
 from ..parser import parse_com_erros
-from .gurub import AUTORIA_PADRAO, GURUB_VERSAO, caminho_gurub_padrao, escrever_gurub
+from .gurub import (
+    AUTORIA_PADRAO,
+    GURUB_VERSAO,
+    MAX_DIGITOS_INT,
+    caminho_gurub_padrao,
+    escrever_gurub,
+    excede_limite_digitos_int,
+)
 from .ir import (
     OPERADORES_BINARIOS,
     OPERADORES_COMPARACAO,
@@ -649,6 +657,16 @@ class Compilador:
         self._verificar_nao_suportado(no)
 
         if isinstance(no, Literal):
+            if (
+                isinstance(no.valor, int)
+                and not isinstance(no.valor, bool)
+                and excede_limite_digitos_int(no.valor)
+            ):
+                linha_lit = _linha_do_no(no, self._linha_atual)
+                raise ErroCompilacao(
+                    f"literal inteiro excede o limite de {MAX_DIGITOS_INT} dígitos "
+                    f"(linha {linha_lit})"
+                )
             idx = self._registrar_constante(no.valor)
             self._emitir("LOAD", idx, linha=no.lineno)
             return
@@ -807,13 +825,44 @@ def compilar_ast(
     return Compilador(fonte=fonte, autoria=autoria).compilar(ast)
 
 
+_RE_INT_GRANDE = re.compile(rf"(?<![0-9.])[0-9]{{{MAX_DIGITOS_INT + 1},}}")
+
+
+def _linha_int_grande(codigo: str) -> int:
+    """Encontra a linha (base 1) do primeiro literal inteiro acima de 4300 digitos."""
+    for num_linha, linha in enumerate(codigo.split("\n"), start=1):
+        if _RE_INT_GRANDE.search(linha):
+            return num_linha
+    return 1
+
+
+def _apagar_destino_obsoleto(origem: Path, destino: Path) -> None:
+    """Remove somente o arquivo de destino se existir e nao for o proprio fonte."""
+    try:
+        if destino.is_file() or destino.is_symlink():
+            if destino.resolve() != origem.resolve():
+                destino.unlink()
+    except OSError:
+        pass
+
+
 def compilar_codigo(
     codigo: str,
     fonte: Optional[str] = None,
     autoria: str = AUTORIA_PADRAO,
 ) -> ModuloGurub:
     """Faz parse e compila codigo-fonte GuruDev em ModuloGurub."""
-    ast, erros = parse_com_erros(codigo, debug=False)
+    try:
+        ast, erros = parse_com_erros(codigo, debug=False)
+    except ValueError as exc:
+        if "digits" in str(exc) or _RE_INT_GRANDE.search(codigo):
+            linha = _linha_int_grande(codigo)
+            raise ErroCompilacao(
+                f"literal inteiro excede o limite de {MAX_DIGITOS_INT} dígitos "
+                f"(linha {linha})"
+            ) from None
+        raise ErroCompilacao(f"valor literal inválido na compilação: {exc}") from None
+
     if erros or ast is None:
         if erros:
             primeiro = erros[0]
@@ -832,14 +881,22 @@ def compilar_arquivo(
     caminho_saida: Optional[Union[str, Path]] = None,
     autoria: str = AUTORIA_PADRAO,
 ) -> Tuple[Path, ModuloGurub]:
-    """Compila um arquivo .guru e grava o .gurub ao lado do fonte."""
+    """Compila um arquivo .guru e grava o .gurub atomicamente ao lado do fonte.
+
+    Se a compilacao falhar, remove apenas o arquivo de destino obsoleto para
+    evitar que um .gurub antigo pareca atualizado.
+    """
     origem = Path(caminho_fonte)
-    codigo = origem.read_text(encoding="utf-8")
-    modulo = compilar_codigo(codigo, fonte=str(origem), autoria=autoria)
     destino = (
         Path(caminho_saida)
         if caminho_saida is not None
         else caminho_gurub_padrao(origem)
     )
-    escrever_gurub(modulo, destino)
+    try:
+        codigo = origem.read_text(encoding="utf-8")
+        modulo = compilar_codigo(codigo, fonte=str(origem), autoria=autoria)
+        escrever_gurub(modulo, destino)
+    except Exception:
+        _apagar_destino_obsoleto(origem, destino)
+        raise
     return destino, modulo

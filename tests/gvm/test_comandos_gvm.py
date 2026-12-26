@@ -99,7 +99,7 @@ class TestCmdCompilarEExecutar:
         assert "SHA256-" in out_comp
         assert "Authorship: Guilherme" in gurub.read_text(encoding="utf-8")
 
-        assert cmd_executar([str(gurub), "--rastro"]) == 0
+        assert cmd_executar(["--rastro", str(gurub)]) == 0
         captured = capsys.readouterr()
         assert captured.out.strip() == "ola gvm 5"
         assert "[GVM]" in captured.err
@@ -144,7 +144,7 @@ class TestCmdCompilarEExecutar:
         capsys.readouterr()
 
         gurub = tmp_path / "app.gurub"
-        codigo_saida = cmd_executar([str(gurub), "--", "alpha", "--flag"])
+        codigo_saida = cmd_executar([str(gurub), "alpha", "--flag"])
         assert codigo_saida == 17
         assert capsys.readouterr().out.strip() == "['alpha', '--flag']"
 

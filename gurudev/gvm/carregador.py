@@ -3,10 +3,14 @@ Carregador seguro de arquivos GuruByte (.gurub).
 
 Trata todo arquivo .gurub como entrada nao confiavel:
 - Nunca utiliza pickle, eval, exec, marshal ou importacao dinamica.
+- Separa linhas exclusivamente por '\\n' (preservando separadores Unicode como
+  U+2028, U+2029 e U+0085 em textos, nomes e autoria).
+- Aceita apenas digitos ASCII ([0-9]) em todos os campos numericos do formato.
 - Valida tamanho maximo antes da leitura completa, codificacao UTF-8 estrita,
   ausencia de bytes nulos, estrutura de secoes, cabecalho, versao, SHA-256,
   limites estruturais, coordenadas GuruMatrix 5D, constantes, opcodes,
-  operandos e destinos de salto.
+  operandos, saltos e invariantes de fluxo (altura da pilha, profundidade de
+  escopos e profundidade de iteradores em todos os caminhos alcancaveis).
 
 NOTA DE SEGURANCA SOBRE SHA-256:
 O checksum SHA-256 no rodape detecta corrupcao acidental ou truncamento do
@@ -65,17 +69,27 @@ class LimitesCarregador:
     max_instrucoes_total: int = 500_000
     max_parametros: int = 256
     max_elementos_colecao: int = 100_000
+    max_pilha: int = 10_000
+    max_escopos: int = 1_024
+    max_iteradores: int = 256
 
 
 LIMITES_PADRAO = LimitesCarregador()
 
-_RE_COORD = re.compile(r"^C(\d{4,}): (.+)$")
-_RE_CONST = re.compile(r"^K(\d{4,}): (.+)$")
-_RE_BLOCK = re.compile(r"^BLOCK (\d{4,}): (\{.*\})$")
-_RE_INSTR = re.compile(r"^  (\d{4,}): ([A-Z][A-Z0-9_]*)(?: (.+))? @L(\d+) @C(\d{4,})$")
+# Todas as expressoes numericas aceitam exclusivamente digitos ASCII [0-9].
+_RE_COORD = re.compile(r"^C([0-9]{4,}): (.+)$")
+_RE_CONST = re.compile(r"^K([0-9]{4,}): (.+)$")
+_RE_BLOCK = re.compile(r"^BLOCK ([0-9]{4,}): (\{.*\})$")
+_RE_INSTR = re.compile(
+    r"^  ([0-9]{4,}): ([A-Z][A-Z0-9_]*)(?: (.+))? @L([0-9]+) @C([0-9]{4,})$"
+)
 _RE_CHECKSUM = re.compile(r"^SHA256-([0-9a-fA-F]{64})$")
-_RE_CONST_REF = re.compile(r"^K(\d{4,})$")
-_RE_JUMP_REF = re.compile(r"^(\d{4,})$")
+_RE_CONST_REF = re.compile(r"^K([0-9]{4,})$")
+_RE_JUMP_REF = re.compile(r"^([0-9]{4,})$")
+_RE_INT_ASCII = re.compile(r"^-?([0-9]+)$")
+_RE_FLOAT_ASCII = re.compile(
+    r"^-?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?$"
+)
 
 _OPCODES_SEM_OPERANDO = frozenset(
     {
@@ -97,6 +111,16 @@ _OPCODES_STR = frozenset(
     {"LOAD_VAR", "LOAD_IDENT", "CHECK_IMMUTABLE", "LOAD_PROP", "FLOW_ERROR"}
 )
 _OPCODES_CONTAGEM = frozenset({"BUILD_ARRAY", "BUILD_OBJECT"})
+
+
+def _eh_digitos_ascii(texto: str) -> bool:
+    """Retorna True apenas se texto for nao vazio e contiver so digitos 0-9 ASCII."""
+    return bool(texto) and texto.isascii() and texto.isdigit()
+
+
+def _linha_em_branco(linha: str) -> bool:
+    """Considera em branco apenas linhas vazias ou com espacos/tabs ASCII."""
+    return linha.strip(" \t") == ""
 
 
 def _json_estrito(texto: str, contexto: str) -> Any:
@@ -159,15 +183,15 @@ def _exigir_caso_opcional(val: Any, contexto: str) -> Optional[str]:
 def _parse_pares_chave_valor(linhas: List[str], secao: str) -> Dict[str, str]:
     pares: Dict[str, str] = {}
     for linha in linhas:
-        if not linha.strip():
+        if _linha_em_branco(linha):
             continue
         if ":" not in linha:
             raise ErroCarregamentoGurub(
                 f"linha malformada na secao [{secao}]: '{linha[:60]}'"
             )
         chave, valor = linha.split(":", 1)
-        chave = chave.strip()
-        valor = valor.strip()
+        chave = chave.strip(" \t")
+        valor = valor.strip(" \t")
         if not chave:
             raise ErroCarregamentoGurub(f"chave vazia na secao [{secao}]")
         if chave in pares:
@@ -182,7 +206,7 @@ def _dividir_secoes_corpo(corpo: str) -> Dict[str, List[str]]:
     atual: Optional[str] = None
     ordem_vista: List[str] = []
 
-    for linha in corpo.splitlines():
+    for linha in corpo.split("\n"):
         if linha.startswith("[") and linha.endswith("]") and len(linha) > 2:
             nome = linha[1:-1]
             if nome not in ordem_esperada:
@@ -194,7 +218,7 @@ def _dividir_secoes_corpo(corpo: str) -> Dict[str, List[str]]:
             atual = nome
         else:
             if atual is None:
-                if linha.strip():
+                if not _linha_em_branco(linha):
                     raise ErroCarregamentoGurub("conteudo inesperado antes de [HEADER]")
             else:
                 secoes[atual].append(linha)
@@ -234,7 +258,7 @@ def _validar_header(linhas: List[str]) -> Tuple[str, Optional[str]]:
 
 
 def _validar_footer(rodape: str, corpo_bruto: str) -> Tuple[str, str]:
-    linhas = rodape.splitlines()
+    linhas = rodape.split("\n")
     pares = _parse_pares_chave_valor(linhas, "FOOTER")
     permitidos = {"Checksum", "Authorship", "Compiled With", "MatrixVersion"}
     if "Signature" in pares:
@@ -260,7 +284,7 @@ def _validar_footer(rodape: str, corpo_bruto: str) -> Tuple[str, str]:
             "falha de integridade: checksum SHA-256 nao confere com o conteudo"
         )
 
-    autoria = pares.get("Authorship", "").strip()
+    autoria = pares.get("Authorship", "").strip(" \t")
     if not autoria:
         raise ErroCarregamentoGurub("campo 'Authorship' ausente em [FOOTER]")
     if pares.get("MatrixVersion") != "GuruMatrix[5D]":
@@ -278,21 +302,25 @@ def _validar_contexto(
     coordenadas: List[Coordenada5D] = []
 
     for linha in linhas:
-        if not linha.strip():
+        if _linha_em_branco(linha):
             continue
         if linha.startswith("Format:"):
             if formato is not None:
                 raise ErroCarregamentoGurub("campo 'Format' duplicado em [CONTEXT]")
-            formato = linha.split(":", 1)[1].strip()
+            formato = linha.split(":", 1)[1].strip(" \t")
             continue
         if linha.startswith("Coordinates:"):
             if qtd_declarada is not None:
                 raise ErroCarregamentoGurub(
                     "campo 'Coordinates' duplicado em [CONTEXT]"
                 )
-            bruto = linha.split(":", 1)[1].strip()
-            if not bruto.isdigit():
+            bruto = linha.split(":", 1)[1].strip(" \t")
+            if not _eh_digitos_ascii(bruto):
                 raise ErroCarregamentoGurub("campo 'Coordinates' invalido em [CONTEXT]")
+            if len(bruto) > 10:
+                raise ErroCarregamentoGurub(
+                    "campo 'Coordinates' excede limite em [CONTEXT]"
+                )
             qtd_declarada = int(bruto)
             if qtd_declarada > limites.max_coordenadas:
                 raise ErroCarregamentoGurub(
@@ -306,7 +334,10 @@ def _validar_contexto(
             raise ErroCarregamentoGurub(
                 f"entrada invalida em [CONTEXT]: '{linha[:60]}'"
             )
-        idx = int(m.group(1))
+        idx_txt = m.group(1)
+        if len(idx_txt) > 10:
+            raise ErroCarregamentoGurub("indice de coordenada grande demais")
+        idx = int(idx_txt)
         if idx != len(coordenadas):
             raise ErroCarregamentoGurub(
                 f"indice de coordenada fora de sequencia: "
@@ -342,14 +373,17 @@ def _validar_contexto(
 def _validar_constantes(linhas: List[str], limites: LimitesCarregador) -> List[Any]:
     constantes: List[Any] = []
     for linha in linhas:
-        if not linha.strip():
+        if _linha_em_branco(linha):
             continue
         m = _RE_CONST.match(linha)
         if not m:
             raise ErroCarregamentoGurub(
                 f"entrada invalida em [CONSTANTS]: '{linha[:60]}'"
             )
-        idx = int(m.group(1))
+        idx_txt = m.group(1)
+        if len(idx_txt) > 10:
+            raise ErroCarregamentoGurub("indice de constante grande demais")
+        idx = int(idx_txt)
         if idx != len(constantes):
             raise ErroCarregamentoGurub(
                 f"indice de constante fora de sequencia: "
@@ -367,17 +401,32 @@ def _validar_constantes(linhas: List[str], limites: LimitesCarregador) -> List[A
         elif spec == "bool false":
             constantes.append(False)
         elif spec.startswith("int "):
-            num_txt = spec[4:].strip()
-            digitos = num_txt[1:] if num_txt.startswith("-") else num_txt
-            if not digitos or not digitos.isdigit():
+            num_txt = spec[4:].strip(" \t")
+            m_int = _RE_INT_ASCII.match(num_txt)
+            if not m_int:
                 raise ErroCarregamentoGurub(f"constante int invalida em K{idx:04d}")
+            digitos = m_int.group(1)
             if len(digitos) > limites.max_digitos_int:
                 raise ErroCarregamentoGurub(
                     f"constante int em K{idx:04d} excede limite de digitos"
                 )
             constantes.append(int(num_txt))
         elif spec.startswith("float "):
-            flt_txt = spec[6:].strip()
+            flt_txt = spec[6:].strip(" \t")
+            if flt_txt.lower() in (
+                "nan",
+                "+nan",
+                "-nan",
+                "inf",
+                "+inf",
+                "-inf",
+                "infinity",
+                "+infinity",
+                "-infinity",
+            ):
+                raise ErroCarregamentoGurub(f"constante float nao finita em K{idx:04d}")
+            if not _RE_FLOAT_ASCII.match(flt_txt):
+                raise ErroCarregamentoGurub(f"constante float invalida em K{idx:04d}")
             try:
                 val_f = float(flt_txt)
             except ValueError:
@@ -422,7 +471,7 @@ def _parse_operando_instrucao(
 
     if opcode == "LOAD":
         m = _RE_CONST_REF.match(operando_bruto)
-        if not m:
+        if not m or len(m.group(1)) > 10:
             raise ErroCarregamentoGurub(
                 f"{contexto}: referencia de constante invalida '{operando_bruto}'"
             )
@@ -436,7 +485,7 @@ def _parse_operando_instrucao(
 
     if opcode in _OPCODES_SALTO:
         m = _RE_JUMP_REF.match(operando_bruto)
-        if not m:
+        if not m or len(m.group(1)) > 10:
             raise ErroCarregamentoGurub(
                 f"{contexto}: destino de salto invalido '{operando_bruto}'"
             )
@@ -576,6 +625,155 @@ def _parse_operando_instrucao(
     raise ErroCarregamentoGurub(f"{contexto}: opcode nao tratado '{opcode}'")
 
 
+def _verificar_fluxo_bloco(bloco: BlocoCodigo, limites: LimitesCarregador) -> None:
+    """Valida pilha, escopos e iteradores em todos os caminhos alcancaveis.
+
+    Usa analise de fluxo de dados por lista de trabalho a partir de PC 0 com estado
+    inicial (pilha=0, escopos=0, iteradores=0), exigindo consistencia exata em pontos
+    de convergencia e impedindo estouro/subfluxo ou queda fora do fim do bloco.
+    """
+    n_instr = len(bloco.instrucoes)
+    prefixo = f"BLOCK {bloco.id_bloco:04d}"
+    estados: Dict[int, Tuple[int, int, int]] = {0: (0, 0, 0)}
+    fila: List[int] = [0]
+
+    def _agendar(alvo: int, estado: Tuple[int, int, int], origem_pc: int) -> None:
+        s, sc, it = estado
+        if s > limites.max_pilha:
+            raise ErroCarregamentoGurub(
+                f"bytecode inválido em {prefixo}:{origem_pc:04d}: "
+                f"altura da pilha ({s}) excede limite ({limites.max_pilha})"
+            )
+        if sc > limites.max_escopos:
+            raise ErroCarregamentoGurub(
+                f"bytecode inválido em {prefixo}:{origem_pc:04d}: "
+                f"profundidade de escopos ({sc}) excede limite ({limites.max_escopos})"
+            )
+        if it > limites.max_iteradores:
+            raise ErroCarregamentoGurub(
+                f"bytecode inválido em {prefixo}:{origem_pc:04d}: "
+                f"profundidade de iteradores ({it}) excede limite "
+                f"({limites.max_iteradores})"
+            )
+        if alvo >= n_instr:
+            raise ErroCarregamentoGurub(
+                f"bytecode inválido em {prefixo}:{origem_pc:04d}: "
+                f"caminho termina sem HALT, RETURN ou salto"
+            )
+        anterior = estados.get(alvo)
+        if anterior is None:
+            estados[alvo] = estado
+            fila.append(alvo)
+        elif anterior != estado:
+            raise ErroCarregamentoGurub(
+                f"bytecode inválido em {prefixo}:{alvo:04d}: "
+                f"estado inconsistente na convergencia de caminhos "
+                f"(esperado pilha/escopo/iter={anterior}, recebido {estado})"
+            )
+
+    while fila:
+        pc = fila.pop()
+        s, sc, it = estados[pc]
+        instr = bloco.instrucoes[pc]
+        op = instr.opcode
+        arg = instr.operando
+        ctx = f"bytecode inválido em {prefixo}:{pc:04d} ({op})"
+
+        def _exigir_pilha(minimo: int) -> None:
+            if s < minimo:
+                raise ErroCarregamentoGurub(
+                    f"{ctx}: pilha insuficiente (altura={s}, necessario={minimo})"
+                )
+
+        if op in (
+            "LOAD",
+            "LOAD_VAR",
+            "LOAD_IDENT",
+            "LOAD_PROP_VAR",
+            "RESOLVE_CALLABLE",
+            "LOAD_METHOD_RECEIVER",
+        ):
+            _agendar(pc + 1, (s + 1, sc, it), pc)
+        elif op in ("POP", "STORE_VAR"):
+            _exigir_pilha(1)
+            _agendar(pc + 1, (s - 1, sc, it), pc)
+        elif op in ("TO_BOOL", "UNARY_OP", "LOAD_PROP"):
+            _exigir_pilha(1)
+            _agendar(pc + 1, (s, sc, it), pc)
+        elif op in ("DECL_FUNC", "CHECK_IMMUTABLE", "CHECK_METHOD_NAME"):
+            _agendar(pc + 1, (s, sc, it), pc)
+        elif op == "DECL_VAR":
+            if arg["tem_valor"]:
+                _exigir_pilha(1)
+                _agendar(pc + 1, (s - 1, sc, it), pc)
+            else:
+                _agendar(pc + 1, (s, sc, it), pc)
+        elif op in ("BINARY_OP", "COMPARE", "LOAD_INDEX"):
+            _exigir_pilha(2)
+            _agendar(pc + 1, (s - 1, sc, it), pc)
+        elif op == "CHECK_INDEX_WRITE":
+            _exigir_pilha(2)
+            _agendar(pc + 1, (s, sc, it), pc)
+        elif op == "STORE_INDEX":
+            _exigir_pilha(3)
+            _agendar(pc + 1, (s - 3, sc, it), pc)
+        elif op == "STORE_PROP":
+            _exigir_pilha(2)
+            _agendar(pc + 1, (s - 2, sc, it), pc)
+        elif op == "BUILD_ARRAY":
+            _exigir_pilha(arg)
+            _agendar(pc + 1, (s - arg + 1, sc, it), pc)
+        elif op == "BUILD_OBJECT":
+            _exigir_pilha(2 * arg)
+            _agendar(pc + 1, (s - 2 * arg + 1, sc, it), pc)
+        elif op in ("CALL", "CALL_METHOD"):
+            argc = arg["argc"]
+            _exigir_pilha(argc + 1)
+            _agendar(pc + 1, (s - argc, sc, it), pc)
+        elif op == "ENTER_SCOPE":
+            _agendar(pc + 1, (s, sc + 1, it), pc)
+        elif op == "EXIT_SCOPE":
+            if sc < 1:
+                raise ErroCarregamentoGurub(f"{ctx}: EXIT_SCOPE sem escopo aberto")
+            _agendar(pc + 1, (s, sc - 1, it), pc)
+        elif op == "ITER_INIT":
+            _exigir_pilha(1)
+            _agendar(pc + 1, (s - 1, sc, it + 1), pc)
+        elif op == "ITER_NEXT":
+            if it < 1:
+                raise ErroCarregamentoGurub(f"{ctx}: ITER_NEXT sem iterador ativo")
+            _agendar(pc + 1, (s + 1, sc, it), pc)
+            _agendar(arg, (s, sc, it - 1), pc)
+        elif op == "ITER_POP":
+            if it < 1:
+                raise ErroCarregamentoGurub(f"{ctx}: ITER_POP sem iterador ativo")
+            _agendar(pc + 1, (s, sc, it - 1), pc)
+        elif op == "JUMP":
+            _agendar(arg, (s, sc, it), pc)
+        elif op in ("JUMP_IF_FALSE", "JUMP_IF_TRUE"):
+            _exigir_pilha(1)
+            _agendar(pc + 1, (s - 1, sc, it), pc)
+            _agendar(arg, (s - 1, sc, it), pc)
+        elif op == "RETURN":
+            _exigir_pilha(1)
+            if s != 1:
+                raise ErroCarregamentoGurub(
+                    f"{ctx}: RETURN exige exatamente 1 valor na pilha (altura={s})"
+                )
+        elif op == "FLOW_ERROR":
+            pass
+        elif op == "HALT":
+            if bloco.tipo != "modulo":
+                raise ErroCarregamentoGurub(f"{ctx}: HALT permitido apenas em 'modulo'")
+            if s != 0 or sc != 0 or it != 0:
+                raise ErroCarregamentoGurub(
+                    f"{ctx}: HALT com pilha ({s}), escopos ({sc}) "
+                    f"ou iteradores ({it}) pendentes"
+                )
+        else:
+            raise ErroCarregamentoGurub(f"{ctx}: opcode nao suportado na verificacao")
+
+
 def _validar_codeblocks(
     linhas: List[str],
     num_coordenadas: int,
@@ -587,12 +785,15 @@ def _validar_codeblocks(
     total_instrucoes = 0
 
     for linha in linhas:
-        if not linha.strip():
+        if _linha_em_branco(linha):
             continue
 
         m_blk = _RE_BLOCK.match(linha)
         if m_blk:
-            bid = int(m_blk.group(1))
+            bid_txt = m_blk.group(1)
+            if len(bid_txt) > 10:
+                raise ErroCarregamentoGurub("indice de bloco grande demais")
+            bid = int(bid_txt)
             if bid != len(blocos):
                 raise ErroCarregamentoGurub(
                     f"bloco fora de sequencia: esperado BLOCK {len(blocos):04d}, "
@@ -696,11 +897,14 @@ def _validar_codeblocks(
                 f"instrucao malformada em BLOCK {bloco_atual.id_bloco:04d}: "
                 f"'{linha[:60]}'"
             )
-        pc = int(m_ins.group(1))
-        opcode = m_ins.group(2)
-        op_bruto = m_ins.group(3)
-        linha_src = int(m_ins.group(4))
-        coord_id = int(m_ins.group(5))
+        pc_txt, opcode, op_bruto, linha_txt, coord_txt = m_ins.groups()
+        if len(pc_txt) > 10 or len(linha_txt) > 10 or len(coord_txt) > 10:
+            raise ErroCarregamentoGurub(
+                f"numero de metadado grande demais em BLOCK {bloco_atual.id_bloco:04d}"
+            )
+        pc = int(pc_txt)
+        linha_src = int(linha_txt)
+        coord_id = int(coord_txt)
 
         if pc != len(bloco_atual.instrucoes):
             raise ErroCarregamentoGurub(
@@ -744,7 +948,7 @@ def _validar_codeblocks(
     if not blocos:
         raise ErroCarregamentoGurub("[CODEBLOCKS] nao contem nenhum bloco")
 
-    # Segunda passagem: validar saltos, referencias entre blocos e blocos nao vazios
+    # Segunda passagem: validar saltos, referencias entre blocos e fluxo de pilha
     total_blocos = len(blocos)
     for bloco in blocos:
         n_instr = len(bloco.instrucoes)
@@ -784,6 +988,8 @@ def _validar_codeblocks(
                         f"DECL_FUNC em BLOCK {bloco.id_bloco:04d}:{pc:04d} "
                         f"aponta para bloco {alvo_blk} que nao e 'funcao'"
                     )
+
+        _verificar_fluxo_bloco(bloco, limites)
 
     return blocos
 

@@ -3,6 +3,7 @@ Serializador do formato de bytecode GuruByte (.gurub) v0.1.1.
 
 Formato textual UTF-8 estruturado em 5 secoes canonicas ([HEADER], [CONTEXT],
 [CONSTANTS], [CODEBLOCKS], [FOOTER]), sem uso de pickle, eval ou exec.
+Linhas sao separadas exclusivamente por '\\n'.
 O rodape registra Checksum (SHA-256) e Authorship (sem chamar autoria de assinatura).
 """
 
@@ -11,8 +12,10 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import os
+import tempfile
 from pathlib import Path
-from typing import Any, Union
+from typing import Any, Optional, Union
 
 from .. import __version__ as GURUDEV_VERSION
 from ..erros import GuruDevError
@@ -24,10 +27,18 @@ GURUB_ENCODING = "UTF-8"
 GURUB_COMPILADOR = "GuruCompiler v0.3 (GuruMatrix 5D Ready)"
 AUTORIA_PADRAO = "Hubstry-DeepTech / GuruDev"
 
+MAX_DIGITOS_INT = 4_300
+_LIMITE_INT_ABS = 10**MAX_DIGITOS_INT
+
 
 def caminho_gurub_padrao(caminho_fonte: Union[str, Path]) -> Path:
     """Devolve o caminho .gurub ao lado do fonte, com o mesmo nome."""
     return Path(caminho_fonte).with_suffix(".gurub")
+
+
+def excede_limite_digitos_int(valor: int) -> bool:
+    """Verifica sem chamar str() se um inteiro tem mais de MAX_DIGITOS_INT digitos."""
+    return abs(valor) >= _LIMITE_INT_ABS
 
 
 def _serializar_constante(valor: Any) -> str:
@@ -36,6 +47,10 @@ def _serializar_constante(valor: Any) -> str:
     if isinstance(valor, bool):
         return "bool true" if valor else "bool false"
     if isinstance(valor, int):
+        if excede_limite_digitos_int(valor):
+            raise GuruDevError(
+                f"literal inteiro excede o limite de {MAX_DIGITOS_INT} dígitos"
+            )
         return f"int {valor}"
     if isinstance(valor, float):
         if not math.isfinite(valor):
@@ -84,6 +99,14 @@ def calcular_sha256_corpo(texto_sem_footer: str) -> str:
     return hashlib.sha256(texto_sem_footer.encode("utf-8")).hexdigest()
 
 
+def _limpar_campo_linha(texto: Optional[str], padrao: str) -> str:
+    """Remove apenas '\\n' (preservando separadores Unicode) e espacos/tabs ASCII."""
+    if texto is None:
+        return padrao
+    limpo = texto.replace("\n", " ").strip(" \t")
+    return limpo if limpo else padrao
+
+
 def serializar_gurub(modulo: ModuloGurub) -> str:
     """Serializa um ModuloGurub para o formato textual .gurub v0.1.1 com SHA-256."""
     linhas: list[str] = []
@@ -95,7 +118,8 @@ def serializar_gurub(modulo: ModuloGurub) -> str:
     linhas.append(f"Encoding: {GURUB_ENCODING}")
     linhas.append(f"Compiler: {GURUB_COMPILADOR}")
     if modulo.fonte:
-        linhas.append(f"Source: {Path(modulo.fonte).name}")
+        nome_fonte = Path(modulo.fonte).name.replace("\n", " ")
+        linhas.append(f"Source: {nome_fonte}")
     linhas.append("")
 
     # 2. [CONTEXT]
@@ -135,10 +159,9 @@ def serializar_gurub(modulo: ModuloGurub) -> str:
     digest = calcular_sha256_corpo(corpo)
     modulo.checksum = digest
 
-    # 5. [FOOTER] — traz Authorship e SHA-256, sem chamar autoria de assinatura
-    autoria_limpa = " ".join((modulo.autoria or AUTORIA_PADRAO).splitlines()).strip()
-    if not autoria_limpa:
-        autoria_limpa = AUTORIA_PADRAO
+    # 5. [FOOTER] — traz Authorship e SHA-256, sem chamar autoria de assinatura.
+    # Preserva separadores Unicode (U+2028, U+2029, U+0085, etc.) em Authorship.
+    autoria_limpa = _limpar_campo_linha(modulo.autoria, AUTORIA_PADRAO)
     rodape = "\n".join(
         [
             "[FOOTER]",
@@ -153,8 +176,28 @@ def serializar_gurub(modulo: ModuloGurub) -> str:
 
 
 def escrever_gurub(modulo: ModuloGurub, caminho_destino: Union[str, Path]) -> Path:
-    """Serializa e grava o modulo .gurub em disco (UTF-8)."""
+    """Serializa e grava o modulo .gurub de forma atomica (UTF-8 binario)."""
     destino = Path(caminho_destino)
-    conteudo = serializar_gurub(modulo)
-    destino.write_text(conteudo, encoding="utf-8")
+    dados = serializar_gurub(modulo).encode("utf-8")
+    tmp_path: Union[str, None] = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="wb",
+            dir=destino.parent,
+            prefix=f".{destino.name}.",
+            suffix=".tmp",
+            delete=False,
+        ) as tmp:
+            tmp_path = tmp.name
+            tmp.write(dados)
+            tmp.flush()
+            os.fsync(tmp.fileno())
+        os.replace(tmp_path, destino)
+        tmp_path = None
+    finally:
+        if tmp_path is not None:
+            try:
+                os.unlink(tmp_path)
+            except OSError:
+                pass
     return destino

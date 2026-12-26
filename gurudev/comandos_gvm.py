@@ -217,19 +217,23 @@ def cmd_compilar(args: Sequence[str]) -> int:
 
 
 def _ajuda_executar() -> None:
-    print("Uso: gurudev executar <arquivo.gurub> [opcoes] [-- args_do_programa...]")
-    print("Opcoes:")
+    print("Uso: gurudev executar [opcoes] <arquivo.gurub> [args_do_programa...]")
+    print("Opcoes (devem vir antes do arquivo .gurub):")
     print("  --rastro                Exibe resumo do rastreio na GuruMatrix")
     print("  --max-recursao N        Limite de profundidade de chamadas na GVM")
     print("  -h, --help              Mostra esta ajuda")
 
 
 def cmd_executar(args: Sequence[str]) -> int:
-    """Carrega com seguranca e executa um arquivo .gurub na GVM."""
+    """Carrega com seguranca e executa um arquivo .gurub na GVM.
+
+    Opcoes da GVM devem preceder o caminho do .gurub; tudo o que vier depois
+    do arquivo pertence integralmente aos argumentos do programa.
+    """
     lista = list(args)
-    if not lista or lista[0] in ("-h", "--help"):
+    if not lista:
         _ajuda_executar()
-        return 0 if (lista and lista[0] in ("-h", "--help")) else 1
+        return 1
 
     caminho: Optional[str] = None
     rastrear = False
@@ -240,40 +244,23 @@ def cmd_executar(args: Sequence[str]) -> int:
     try:
         while i < len(lista):
             tok = lista[i]
-            if tok == "--":
-                args_programa.extend(lista[i + 1 :])
-                break
-            if caminho is not None:
-                # Apos o caminho do .gurub, aceita flags da GVM antes de '--' ou
-                # argumentos do programa se nao comecarem com flag conhecida.
-                if tok == "--rastro":
-                    rastrear = True
-                    i += 1
-                elif tok == "--max-recursao":
-                    val, i = _extrair_valor_opcao(lista, i, tok)
-                    if not val.isdigit() or int(val) <= 0:
-                        return _erro("--max-recursao exige inteiro positivo")
-                    max_recursao = int(val)
-                elif tok in ("-h", "--help"):
-                    _ajuda_executar()
-                    return 0
-                else:
-                    args_programa.append(tok)
-                    i += 1
+            if tok in ("-h", "--help"):
+                _ajuda_executar()
+                return 0
+            if tok == "--rastro":
+                rastrear = True
+                i += 1
+            elif tok == "--max-recursao":
+                val, i = _extrair_valor_opcao(lista, i, tok)
+                if not (val.isascii() and val.isdigit()) or int(val) <= 0:
+                    return _erro("--max-recursao exige inteiro positivo")
+                max_recursao = int(val)
+            elif tok.startswith("-"):
+                return _erro(f"opcao desconhecida em executar: '{tok}'")
             else:
-                if tok == "--rastro":
-                    rastrear = True
-                    i += 1
-                elif tok == "--max-recursao":
-                    val, i = _extrair_valor_opcao(lista, i, tok)
-                    if not val.isdigit() or int(val) <= 0:
-                        return _erro("--max-recursao exige inteiro positivo")
-                    max_recursao = int(val)
-                elif tok.startswith("-"):
-                    return _erro(f"opcao desconhecida em executar: '{tok}'")
-                else:
-                    caminho = tok
-                    i += 1
+                caminho = tok
+                args_programa = list(lista[i + 1 :])
+                break
 
         if not caminho:
             return _erro("especifique um arquivo .gurub")

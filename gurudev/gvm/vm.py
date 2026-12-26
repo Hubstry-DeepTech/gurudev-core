@@ -4,10 +4,10 @@ GVM — Maquina Virtual de Pilha da linguagem GuruDev.
 Executa modulos compilados (.gurub / ModuloGurub) utilizando quadros de chamada
 proprios (sem recursao do Python para chamadas entre funcoes GuruDev).
 
-Reaproveita diretamente as regras de valor, tipo, validacao de indice, ambiente
-e tabela de funcoes/metodos nativos de gurudev.interpreter, gurudev.nativas e
-gurudev.instancia, sem duplica-las. Novas funcoes nativas adicionadas em
-Builtins.registro() funcionam automaticamente sem alterar a GVM.
+Reaproveita diretamente as regras de valor, tipo, validacao de indice, limite de
+recursao, ambiente e tabela de funcoes/metodos nativos de gurudev.interpreter,
+gurudev.nativas e gurudev.instancia, sem duplica-las. Novas funcoes nativas
+adicionadas em Builtins.registro() funcionam automaticamente sem alterar a GVM.
 """
 
 from __future__ import annotations
@@ -43,6 +43,16 @@ class _LinhaRef:
         self.lineno = lineno
 
 
+def _erro_bytecode(detalhe: str) -> GuruDevError:
+    """Padroniza erros de invariante de bytecode sem expor texto interno do Python."""
+    return GuruDevError(f"bytecode inválido: {detalhe}")
+
+
+def _exigir_pilha(pilha: List[Any], minimo: int, contexto: str) -> None:
+    if len(pilha) < minimo:
+        raise _erro_bytecode(f"pilha insuficiente em {contexto}")
+
+
 def _eh_sair_programa(exc: BaseException) -> bool:
     """Identifica excecao SairPrograma por nome de classe na hierarquia (MRO)."""
     return any(cls.__name__ == "SairPrograma" for cls in type(exc).__mro__)
@@ -58,6 +68,11 @@ def _codigo_sair_programa(exc: BaseException) -> int:
         return int(bruto)
     except (TypeError, ValueError):
         return 1
+
+
+def _limite_recursao_interpretador() -> int:
+    """Le dinamicamente o limite de recursao de Interpreter, sem numero fixo."""
+    return int(Interpreter.MAX_RECURSAO)
 
 
 def _obter_nativas(argumentos: List[str]) -> Dict[str, Any]:
@@ -114,10 +129,16 @@ class ResultadoExecucao:
     rastro: List[Tuple[int, int, str, int, int]] = field(default_factory=list)
 
 
-class GVM:
-    """Maquina virtual de pilha da linguagem GuruDev."""
+class _MetaGVM(type):
+    """Mantem GVM.MAX_RECURSAO sincronizado com Interpreter.MAX_RECURSAO."""
 
-    MAX_RECURSAO = Interpreter.MAX_RECURSAO
+    @property
+    def MAX_RECURSAO(cls) -> int:
+        return _limite_recursao_interpretador()
+
+
+class GVM(metaclass=_MetaGVM):
+    """Maquina virtual de pilha da linguagem GuruDev."""
 
     def __init__(
         self,
@@ -126,8 +147,8 @@ class GVM:
         rastrear: bool = False,
         max_instrucoes: Optional[int] = None,
     ) -> None:
-        self.max_recursao = (
-            self.MAX_RECURSAO if max_recursao is None else int(max_recursao)
+        self._max_recursao_explicito: Optional[int] = (
+            None if max_recursao is None else int(max_recursao)
         )
         self.argumentos: List[str] = list(argumentos) if argumentos is not None else []
         self.rastrear = bool(rastrear)
@@ -152,6 +173,17 @@ class GVM:
         self._instrucoes_executadas: int = 0
         self._contagem_coords: Dict[int, int] = {}
         self._rastro: List[Tuple[int, int, str, int, int]] = []
+
+    @property
+    def max_recursao(self) -> int:
+        """Retorna o limite explicito ou le Interpreter.MAX_RECURSAO dinamicamente."""
+        if self._max_recursao_explicito is not None:
+            return self._max_recursao_explicito
+        return _limite_recursao_interpretador()
+
+    @max_recursao.setter
+    def max_recursao(self, valor: Optional[int]) -> None:
+        self._max_recursao_explicito = None if valor is None else int(valor)
 
     def _atualizar_regras_env(self, env: Ambiente) -> None:
         self._regras.env = env
@@ -195,7 +227,7 @@ class GVM:
     ) -> ResultadoExecucao:
         """Executa um ModuloGurub do inicio ao fim e devolve ResultadoExecucao."""
         if not modulo.blocos or modulo.blocos[0].tipo != "modulo":
-            raise GuruDevError("modulo .gurub sem bloco principal valido")
+            raise _erro_bytecode("modulo sem bloco principal valido")
 
         args_exec = list(self.argumentos) if argumentos is None else list(argumentos)
         self.argumentos = args_exec
@@ -237,7 +269,7 @@ class GVM:
             elif isinstance(exc, (KeyboardInterrupt, SystemExit)):
                 raise
             else:
-                raise GuruDevError(f"erro interno na GVM: {exc}") from exc
+                raise _erro_bytecode("falha interna de execucao") from None
 
         contagem_final: Dict[Coordenada5D, int] = {}
         for cid, total in self._contagem_coords.items():
@@ -262,7 +294,7 @@ class GVM:
 
     def _iniciar_chamada_funcao(
         self,
-        fn: FuncaoValor,
+        fn: Any,
         args: List[Any],
         caso: Optional[str] = None,
     ) -> Optional[Tuple[bool, Any]]:
@@ -271,12 +303,15 @@ class GVM:
         Se for nativa, executa e retorna (True, resultado).
         Se for funcao GuruDev, empilha quadro proprio e retorna None.
         """
+        if not isinstance(fn, FuncaoValor):
+            raise _erro_bytecode("alvo de chamada nao e uma funcao valida")
+
         if fn.nativa is not None:
             return True, self._chamar_nativa(fn.nativa, args)
 
         bloco_fn = fn.definicao
         if not isinstance(bloco_fn, BlocoCodigo):
-            raise GuruDevError(f"funcao '{fn.nome}' invalida na GVM")
+            raise _erro_bytecode(f"definicao da funcao '{fn.nome}' invalida")
 
         if self._profundidade_chamada >= self.max_recursao:
             raise GuruDevError("profundidade maxima de recursao excedida")
@@ -354,6 +389,11 @@ class GVM:
                 ligacao.call_env.decl(p.nome, val, tipo=p.tipo)
                 ligacao.indice_param += 1
             elif p.padrao_bloco is not None:
+                if not (
+                    isinstance(p.padrao_bloco, int)
+                    and 0 <= p.padrao_bloco < len(self._modulo.blocos)
+                ):
+                    raise _erro_bytecode("bloco de valor padrao fora dos limites")
                 quadro_fn.ligacao_pendente = ligacao
                 bloco_padrao = self._modulo.blocos[p.padrao_bloco]
                 quadro_pad = QuadroChamada(
@@ -401,6 +441,8 @@ class GVM:
                 if res is not None:
                     return res[1]
                 self._executar_laco(nivel_parada=nivel_base)
+                if len(self._pilha) <= altura_pilha:
+                    raise _erro_bytecode("retorno ausente na pilha de callback")
                 return self._pilha.pop()
             except BaseException as exc:
                 while len(self._quadros) > nivel_base:
@@ -434,8 +476,8 @@ class GVM:
             quadro = quadros[-1]
             self.env = quadro.env
             instrs = quadro.bloco.instrucoes
-            if quadro.pc >= len(instrs):
-                raise GuruDevError(
+            if not 0 <= quadro.pc < len(instrs):
+                raise _erro_bytecode(
                     f"fim inesperado do bloco '{quadro.bloco.nome}' sem HALT/RETURN"
                 )
             instr = instrs[quadro.pc]
@@ -463,15 +505,25 @@ class GVM:
             linha = instr.linha
 
             if op == "LOAD":
+                if not (
+                    isinstance(arg, int)
+                    and not isinstance(arg, bool)
+                    and 0 <= arg < len(constantes)
+                ):
+                    raise _erro_bytecode("indice de constante fora dos limites")
                 pilha.append(constantes[arg])
 
             elif op == "POP":
+                _exigir_pilha(pilha, 1, "POP")
                 pilha.pop()
 
             elif op == "TO_BOOL":
+                _exigir_pilha(pilha, 1, "TO_BOOL")
                 pilha[-1] = bool(pilha[-1])
 
             elif op == "HALT":
+                if quadro.eh_funcao or quadro.eh_padrao:
+                    raise _erro_bytecode("HALT fora do bloco principal")
                 quadros.pop()
                 if quadros:
                     self.env = quadros[-1].env
@@ -482,12 +534,18 @@ class GVM:
 
             elif op == "EXIT_SCOPE":
                 if quadro.env.pai is None:
-                    raise GuruDevError("erro interno: EXIT_SCOPE sem escopo pai")
+                    raise _erro_bytecode("EXIT_SCOPE sem escopo aberto")
                 quadro.env = quadro.env.pai
                 self.env = quadro.env
 
             elif op == "DECL_VAR":
-                val = pilha.pop() if arg["tem_valor"] else None
+                if not isinstance(arg, dict):
+                    raise _erro_bytecode("operando invalido em DECL_VAR")
+                if arg["tem_valor"]:
+                    _exigir_pilha(pilha, 1, "DECL_VAR")
+                    val = pilha.pop()
+                else:
+                    val = None
                 permitir_nulo = (not arg["tem_valor"]) or bool(arg["literal_nulo"])
                 self._verificar_tipo(
                     arg["tipo"],
@@ -509,6 +567,9 @@ class GVM:
                     self.recipients[arg["nome"]] = val
 
             elif op == "STORE_VAR":
+                if not isinstance(arg, dict):
+                    raise _erro_bytecode("operando invalido em STORE_VAR")
+                _exigir_pilha(pilha, 1, "STORE_VAR")
                 val = pilha.pop()
                 nome = arg["nome"]
                 caso = arg["caso"]
@@ -540,39 +601,73 @@ class GVM:
                 pilha.append(self._carregar_identificador(arg, quadro.env))
 
             elif op == "DECL_FUNC":
-                bloco_fn = blocos[arg["bloco"]]
+                if not isinstance(arg, dict):
+                    raise _erro_bytecode("operando invalido em DECL_FUNC")
+                bid = arg.get("bloco")
+                if not (
+                    isinstance(bid, int)
+                    and not isinstance(bid, bool)
+                    and 0 < bid < len(blocos)
+                    and blocos[bid].tipo == "funcao"
+                ):
+                    raise _erro_bytecode("bloco de funcao invalido em DECL_FUNC")
+                bloco_fn = blocos[bid]
                 quadro.env.funcs[bloco_fn.nome] = bloco_fn
                 if arg["caso"] == "VOC":
                     self.call_log.append(bloco_fn.nome)
 
             elif op == "BINARY_OP":
+                _exigir_pilha(pilha, 2, "BINARY_OP")
                 right = pilha.pop()
                 left = pilha.pop()
                 pilha.append(self._executar_binaria(arg, left, right, linha))
 
             elif op == "COMPARE":
+                _exigir_pilha(pilha, 2, "COMPARE")
                 right = pilha.pop()
                 left = pilha.pop()
                 pilha.append(self._executar_comparacao(arg, left, right, linha))
 
             elif op == "UNARY_OP":
+                _exigir_pilha(pilha, 1, "UNARY_OP")
                 val = pilha.pop()
                 pilha.append(self._executar_unaria(arg, val, linha))
 
             elif op == "JUMP":
+                if not (
+                    isinstance(arg, int)
+                    and not isinstance(arg, bool)
+                    and 0 <= arg < len(instrs)
+                ):
+                    raise _erro_bytecode("destino de JUMP fora dos limites")
                 quadro.pc = arg
 
             elif op == "JUMP_IF_FALSE":
+                _exigir_pilha(pilha, 1, "JUMP_IF_FALSE")
+                if not (
+                    isinstance(arg, int)
+                    and not isinstance(arg, bool)
+                    and 0 <= arg < len(instrs)
+                ):
+                    raise _erro_bytecode("destino de JUMP_IF_FALSE fora dos limites")
                 cond = pilha.pop()
                 if not cond:
                     quadro.pc = arg
 
             elif op == "JUMP_IF_TRUE":
+                _exigir_pilha(pilha, 1, "JUMP_IF_TRUE")
+                if not (
+                    isinstance(arg, int)
+                    and not isinstance(arg, bool)
+                    and 0 <= arg < len(instrs)
+                ):
+                    raise _erro_bytecode("destino de JUMP_IF_TRUE fora dos limites")
                 cond = pilha.pop()
                 if cond:
                     quadro.pc = arg
 
             elif op == "ITER_INIT":
+                _exigir_pilha(pilha, 1, "ITER_INIT")
                 iteravel = pilha.pop()
                 if isinstance(iteravel, (list, str, dict)) and not isinstance(
                     iteravel, EspacoDeClasse
@@ -583,6 +678,14 @@ class GVM:
                     raise GuruDevError(f"{_nome_tipo(iteravel)} nao e iteravel{sufixo}")
 
             elif op == "ITER_NEXT":
+                if not quadro.iteradores:
+                    raise _erro_bytecode("ITER_NEXT sem iterador ativo")
+                if not (
+                    isinstance(arg, int)
+                    and not isinstance(arg, bool)
+                    and 0 <= arg < len(instrs)
+                ):
+                    raise _erro_bytecode("destino de ITER_NEXT fora dos limites")
                 it = quadro.iteradores[-1]
                 try:
                     item = next(it)
@@ -592,26 +695,36 @@ class GVM:
                     quadro.pc = arg
 
             elif op == "ITER_POP":
+                if not quadro.iteradores:
+                    raise _erro_bytecode("ITER_POP sem iterador ativo")
                 quadro.iteradores.pop()
 
             elif op == "FLOW_ERROR":
                 raise GuruDevError(arg)
 
             elif op == "BUILD_ARRAY":
-                qtd = arg
-                if qtd:
-                    elems = pilha[-qtd:]
-                    del pilha[-qtd:]
+                if not (
+                    isinstance(arg, int) and not isinstance(arg, bool) and arg >= 0
+                ):
+                    raise _erro_bytecode("quantidade invalida em BUILD_ARRAY")
+                _exigir_pilha(pilha, arg, "BUILD_ARRAY")
+                if arg:
+                    elems = pilha[-arg:]
+                    del pilha[-arg:]
                 else:
                     elems = []
                 pilha.append(elems)
 
             elif op == "BUILD_OBJECT":
-                qtd = arg
+                if not (
+                    isinstance(arg, int) and not isinstance(arg, bool) and arg >= 0
+                ):
+                    raise _erro_bytecode("quantidade invalida em BUILD_OBJECT")
+                _exigir_pilha(pilha, 2 * arg, "BUILD_OBJECT")
                 objeto: Dict[str, Any] = {}
-                if qtd:
-                    pares = pilha[-2 * qtd :]
-                    del pilha[-2 * qtd :]
+                if arg:
+                    pares = pilha[-2 * arg :]
+                    del pilha[-2 * arg :]
                     sufixo = f" (linha {linha})" if linha else ""
                     for i in range(0, len(pares), 2):
                         chave = pares[i]
@@ -625,6 +738,7 @@ class GVM:
                 pilha.append(objeto)
 
             elif op == "LOAD_INDEX":
+                _exigir_pilha(pilha, 2, "LOAD_INDEX")
                 indice = pilha.pop()
                 alvo = pilha.pop()
                 self._validar_indice(alvo, indice, linha)
@@ -637,6 +751,7 @@ class GVM:
                 self._recusar_imutavel(arg, linha, quadro.env)
 
             elif op == "CHECK_INDEX_WRITE":
+                _exigir_pilha(pilha, 2, "CHECK_INDEX_WRITE")
                 alvo = pilha[-2]
                 indice = pilha[-1]
                 self._validar_indice(alvo, indice, linha)
@@ -647,17 +762,34 @@ class GVM:
                     )
 
             elif op == "STORE_INDEX":
+                _exigir_pilha(pilha, 3, "STORE_INDEX")
                 valor = pilha.pop()
                 indice = pilha.pop()
                 alvo = pilha.pop()
-                alvo[indice] = valor
+                if isinstance(alvo, list):
+                    if not (
+                        isinstance(indice, int)
+                        and not isinstance(indice, bool)
+                        and 0 <= indice < len(alvo)
+                    ):
+                        raise _erro_bytecode("indice invalido em STORE_INDEX")
+                    alvo[indice] = valor
+                elif isinstance(alvo, dict) and not isinstance(alvo, EspacoDeClasse):
+                    if not isinstance(indice, str):
+                        raise _erro_bytecode("chave invalida em STORE_INDEX")
+                    alvo[indice] = valor
+                else:
+                    raise _erro_bytecode("alvo invalido em STORE_INDEX")
 
             elif op == "LOAD_PROP":
+                _exigir_pilha(pilha, 1, "LOAD_PROP")
                 _recusar_nome_interno(arg)
                 obj = pilha.pop()
                 pilha.append(self._ler_propriedade(obj, arg))
 
             elif op == "LOAD_PROP_VAR":
+                if not isinstance(arg, dict):
+                    raise _erro_bytecode("operando invalido em LOAD_PROP_VAR")
                 prop = arg["propriedade"]
                 nome_obj = arg["objeto"]
                 _recusar_nome_interno(prop)
@@ -669,6 +801,9 @@ class GVM:
                 pilha.append(self._ler_propriedade(obj, prop))
 
             elif op == "STORE_PROP":
+                if not isinstance(arg, dict):
+                    raise _erro_bytecode("operando invalido em STORE_PROP")
+                _exigir_pilha(pilha, 2, "STORE_PROP")
                 val = pilha.pop()
                 obj = pilha.pop()
                 prop = arg["propriedade"]
@@ -688,6 +823,8 @@ class GVM:
                     )
 
             elif op == "RESOLVE_CALLABLE":
+                if not isinstance(arg, dict):
+                    raise _erro_bytecode("operando invalido em RESOLVE_CALLABLE")
                 nome = arg["nome"]
                 caso = arg["caso"]
                 if caso == "VOC":
@@ -702,7 +839,14 @@ class GVM:
                 pilha.append(fn)
 
             elif op == "CALL":
+                if not isinstance(arg, dict):
+                    raise _erro_bytecode("operando invalido em CALL")
                 argc = arg["argc"]
+                if not (
+                    isinstance(argc, int) and not isinstance(argc, bool) and argc >= 0
+                ):
+                    raise _erro_bytecode("argc invalido em CALL")
+                _exigir_pilha(pilha, argc + 1, "CALL")
                 caso = arg["caso"]
                 if argc:
                     args = pilha[-argc:]
@@ -715,6 +859,8 @@ class GVM:
                     pilha.append(res[1])
 
             elif op == "CHECK_METHOD_NAME":
+                if not isinstance(arg, dict):
+                    raise _erro_bytecode("operando invalido em CHECK_METHOD_NAME")
                 _recusar_nome_interno(arg["metodo"])
                 if arg["eh_id_super"] and self._eh_super("super", quadro.env):
                     raise GuruDevError(
@@ -722,6 +868,8 @@ class GVM:
                     )
 
             elif op == "LOAD_METHOD_RECEIVER":
+                if not isinstance(arg, dict):
+                    raise _erro_bytecode("operando invalido em LOAD_METHOD_RECEIVER")
                 _recusar_nome_interno(arg["metodo"])
                 if self._eh_super(arg["objeto"], quadro.env):
                     raise GuruDevError(
@@ -730,7 +878,14 @@ class GVM:
                 pilha.append(quadro.env.get(arg["objeto"]))
 
             elif op == "CALL_METHOD":
+                if not isinstance(arg, dict):
+                    raise _erro_bytecode("operando invalido em CALL_METHOD")
                 argc = arg["argc"]
+                if not (
+                    isinstance(argc, int) and not isinstance(argc, bool) and argc >= 0
+                ):
+                    raise _erro_bytecode("argc invalido em CALL_METHOD")
+                _exigir_pilha(pilha, argc + 1, "CALL_METHOD")
                 if argc:
                     args = pilha[-argc:]
                     del pilha[-argc:]
@@ -750,15 +905,18 @@ class GVM:
                     pilha.append(res[1])
 
             elif op == "RETURN":
+                _exigir_pilha(pilha, 1, "RETURN")
                 valor_ret = pilha.pop()
                 self._processar_retorno(quadro, valor_ret)
 
             else:
-                raise GuruDevError(f"opcode desconhecido na GVM: {op}")
+                raise _erro_bytecode(f"opcode desconhecido '{op}'")
 
     def _processar_retorno(self, quadro: QuadroChamada, valor_ret: Any) -> None:
         if quadro.eh_padrao:
             self._quadros.pop()
+            if not self._quadros or self._quadros[-1].ligacao_pendente is None:
+                raise _erro_bytecode("retorno de valor padrao sem quadro chamador")
             chamador = self._quadros[-1]
             lig = chamador.ligacao_pendente
             assert lig is not None
@@ -888,7 +1046,7 @@ class GVM:
         except (OverflowError, MemoryError) as exc:
             sufixo = f" (linha {linha})" if linha else ""
             raise GuruDevError(f"estouro aritmetico{sufixo}") from exc
-        raise GuruDevError(f"operador desconhecido: {op}")
+        raise _erro_bytecode(f"operador binario desconhecido '{op}'")
 
     def _executar_comparacao(self, op: str, left: Any, right: Any, linha: int) -> bool:
         if op == "==":
@@ -908,7 +1066,7 @@ class GVM:
             return bool(left <= right)
         if op == ">=":
             return bool(left >= right)
-        raise GuruDevError(f"operador desconhecido: {op}")
+        raise _erro_bytecode(f"operador de comparacao desconhecido '{op}'")
 
     def _executar_unaria(self, op: str, val: Any, linha: int) -> Any:
         if op == "-":
@@ -917,4 +1075,4 @@ class GVM:
             return -val
         if op == "!":
             return not val
-        raise GuruDevError(f"operador unario desconhecido: {op}")
+        raise _erro_bytecode(f"operador unario desconhecido '{op}'")
