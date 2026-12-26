@@ -105,6 +105,10 @@ def executar(codigo, tempo_limite=None):
                     "-m",
                     "gurudev.cli",
                     "run",
+                    # Codigo gerado por IA nao le, nao grava e nao importa
+                    # nada fora da pasta temporaria.
+                    "--sem-arquivos",
+                    f"--raiz-arquivos={pasta}",
                  str(arquivo)],
                 cwd=RAIZ,
                 env=ambiente,

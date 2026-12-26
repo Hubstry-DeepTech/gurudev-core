@@ -180,6 +180,24 @@ def test_executor_recusa_subescrita_mesmo_chamado_direto():
     assert r["erro"].startswith("POL-01")
 
 
+def test_executor_nao_da_acesso_a_arquivos(tmp_path):
+    segredo = tmp_path / "segredo.txt"
+    segredo.write_text("CONTEUDO_SECRETO", encoding="utf-8")
+    modulo = tmp_path / "fora.guru"
+    modulo.write_text('escrever("CONTEUDO_SECRETO");', encoding="utf-8")
+    novo = tmp_path / "novo.txt"
+    for codigo in (
+        f'escrever(ler_arquivo("{segredo.as_posix()}"));',
+        f'escrever_arquivo("{novo.as_posix()}", "x");',
+        f'anexar_arquivo("{novo.as_posix()}", "x");',
+        f'importar "{modulo.as_posix()}" como m;',
+    ):
+        r = executor.executar(codigo)
+        assert r["executado"] and not r["ok"]
+        assert "CONTEUDO_SECRETO" not in r["saida"]
+    assert not novo.exists()
+
+
 def test_pol03_pergunta_longa_recusada():
     r = assistente_com("nao deveria ser chamado").responder(
         "a" * (politica.MAX_PERGUNTA + 1)
