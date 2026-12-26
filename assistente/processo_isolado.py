@@ -62,6 +62,20 @@ def _limites_posix(cpu, plataforma, mod_resource=None):
     return aplicados
 
 
+# Marcas de JOBOBJECT_BASIC_LIMIT_INFORMATION e unidade do tempo de CPU.
+JOB_TEMPO, JOB_PROCESSOS, JOB_MEMORIA = 0x2, 0x8, 0x100
+CEM_NS = 10_000_000  # unidades de 100 ns em um segundo
+
+
+def _conferir_job(cpu, marcas, tempo, memoria, processos):
+    """Compara o que o Windows informa com o pedido: marca e valor de cada um."""
+    return {
+        "memoria": bool(marcas & JOB_MEMORIA) and memoria == MEMORIA,
+        "cpu": bool(marcas & JOB_TEMPO) and tempo == cpu * CEM_NS,
+        "processos": bool(marcas & JOB_PROCESSOS) and processos == 1,
+    }
+
+
 def _limites_windows(cpu):
     """Coloca o proprio processo num job object com limites."""
     import ctypes
@@ -90,8 +104,6 @@ def _limites_windows(cpu):
             ("PeakJobMemoryUsed", ctypes.c_size_t),
         ]
 
-    tempo, processos, memoria = 0x2, 0x8, 0x100
-    marcas = tempo | processos | memoria
     classe_estendida = 9
     k = ctypes.WinDLL("kernel32", use_last_error=True)
     k.CreateJobObjectW.restype = wintypes.HANDLE
@@ -116,8 +128,8 @@ def _limites_windows(cpu):
     if not job:
         return {}
     pedido = Estendido()
-    pedido.Basico.LimitFlags = marcas
-    pedido.Basico.PerProcessUserTimeLimit = cpu * 10_000_000  # em 100 ns
+    pedido.Basico.LimitFlags = JOB_TEMPO | JOB_PROCESSOS | JOB_MEMORIA
+    pedido.Basico.PerProcessUserTimeLimit = cpu * CEM_NS
     pedido.Basico.ActiveProcessLimit = 1
     pedido.ProcessMemoryLimit = MEMORIA
     tamanho = ctypes.sizeof(pedido)
@@ -133,12 +145,13 @@ def _limites_windows(cpu):
         None, classe_estendida, ctypes.byref(lido), tamanho, None
     ):
         return {}
-    ativas = lido.Basico.LimitFlags
-    return {
-        "memoria": bool(ativas & memoria) and lido.ProcessMemoryLimit == MEMORIA,
-        "cpu": bool(ativas & tempo),
-        "processos": bool(ativas & processos) and lido.Basico.ActiveProcessLimit == 1,
-    }
+    return _conferir_job(
+        cpu,
+        lido.Basico.LimitFlags,
+        lido.Basico.PerProcessUserTimeLimit,
+        lido.ProcessMemoryLimit,
+        lido.Basico.ActiveProcessLimit,
+    )
 
 
 def faltantes(cpu, sem_memoria=False, plataforma=None, mod_resource=None):

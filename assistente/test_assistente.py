@@ -416,6 +416,30 @@ def test_limite_que_falha_ou_nao_pega_e_apontado(recurso, nome):
     assert _faltantes("linux", mentir_em=[recurso])[1] == [nome]
 
 
+def test_job_do_windows_confere_marca_e_valor_de_cada_limite():
+    certo = {
+        "marcas": 0x2 | 0x8 | 0x100,
+        "tempo": 6 * 10_000_000,
+        "memoria": 512 * 2**20,
+        "processos": 1,
+    }
+
+    def faltam(**troca):
+        lido = processo_isolado._conferir_job(6, **{**certo, **troca})
+        return [nome for nome, confirmado in lido.items() if not confirmado]
+
+    assert faltam() == []
+    # marca ativa com valor diferente do pedido, para mais ou para menos
+    for tempo in (0, 6, 5 * 10_000_000, 60 * 10_000_000):
+        assert faltam(tempo=tempo) == ["cpu"]
+    assert faltam(memoria=2**40) == ["memoria"]
+    assert faltam(processos=2) == ["processos"]
+    # valor certo com a marca desligada
+    assert faltam(marcas=0x8 | 0x100) == ["cpu"]
+    assert faltam(marcas=0x2 | 0x100) == ["processos"]
+    assert faltam(marcas=0x2 | 0x8) == ["memoria"]
+
+
 def test_macos_e_plataforma_desconhecida_falham_fechados():
     assert _faltantes("darwin")[1] == ["memoria"]
     assert _faltantes("darwin", sem_memoria=True)[1] == []
