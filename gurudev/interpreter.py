@@ -13,50 +13,20 @@ from .ast_nodes import AcessoIndice, AcessoPropriedade
 from .ast_nodes import DeclaracaoVariavel, DefinicaoFuncao
 from .ast_nodes import Identificador, Importacao, Literal, Node, Se
 from .erros import GuruDevError, SaidaPrograma
-from .nativas import ArrayMethods, Builtins, ObjectMethods, StringMethods, _iguais
+from .nativas import ArrayMethods, Builtins, ObjectMethods, StringMethods
 from .instancia import EspacoDeClasse, FuncaoValor, Instancia, Modulo
 from .sistema import Sistema
+from . import operadores as _op
 
 NATIVAS = Builtins.registro()
 # pi e euler: valem quando o programa nao declara variavel com o mesmo nome.
 CONSTANTES = {nome: v for nome, v in NATIVAS.items() if not callable(v)}
 
 
-def _eh_numero(v) -> bool:
-    """Retorna True se v for Int ou Float, excluindo Bool."""
-    return isinstance(v, (int, float)) and not isinstance(v, bool)
-
-
-def _nome_tipo(v) -> str:
-    """Retorna nome legivel do tipo GuruDev de um valor."""
-    if isinstance(v, bool):
-        return "Bool"
-    if isinstance(v, int):
-        return "Int"
-    if isinstance(v, float):
-        return "Float"
-    if isinstance(v, str):
-        return "String"
-    if isinstance(v, list):
-        return "Array"
-    if isinstance(v, dict):
-        return "Object"
-    if isinstance(v, Instancia):
-        return v.classe
-    if isinstance(v, FuncaoValor):
-        return "Funcao"
-    if isinstance(v, Modulo):
-        return "Modulo"
-    if v is None:
-        return "Void"
-    return type(v).__name__
-
-
-def _erro_operador(op, *valores, lineno=0) -> "GuruDevError":
-    """Cria GuruDevError descritivo com operador, tipos e linha."""
-    tipos = " e ".join(_nome_tipo(v) for v in valores)
-    sufixo = f" (linha {lineno})" if lineno else ""
-    return GuruDevError(f"operador '{op}' nao suportado para {tipos}{sufixo}")
+# Regras compartilhadas com a GVM (gurudev/operadores.py).
+_eh_numero = _op.eh_numero
+_nome_tipo = _op.nome_tipo
+_erro_operador = _op.erro_operador
 
 
 def _na_linha(n) -> str:
@@ -1381,27 +1351,7 @@ class Interpreter:
 
     def _validar_indice(self, alvo, indice, n):
         """Confere o tipo do indice e, em listas e textos, a posicao."""
-        if isinstance(alvo, (list, str)):
-            tipo = _nome_tipo(alvo)
-            if not isinstance(indice, int) or isinstance(indice, bool):
-                raise GuruDevError(
-                    f"indice de {tipo} deve ser Int, recebeu {_nome_tipo(indice)}"
-                    f"{_na_linha(n)}"
-                )
-            if not 0 <= indice < len(alvo):
-                raise GuruDevError(
-                    f"indice {Builtins._repr(indice)} fora dos limites: "
-                    f"{tipo} de tamanho {len(alvo)}{_na_linha(n)}"
-                )
-        elif isinstance(alvo, dict) and not isinstance(alvo, EspacoDeClasse):
-            if not isinstance(indice, str):
-                raise GuruDevError(
-                    f"chave de objeto deve ser String, recebeu {_nome_tipo(indice)}"
-                    f"{_na_linha(n)}"
-                )
-        else:
-            nome = "classe" if isinstance(alvo, EspacoDeClasse) else _nome_tipo(alvo)
-            raise GuruDevError(f"{nome} nao aceita acesso por indice{_na_linha(n)}")
+        _op.validar_indice(alvo, indice, getattr(n, "lineno", 0))
 
     def _x_AcessoIndice(self, n):
         alvo = self._e(n.alvo)
@@ -1458,57 +1408,10 @@ class Interpreter:
             return bool(self._e(n.direita))
         left = self._e(n.esquerda)
         right = self._e(n.direita)
-        lineno = getattr(n, "lineno", 0)
-        if op == "+":
-            if isinstance(left, str) or isinstance(right, str):
-                return Builtins._repr(left) + Builtins._repr(right)
-            if _eh_numero(left) and _eh_numero(right):
-                return left + right
-            if isinstance(left, list) and isinstance(right, list):
-                return list(left) + list(right)
-            raise _erro_operador(op, left, right, lineno=lineno)
-        if op in ("-", "*", "/", "%"):
-            if not (_eh_numero(left) and _eh_numero(right)):
-                raise _erro_operador(op, left, right, lineno=lineno)
-            if op == "-":
-                return left - right
-            if op == "*":
-                return left * right
-            if right == 0:
-                sufixo = f" (linha {lineno})" if lineno else ""
-                raise GuruDevError(f"divisao por zero{sufixo}")
-            if op == "/":
-                return left / right
-            return left % right
-        if op == "==":
-            return _iguais(left, right)
-        if op == "!=":
-            return not _iguais(left, right)
-        if op in ("<", ">", "<=", ">="):
-            mesmos_tipos = (_eh_numero(left) and _eh_numero(right)) or (
-                isinstance(left, str) and isinstance(right, str)
-            )
-            if not mesmos_tipos:
-                raise _erro_operador(op, left, right, lineno=lineno)
-            if op == "<":
-                return left < right
-            if op == ">":
-                return left > right
-            if op == "<=":
-                return left <= right
-            return left >= right
-        raise GuruDevError(f"operador desconhecido: {op}")
+        return _op.binario(op, left, right, getattr(n, "lineno", 0))
 
     def _x_OperacaoUnaria(self, n):
-        val = self._e(n.operando)
-        lineno = getattr(n, "lineno", 0)
-        if n.operador == "-":
-            if not _eh_numero(val):
-                raise _erro_operador("-", val, lineno=lineno)
-            return -val
-        if n.operador == "!":
-            return not val
-        raise GuruDevError(f"operador unario desconhecido: {n.operador}")
+        return _op.unario(n.operador, self._e(n.operando), getattr(n, "lineno", 0))
 
     def _x_AcessoPropriedade(self, n):
         _recusar_nome_interno(n.propriedade)
