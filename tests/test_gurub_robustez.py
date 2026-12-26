@@ -197,3 +197,67 @@ def test_invalidar_so_apaga_gurub_de_verdade(tmp_path):
     pasta = tmp_path / "pasta.gurub"
     pasta.mkdir()
     assert invalidar(pasta) is False and pasta.is_dir()
+
+
+@pytest.mark.parametrize("opcao", [False, True])
+def test_fonte_ausente_tambem_invalida(tmp_path, opcao):
+    fonte = tmp_path / "p.guru"
+    saida = tmp_path / ("outro.gurub" if opcao else "p.gurub")
+    args = ["compilar", *([f"--saida={saida}"] if opcao else []), fonte]
+    fonte.write_text("escrever(1);", encoding="utf-8")
+    assert _cli(*args).returncode == 0 and saida.exists()
+    fonte.unlink()
+    r = _cli(*args)
+    assert r.returncode == 1
+    assert "nao encontrado" in r.stdout and "removido" in r.stdout
+    assert os.listdir(tmp_path) == []
+    r = _cli(*args)  # sem artefato antigo: so o erro da fonte
+    assert r.returncode == 1 and "nao encontrado" in r.stdout
+    assert "removido" not in r.stdout and "aviso" not in r.stdout
+
+
+def test_fonte_ausente_preserva_arquivo_alheio(tmp_path):
+    alheio = tmp_path / "notas.gurub"
+    alheio.write_text("minhas notas", encoding="utf-8")
+    r = _cli("compilar", f"--saida={alheio}", tmp_path / "nao_existe.guru")
+    assert r.returncode == 1 and "DESATUALIZADO" not in r.stdout
+    assert alheio.read_text("utf-8") == "minhas notas"
+
+
+@pytest.mark.parametrize("fonte_existe", [False, True])
+def test_artefato_que_nao_pode_ser_removido_gera_aviso(
+    tmp_path, monkeypatch, capsys, fonte_existe
+):
+    from gurudev import cli
+
+    fonte = tmp_path / "p.guru"
+    destino = tmp_path / "p.gurub"
+    antigo = gravar(compilar_fonte("escrever(1);", "p.guru"), destino)
+    if fonte_existe:
+        fonte.write_text("Int x = ;", encoding="utf-8")
+
+    def negado(*a, **k):
+        raise PermissionError(13, "negado")
+
+    monkeypatch.setattr(gurub.os, "unlink", negado)
+    with pytest.raises(SystemExit) as fim:
+        cli._compilar([str(fonte)])
+    monkeypatch.undo()
+    texto = capsys.readouterr().out
+    assert fim.value.code == 1
+    assert "aviso: nao foi possivel remover" in texto and "DESATUALIZADO" in texto
+    assert str(destino) in texto and "removido." not in texto
+    assert destino.read_bytes() == antigo
+
+
+def test_artefato_que_nao_pode_ser_lido_tambem_gera_erro(tmp_path, monkeypatch):
+    destino = tmp_path / "p.gurub"
+    gravar(compilar_fonte("escrever(1);", "p.guru"), destino)
+
+    def negado(*a, **k):
+        raise PermissionError(13, "negado")
+
+    monkeypatch.setattr(gurub, "open", negado, raising=False)
+    with pytest.raises(GuruDevError, match="nao foi possivel remover"):
+        invalidar(destino)
+    assert destino.exists()

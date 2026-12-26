@@ -25,7 +25,7 @@ gurudev executar [--sem-arquivos] [--raiz-arquivos=PASTA] [--max-recursao=N]
                  [--max-passos=N] [--rastro] programa.gurub [argumentos]
 ```
 
-`gurudev compilar` grava `programa.gurub` ao lado do fonte e não executa nada. Se o programa usa algo que a GVM não suporta, o comando para com a mensagem e a linha, e nada é gravado. Se havia um `.gurub` de compilação anterior no destino, ele é removido, para não passar por atual. Só é removido arquivo com extensão `.gurub` e com o cabeçalho do formato. A gravação é atômica: usa um arquivo temporário na mesma pasta, que só então toma o lugar do destino. `gurudev executar` entrega ao programa tudo o que vem depois do arquivo, como `gurudev run`.
+`gurudev compilar` grava `programa.gurub` ao lado do fonte e não executa nada. Se o programa usa algo que a GVM não suporta, o comando para com a mensagem e a linha, e nada é gravado. Se havia um `.gurub` de compilação anterior no destino, ele é removido, para não passar por atual. Isso vale também quando o fonte não existe ou não pode ser lido. Se a remoção falhar, o comando avisa que o arquivo está desatualizado. Só é removido arquivo com extensão `.gurub` e com o cabeçalho do formato. A gravação é atômica: usa um arquivo temporário na mesma pasta, que só então toma o lugar do destino. `gurudev executar` entrega ao programa tudo o que vem depois do arquivo, como `gurudev run`.
 
 ## O que a GVM v0.1 executa
 

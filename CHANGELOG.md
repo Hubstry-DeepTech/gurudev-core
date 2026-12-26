@@ -18,7 +18,7 @@ Ainda não publicada em repositório de pacotes. A GVM v0.1 e o formato GuruByte
 - **`contem()`, `indice()` e `remover()` seguem a igualdade da linguagem:** `1` não é igual a `verdadeiro`.
 - **`para_json()` recusa infinito e indefinido; `de_json()` recusa `Infinity` e `NaN`.**
 - **Uso embutido:** com `Interpreter()`, o programa só lê, grava ou importa arquivos com `Permissoes` explícitas.
-- **Compilação que falha remove o `.gurub` antigo** do destino, para que ele não passe por atual.
+- **Compilação que falha remove o `.gurub` antigo** do destino, para que ele não passe por atual, mesmo quando o fonte não existe. Se não for possível remover, há aviso de que o arquivo está desatualizado.
 - **Servidor do Assistente não executa código por padrão** (POL-04). Quem dependia disso em desenvolvimento usa `GURU_EXECUTAR_CODIGO=1`, aceito só em endereço local.
 
 ### Segurança e robustez

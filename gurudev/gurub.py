@@ -24,6 +24,7 @@ import json
 import os
 import re
 import secrets
+import stat
 
 from . import gurumatrix as _gm
 from . import ir
@@ -214,18 +215,24 @@ def invalidar(caminho):
     """Remove o .gurub de uma compilacao anterior; devolve se removeu.
 
     So apaga arquivo com extensao .gurub e com o cabecalho do formato, para
-    nunca destruir outro arquivo indicado por engano.
+    nunca destruir outro arquivo indicado por engano. Levanta GuruDevError se
+    o arquivo pode ser um .gurub antigo e nao foi possivel conferir ou remover.
     """
+    caminho = os.fspath(caminho)
+    if not caminho.endswith(EXTENSAO):
+        return False
     inicio = f"[HEADER]\nSignature: {ASSINATURA}\n".encode("ascii")
     try:
-        if not os.fspath(caminho).endswith(EXTENSAO) or not os.path.isfile(caminho):
+        if not stat.S_ISREG(os.stat(caminho).st_mode):
             return False
         with open(caminho, "rb") as f:
             if f.read(len(inicio)) != inicio:
                 return False
         os.unlink(caminho)
+    except (FileNotFoundError, NotADirectoryError):
+        return False  # nao ha artefato antigo
     except OSError:
-        return False
+        raise GuruDevError(f"compilar: nao foi possivel remover '{caminho}'") from None
     return True
 
 

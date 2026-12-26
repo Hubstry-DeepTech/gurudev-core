@@ -480,7 +480,8 @@ def _consulta_da_matriz(matriz, opcoes):
 def _compilar(args):
     """gurudev compilar: gera o .gurub ao lado do fonte, sem executar."""
     opcoes, filepath, extras = _separar_argumentos(args, ("--saida", "--autoria"), ())
-    _exigir_arquivo("compilar", filepath)
+    if not (filepath and filepath.endswith(".guru")):
+        _exigir_arquivo("compilar", filepath)  # encerra com a mensagem devida
     if extras:
         print(f"gurudev compilar: argumento inesperado '{extras[0]}'")
         sys.exit(1)
@@ -500,11 +501,19 @@ def _compilar(args):
 
     def falhar():
         # O .gurub de uma compilacao anterior nao pode passar por atual.
-        if invalidar(saida):
-            print(f"gurudev compilar: '{saida}', de compilacao anterior, removido.")
+        try:
+            if invalidar(saida):
+                print(f"gurudev compilar: '{saida}', de compilacao anterior, removido.")
+        except GuruDevError:
+            print(
+                f"gurudev compilar: aviso: nao foi possivel remover '{saida}'. "
+                "Ele ja existia, nao foi atualizado e esta DESATUALIZADO: "
+                "nao o execute; confira e apague manualmente."
+            )
         sys.exit(1)
 
     try:
+        _exigir_arquivo("compilar", filepath)
         fonte = _ler_fonte(filepath)
     except SystemExit:
         falhar()
