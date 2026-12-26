@@ -28,6 +28,7 @@ class GuruDevRepl:
         self.debug = debug
         self.interp = None
         self._multiline_buffer = []
+        self.codigo_saida = None  # preenchido quando o programa chama sair()
 
     def run(self):
         for line in self.BANNER:
@@ -57,6 +58,8 @@ class GuruDevRepl:
                     code = "\n".join(self._multiline_buffer)
                     self._multiline_buffer = []
                     self._exec(code)
+                    if self.codigo_saida is not None:
+                        break
                 continue
 
             # Detectar se precisa de mais linhas, considerando o bloco inteiro
@@ -72,11 +75,15 @@ class GuruDevRepl:
                 code = stripped
 
             self._exec(code)
+            if self.codigo_saida is not None:
+                break
 
     def _init_interpreter(self):
         from gurudev.interpreter import Interpreter
+        from gurudev.sistema import Permissoes
 
-        self.interp = Interpreter()
+        # No modo interativo quem digita e o proprio usuario: arquivos liberados.
+        self.interp = Interpreter(permissoes=Permissoes.todas())
 
     def _exec(self, code):
         from gurudev.parser import parse
@@ -101,6 +108,7 @@ class GuruDevRepl:
                 self._init_interpreter()
 
             self.interp.interpretar(ast)
+            self.codigo_saida = self.interp.codigo_saida
 
         except Exception as e:
             print(f"  {type(e).__name__}: {e}")

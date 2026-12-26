@@ -80,6 +80,7 @@ tokens = (
     "CLAVE_FILOSOFIA",
     "CLAVE_GERAL",
     "ONT_ACAO",
+    "TEMPO_ATTR",
     "PARADIGMA_ATTR",
     "PARADIGMA_IMPERATIVO",
     "PARADIGMA_FUNCIONAL",
@@ -690,8 +691,14 @@ def t_sobrescrita_ONT_ATTR(t):
     return t
 
 
+def t_sobrescrita_TEMPO_ATTR(t):
+    r'\[tempo="([^"]+)"\]|\[?\$\$tempo="([^"]+)"\$\$\]?'
+    t.value = t.value[t.value.find('"') + 1 : t.value.rfind('"')].lower()
+    return t
+
+
 def t_sobrescrita_PARADIGMA_ATTR(t):
-    r'\[?\$\$paradigma="([^"]+)"\$\$\]?'
+    r'\[paradigma="([^"]+)"\]|\[?\$\$paradigma="([^"]+)"\$\$\]?'
     if t.value.startswith("[") and t.value.endswith("]"):
         t.value = t.value[1:-1]
     val = t.value[t.value.find('"') + 1 : t.value.rfind('"')].lower()
@@ -713,7 +720,7 @@ def t_sobrescrita_unterminated_string(t):
 def t_sobrescrita_GENERIC_ATTR(t):
     r'\[?\$?\$?[a-zA-Z\xc0-\xff_][a-zA-Z\xc0-\xff0-9_]*="([^"]+)"\$?\$?\]?'
     keyword = t.value.split("=")[0].split("$")[-1].split("[")[-1].strip()
-    if keyword in ("nivel", "raiz", "clave", "ont"):
+    if keyword in ("nivel", "raiz", "clave", "ont", "tempo", "paradigma"):
         t.lexer.skip(len(t.value))
         return
     val = t.value[t.value.find('"') + 1 : t.value.rfind('"')]

@@ -1,0 +1,27 @@
+// relatorio.guru — formata o estado do deposito em texto.
+
+importar "deposito.guru" como deposito;
+
+funcao reais(Float valor) -> String {
+    Int centavos = converter_int(arredondar(valor * 100));
+    Int resto = centavos % 100;
+    String casas = converter_string(resto);
+    se (resto < 10) { casas = "0" + casas; }
+    retorna "R$ " + piso(centavos / 100) + "," + casas;
+}
+
+funcao linhas(deposito.Deposito d) -> Array {
+    Array saida = [];
+    Object por_categoria = {};
+    para (String codigo : d.codigos()) {
+        Object produto = d.buscar(codigo);
+        saida.adicionar(produto.descrever() + " = " + reais(produto.valor_total()));
+        String categoria = produto.categoria();
+        por_categoria[categoria] = por_categoria.obter(categoria, 0) + 1;
+    }
+    para (String categoria : por_categoria.chaves().ordenar()) {
+        saida.adicionar(categoria + ": " + por_categoria[categoria] + " produto(s)");
+    }
+    saida.adicionar("total: " + reais(d.valor_total()));
+    retorna saida;
+}

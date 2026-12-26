@@ -39,6 +39,14 @@ class Programa(Node):
     elementos: List[Node] = field(default_factory=list)
 
 
+@dataclass
+class Importacao(Node):
+    """Ex: importar "util/texto.guru" como texto;"""
+
+    caminho: str = ""
+    nome: str = ""
+
+
 # ============================================================
 # BLOCO TRIPLO
 # ============================================================
@@ -54,6 +62,9 @@ class Sobrescrita(Node):
     clave: Optional[str] = None
     ontologia: Optional[str] = None
     paradigma: Optional[str] = None
+    tempo: Optional[str] = None
+    # linha de cada atributo declarado: {"nivel": 3, "clave": 4, ...}
+    linhas: dict = field(default_factory=dict)
 
 
 @dataclass
@@ -275,7 +286,7 @@ class ParaCada(Node):
 
     tipo: str = ""
     variavel: str = ""
-    iteravel: str = ""
+    iteravel: Any = ""  # nome da variavel ou, em expressao, um Node
     corpo: List[Node] = field(default_factory=list)
 
 

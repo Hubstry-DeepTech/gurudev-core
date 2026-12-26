@@ -1,0 +1,1406 @@
+# Referência da linguagem GuruDev
+
+Versão descrita: 1.0 candidata. Todos os programas e comandos desta referência são executados por `tests/test_documentos.py`, e a saída mostrada é a saída real. O mesmo teste confere que a referência cita todas as funções e métodos nativos, todos os valores dos eixos da GuruMatrix e todas as opções da linha de comando.
+
+Para começar pelo básico, leia antes o [guia de início](GUIA_INICIO.md).
+
+## Forma do programa
+
+Um programa é uma sequência de instruções, cada uma terminada por ponto e vírgula. Blocos usam chaves. Os arquivos são texto UTF-8 com extensão `.guru`.
+
+```guru
+// comentario de uma linha
+/* comentario
+   de varias linhas */
+Int x = 1; Int y = 2;
+escrever(x + y);
+```
+
+```saida
+3
+```
+
+As palavras da linguagem têm forma em português e, em parte, em inglês. As duas valem.
+
+| Português | Inglês | Uso |
+|---|---|---|
+| `se`, `senao_se`, `senao` | `if`, `elif`, `else` | Decisão |
+| `enquanto` | `while` | Laço com condição |
+| `para` | `for` | Laço contado e para-cada |
+| `retorna` | `return` | Retorno de função |
+| `quebra` | `break` | Sai do laço |
+| `continua` | `continue` | Vai para a próxima volta |
+| `verdadeiro`, `falso` | `true`, `false` | Valores lógicos |
+| `nulo` | `null` | Ausência de valor |
+| `funcao`, `classe`, `constante` | | Declarações |
+| `isto` | `this` | A instância, dentro de um método |
+| | `extends`, `implements`, `super` | Herança e interfaces |
+| `importar`, `como` | | Módulos; só são palavras especiais na instrução `importar` |
+| `serie`, `paralelo`, `em` | | Blocos de execução |
+
+```guru
+Int n = 0;
+while (n < 5) {
+    n = n + 1;
+    if (n == 2) { continua; }
+    if (n == 4) { quebra; }
+    escrever(n);
+}
+escrever(true == verdadeiro);
+escrever(null == nulo);
+```
+
+```saida
+1
+3
+verdadeiro
+verdadeiro
+```
+
+## Tipos e valores
+
+| Tipo | Valores | Exemplo |
+|---|---|---|
+| `Int` | Inteiros de qualquer tamanho | `42` |
+| `Float` | Decimais; aceita também inteiros | `3.14` |
+| `String` | Texto entre aspas duplas | `"olá"` |
+| `Bool` | `verdadeiro` e `falso` | `verdadeiro` |
+| `Array` | Lista de valores | `[1, "a", [2]]` |
+| `Object` | Pares de chave de texto e valor; aceita qualquer valor | `{"a": 1}` |
+| `Funcao` | Função usada como valor | `Funcao f = tamanho;` |
+| `Void` | Só `nulo`; usado em retorno | |
+| Nome de classe | Instância da classe ou de uma filha | `Conta c = Conta();` |
+
+```guru
+escrever(tipo_de(1));
+escrever(tipo_de(1.5));
+escrever(tipo_de("a"));
+escrever(tipo_de(falso));
+escrever(tipo_de([1]));
+escrever(tipo_de({"a": 1}));
+escrever(tipo_de(tamanho));
+escrever(tipo_de(nulo));
+escrever("linha\tcom tab e \"aspas\"");
+Float f = 2;
+escrever(f);
+```
+
+```saida
+Int
+Float
+String
+Bool
+Array
+Object
+Funcao
+Void
+linha	com tab e "aspas"
+2
+```
+
+O tipo declarado é conferido em variáveis, parâmetros, retornos e atributos. Variável declarada sem valor começa em `nulo`. Tipo que não existe é erro quando recebe valor.
+
+```guru
+Int semValor;
+escrever(semValor);
+Bool b = 1;
+```
+
+```saida
+nulo
+```
+
+```erro
+tipo incompativel: variavel 'b' e Bool, recebeu Int
+linha 3
+```
+
+```guru
+Data d = 1;
+```
+
+```erro
+tipo 'Data' nao existe: variavel 'd'
+linha 1
+```
+
+Limites conhecidos dos tipos:
+
+- Tipos compostos, como `Int[]` e `Array<Int>`, são aceitos na declaração, mas o conteúdo não é conferido.
+- Os tipos multimodais `Formula`, `Temporal`, `Imagem`, `Audio`, `Video`, `Tabela` e `Grafo` estão só documentados; usá-los com valor é erro.
+
+```guru
+Imagem foto = "onda.png";
+```
+
+```erro
+tipo multimodal 'Imagem' ainda nao implementado
+linha 1
+```
+
+## Operadores
+
+| Operadores | Significado | Observação |
+|---|---|---|
+| `+` | Soma, concatenação de texto e de listas | Com texto de um dos lados, o outro vira texto |
+| `-` `*` `/` `%` | Aritmética | `/` sempre devolve `Float`; divisão por zero é erro |
+| `==` `!=` | Igualdade | `1 == 1.0` é verdadeiro; `1 == verdadeiro` é falso |
+| `<` `>` `<=` `>=` | Ordem | Só entre números ou entre textos |
+| `&&` `\|\|` `!` | E, ou, não | `&&` e `\|\|` param cedo e devolvem `Bool` |
+| `-x` | Menos unário | Só para números |
+
+Precedência, da menor para a maior: `||`, `&&`, igualdade, ordem, soma e subtração, multiplicação e divisão, operadores unários. Parênteses mudam a ordem.
+
+```guru
+escrever(2 + 3 * 4);
+escrever((2 + 3) * 4);
+escrever(7 / 2);
+escrever(7 % 3);
+escrever(piso(7 / 2));
+escrever("a" + 1 + verdadeiro);
+escrever([1, 2] + [3]);
+escrever(1 == 1.0);
+escrever(1 == verdadeiro);
+escrever("abc" < "abd");
+escrever(1 < 2 && 2 < 3 || falso);
+escrever(!verdadeiro);
+escrever(falso && naoExiste);
+escrever(0 || "texto");
+```
+
+```saida
+14
+20
+3.5
+1
+3
+a1verdadeiro
+[1, 2, 3]
+verdadeiro
+falso
+verdadeiro
+verdadeiro
+falso
+falso
+verdadeiro
+```
+
+São falsos: `falso`, `nulo`, `0`, `0.0`, texto vazio, lista vazia e objeto vazio. Todo o resto é verdadeiro.
+
+```guru
+escrever(1 / 0);
+```
+
+```erro
+divisao por zero (linha 1)
+linha 1
+```
+
+```guru
+escrever(1 < "a");
+```
+
+```erro
+operador '<' nao suportado para Int e String (linha 1)
+linha 1
+```
+
+Não existem: divisão inteira (use `piso(a / b)`), potência como operador (use `potencia`), atribuição composta (`+=`) e incremento (`++`).
+
+## Variáveis, constantes e escopo
+
+`Tipo nome = valor;` declara. `nome = valor;` altera uma variável que já existe. Cada par de chaves de `se`, `enquanto` e `para` abre um escopo: o que é declarado dentro não existe fora.
+
+```guru
+Int total = 0;
+se (verdadeiro) {
+    Int parcial = 5;
+    total = total + parcial;
+}
+escrever(total);
+escrever(parcial);
+```
+
+```saida
+5
+```
+
+```erro
+variavel 'parcial' nao definida
+linha 7
+```
+
+`constante` protege o nome, inclusive contra alteração do conteúdo por esse nome.
+
+```guru
+constante Array DIAS = ["seg", "ter"];
+escrever(DIAS[0]);
+DIAS.adicionar("qua");
+```
+
+```saida
+seg
+```
+
+```erro
+'DIAS' e constante e nao pode mudar (linha 3)
+linha 3
+```
+
+Limite conhecido: a proteção é do nome. Outra variável que aponte para a mesma lista ainda a altera.
+
+## Decisão e laços
+
+```guru
+Int x = 15;
+se (x % 15 == 0) { escrever("FizzBuzz"); }
+senao_se (x % 3 == 0) { escrever("Fizz"); }
+senao { escrever(x); }
+
+Int i = 3;
+enquanto (i > 0) { escrever(i); i = i - 1; }
+
+para (Int j = 0; j < 3; j = j + 1) { escrever(j * j); }
+
+para (Int v : [10, 20]) { escrever(v); }
+para (String letra : "ab") { escrever(letra); }
+para (String chave : {"a": 1, "b": 2}) { escrever(chave); }
+```
+
+```saida
+FizzBuzz
+3
+2
+1
+0
+1
+4
+10
+20
+a
+b
+a
+b
+```
+
+O para-cada percorre lista, texto (letra a letra) e objeto (chave a chave), e aceita qualquer expressão depois dos dois pontos. `break` e `continue` valem dentro de laços; fora deles, são erro.
+
+```guru
+para (Int v : 5) { escrever(v); }
+```
+
+```erro
+para: Int nao pode ser percorrido; use Array, String ou Object (linha 1)
+linha 1
+```
+
+```guru
+escrever("antes");
+break;
+```
+
+```saida
+antes
+```
+
+```erro
+break fora de laco
+linha 2
+```
+
+## Funções
+
+```guru
+funcao potencia_de_dois(Int n) -> Int {
+    se (n == 0) { retorna 1; }
+    retorna 2 * potencia_de_dois(n - 1);
+}
+
+funcao rotulo(String texto, String prefixo = "> ", Int vezes = 1) -> String {
+    retorna prefixo.repetir(vezes) + texto;
+}
+
+funcao sem_retorno() { }
+
+escrever(potencia_de_dois(10));
+escrever(rotulo("item"));
+escrever(rotulo("item", "* ", 2));
+escrever(sem_retorno());
+```
+
+```saida
+1024
+> item
+* * item
+nulo
+```
+
+- O tipo de retorno, depois de `->`, é opcional. Quando existe, é conferido.
+- Parâmetros com valor padrão podem ser omitidos na chamada.
+- A função enxerga as variáveis do lugar em que foi definida.
+- A função precisa estar definida antes de a chamada ser executada.
+- Quantidade errada de argumentos e tipo errado são erros, com a linha da chamada.
+
+```guru
+funcao soma(Int a, Int b) -> Int { retorna a + b; }
+escrever(soma(1));
+```
+
+```erro
+funcao 'soma' espera 2 argumento(s), recebeu 1
+linha 2
+```
+
+```guru
+funcao idade() -> Int { retorna "dez"; }
+escrever(idade());
+```
+
+```erro
+tipo incompativel: retorno de 'idade' e Int, recebeu String
+linha 2
+```
+
+Funções são valores do tipo `Funcao`: podem ser guardadas, passadas e devolvidas, e lembram as variáveis de onde nasceram.
+
+```guru
+funcao contador() -> Funcao {
+    Int n = 0;
+    funcao proximo() -> Int { n = n + 1; retorna n; }
+    retorna proximo;
+}
+
+Funcao c = contador();
+c();
+c();
+escrever(c());
+
+Object ferramentas = {"medir": tamanho};
+escrever(ferramentas.medir("abcd"));
+```
+
+```saida
+3
+4
+```
+
+A recursão tem limite: 1000 chamadas aninhadas em `gurudev run` e `gurudev executar` (a opção `--max-recursao=N` muda o valor) e 100 no uso embutido. No Windows, a pilha do sistema limita o valor a cerca de 6500, ou 1600 no Python 3.10; acima disso, vale um limite menor, com aviso na saída de erro.
+
+```guru
+funcao sem_fim(Int n) -> Int { retorna sem_fim(n + 1); }
+sem_fim(0);
+```
+
+```erro
+profundidade maxima de recursao excedida
+linha 1
+```
+
+## Textos
+
+O texto não muda: os métodos devolvem um texto novo. A posição começa em zero.
+
+| Método | Resultado |
+|---|---|
+| `tamanho()`, `length()` | Quantidade de caracteres |
+| `vazio()` | Verdadeiro para texto vazio |
+| `maiusculo()`, `minusculo()` | Tudo em maiúsculas ou minúsculas |
+| `maiusculo_primeiro()`, `minusculo_primeiro()` | Só a primeira letra |
+| `trim()` | Sem espaços nas pontas |
+| `contem(t)`, `comeca_com(t)`, `termina_com(t)` | Testes |
+| `indice(t)`, `ultimo_indice(t)` | Posição da primeira e da última ocorrência; -1 se não há |
+| `substring(inicio, fim)` | Trecho de `inicio` até antes de `fim` |
+| `substituir(de, por)` | Troca todas as ocorrências |
+| `dividir(separador)` | Lista de partes |
+| `repetir(n)` | O texto repetido n vezes |
+| `inverter()` | De trás para a frente |
+
+```guru
+String s = "  Guru Dev  ";
+escrever(s.trim().tamanho());
+escrever(s.trim().maiusculo());
+escrever(s.trim().minusculo());
+escrever("guru".maiusculo_primeiro() + " " + "Dev".minusculo_primeiro());
+escrever("banana".contem("nan"));
+escrever("banana".comeca_com("ba"));
+escrever("banana".termina_com("x"));
+escrever("banana".indice("an"));
+escrever("banana".ultimo_indice("an"));
+escrever("banana".indice("z"));
+escrever("banana".substring(1, 4));
+escrever("banana".substituir("a", "o"));
+escrever("a,b,c".dividir(","));
+escrever("ab".repetir(3));
+escrever("abc".inverter());
+escrever("".vazio());
+escrever("abc".length());
+escrever("abc"[1]);
+```
+
+```saida
+8
+GURU DEV
+guru dev
+Guru dev
+verdadeiro
+verdadeiro
+falso
+1
+3
+-1
+ana
+bonono
+['a', 'b', 'c']
+ababab
+cba
+verdadeiro
+3
+b
+```
+
+```guru
+String s = "abc";
+s[0] = "z";
+```
+
+```erro
+String nao pode ser alterada por indice (linha 2)
+linha 2
+```
+
+## Listas
+
+A posição começa em zero. Posição fora da lista é erro.
+
+| Método | Resultado | Altera a lista |
+|---|---|---|
+| `tamanho()`, `length()` | Quantidade de itens | Não |
+| `vazio()` | Verdadeiro para lista vazia | Não |
+| `primeiro()`, `ultimo()` | Primeiro e último item | Não |
+| `contem(v)`, `indice(v)` | Teste e posição; `indice` de valor ausente é erro | Não |
+| `fatia(inicio, fim)` | Lista nova com o trecho | Não |
+| `copiar()` | Lista nova com os mesmos itens | Não |
+| `juntar(separador)` | Texto com os itens | Não |
+| `mapear(f)`, `filtrar(f)` | Lista nova com `f` aplicada ou com os itens aprovados | Não |
+| `adicionar(v)`, `push(v)` | Põe no fim | Sim |
+| `inserir(posicao, v)` | Põe na posição | Sim |
+| `remover(v)` | Tira a primeira ocorrência do valor | Sim |
+| `remover_ultimo()`, `pop()` | Tira e devolve o último | Sim |
+| `ordenar()`, `inverter()` | Reordena | Sim |
+| `limpar()` | Esvazia | Sim |
+
+```guru
+Array a = [3, 1, 2];
+a.adicionar(5);
+a.push(4);
+a.inserir(0, 9);
+escrever(a);
+escrever(a.tamanho() + a.length());
+escrever(a.primeiro() + a.ultimo());
+escrever(a.contem(5));
+escrever(a.indice(5));
+escrever(a.fatia(1, 3));
+a.remover(9);
+escrever(a.remover_ultimo());
+escrever(a.pop());
+a.ordenar();
+escrever(a);
+a.inverter();
+escrever(a.juntar("-"));
+Array copia = a.copiar();
+copia.limpar();
+escrever(copia.vazio());
+escrever(a);
+a[0] = 30;
+escrever(a[0]);
+
+funcao quadrado(Int x) -> Int { retorna x * x; }
+funcao grande(Int x) -> Bool { retorna x > 3; }
+escrever(a.mapear(quadrado).filtrar(grande));
+```
+
+```saida
+[9, 3, 1, 2, 5, 4]
+12
+13
+verdadeiro
+4
+[3, 1]
+4
+5
+[1, 2, 3]
+3-2-1
+verdadeiro
+[3, 2, 1]
+30
+[900, 4]
+```
+
+```guru
+Array a = [1, 2];
+escrever(a[2]);
+```
+
+```erro
+indice 2 fora dos limites: Array de tamanho 2 (linha 2)
+linha 2
+```
+
+## Objetos
+
+Um `Object` guarda pares de chave e valor, na ordem em que entraram. A chave é texto. `obj.chave` lê uma chave e devolve `nulo` se ela não existe; `obj["chave"]` exige que exista.
+
+| Método | Resultado | Altera o objeto |
+|---|---|---|
+| `chaves()`, `valores()`, `itens()` | Listas de chaves, de valores e de pares | Não |
+| `tem_chave(c)` | Teste | Não |
+| `obter(c, padrao)` | Valor da chave, ou o padrão (ou `nulo`) | Não |
+| `tamanho()`, `vazio()` | Quantidade de chaves e teste de vazio | Não |
+| `copiar()` | Objeto novo com as mesmas chaves | Não |
+| `remover(c)` | Tira a chave | Sim |
+| `limpar()` | Esvazia | Sim |
+
+```guru
+Object o = {"nome": "Ana", "idade": 30};
+o.cidade = "Rio";
+o["idade"] = 31;
+escrever(o);
+escrever(o.chaves());
+escrever(o.valores());
+escrever(o.itens());
+escrever(o.tem_chave("nome"));
+escrever(o.obter("pais", "Brasil"));
+escrever(o.obter("pais"));
+escrever(o.pais);
+escrever(o.tamanho());
+Object c = o.copiar();
+c.remover("cidade");
+escrever(c.tamanho());
+c.limpar();
+escrever(c.vazio());
+escrever(o.tamanho());
+```
+
+```saida
+{'nome': 'Ana', 'idade': 31, 'cidade': 'Rio'}
+['nome', 'idade', 'cidade']
+['Ana', 31, 'Rio']
+[['nome', 'Ana'], ['idade', 31], ['cidade', 'Rio']]
+verdadeiro
+Brasil
+nulo
+nulo
+3
+2
+verdadeiro
+3
+```
+
+```guru
+Object o = {"a": 1};
+escrever(o["b"]);
+```
+
+```erro
+chave 'b' nao existe no objeto (linha 2)
+linha 2
+```
+
+## Funções nativas
+
+| Função | Resultado |
+|---|---|
+| `escrever(...)`, `imprimir(...)` | Escrevem os valores e quebram a linha |
+| `ler_entrada()` | Lê uma linha da entrada padrão |
+| `tamanho(v)` | Tamanho de texto, lista ou objeto |
+| `tipo_de(v)` | Nome do tipo |
+| `converter_int(v)`, `converter_float(v)`, `converter_string(v)`, `converter_bool(v)` | Conversões |
+| `absoluto(n)`, `arredondar(n, casas)`, `teto(n)`, `piso(n)` | Arredondamentos |
+| `maximo(...)`, `minimo(...)` | Maior e menor |
+| `potencia(base, expoente)`, `raiz(n, indice)`, `logaritmo(n, base)` | Potência, raiz e logaritmo |
+| `seno(x)`, `cosseno(x)`, `tangente(x)` | Trigonometria, em radianos |
+| `randint(inicio, fim)` | Inteiro sorteado entre os dois, inclusive |
+| `hash(v)` | SHA-256 do valor, em hexadecimal |
+| `para_json(v)`, `de_json(texto)` | Conversão de e para JSON |
+| `pi`, `euler` | Constantes |
+
+```guru
+escrever(tamanho("abc") + tamanho([1, 2]) + tamanho({"a": 1}));
+escrever(converter_int("42") + converter_int(3.9));
+escrever(converter_float("2.5") * 2);
+escrever(converter_string(10) + "!");
+escrever(converter_bool(0));
+escrever(absoluto(-7));
+escrever(arredondar(3.14159, 2));
+escrever(teto(2.1));
+escrever(piso(2.9));
+escrever(maximo(3, 9, 4));
+escrever(minimo(3, 9, 4));
+escrever(potencia(2, 10));
+escrever(raiz(81));
+escrever(raiz(27, 3));
+escrever(logaritmo(100, 10));
+escrever(arredondar(seno(0) + cosseno(0) + tangente(0), 3));
+escrever(arredondar(pi, 4));
+escrever(arredondar(euler, 4));
+Int sorteado = randint(1, 6);
+escrever(sorteado >= 1 && sorteado <= 6);
+escrever(tamanho(hash("abc")));
+escrever(de_json("{\"a\": [1, 2.5, true, null]}"));
+escrever(de_json(para_json({"b": [1, "x"]})));
+imprimir("fim");
+```
+
+```saida
+6
+45
+5
+10!
+falso
+7
+3.14
+3
+2
+9
+3
+1024
+9
+3
+2
+1
+3.1416
+2.7183
+verdadeiro
+16
+{'a': [1, 2.5, verdadeiro, nulo]}
+{'b': [1, 'x']}
+fim
+```
+
+Funções nativas conferem a quantidade e o tipo dos argumentos.
+
+```guru
+escrever(tamanho(10));
+```
+
+```erro
+tamanho() espera String, Array ou Object no argumento 1, recebeu Int
+linha 1
+```
+
+## Arquivos, argumentos e código de saída
+
+| Função | Resultado |
+|---|---|
+| `ler_arquivo(caminho)` | Conteúdo do arquivo, em UTF-8 |
+| `escrever_arquivo(caminho, texto)` | Cria ou substitui o arquivo |
+| `anexar_arquivo(caminho, texto)` | Escreve no fim do arquivo |
+| `arquivo_existe(caminho)` | Verdadeiro se o caminho é um arquivo; falso para pasta ou caminho inexistente |
+| `args()` | Lista dos argumentos do usuário, como `String`, sem o nome do programa |
+| `sair(codigo)` | Encerra o programa na hora; `codigo` é `Int` de 0 a 255 |
+
+- Os caminhos são relativos à pasta em que o comando foi executado. Só `importar` é relativo ao arquivo `.guru`.
+- As quebras de linha não são traduzidas: o que é gravado é o que é lido.
+- Arquivo que não está em UTF-8, arquivo inexistente e pasta no lugar de arquivo são erros da linguagem.
+- `sair()` não é capturado por bloco de compensação. `Bool`, `Float` e `String` em `sair()` são erro.
+- No uso embutido, sem `Permissoes`, o programa não lê, não grava e não importa.
+
+```guru
+ler_arquivo("dados.txt");
+```
+
+```erro
+ler_arquivo(): acesso a arquivos nao permitido. Quem executa o programa precisa conceder permissao de leitura
+linha 1
+```
+
+```guru
+escrever("antes");
+sair(verdadeiro);
+```
+
+```saida
+antes
+```
+
+```erro
+sair() espera Int no argumento 1, recebeu Bool
+linha 2
+```
+
+```texto arquivo=lista.txt
+uva
+caju
+```
+
+```guru arquivo=arquivos.guru
+escrever(args());
+escrever(arquivo_existe("lista.txt"));
+escrever(arquivo_existe("nao_ha.txt"));
+Array linhas = ler_arquivo("lista.txt").trim().dividir("\n");
+escrever(linhas);
+escrever_arquivo("copia.txt", linhas.juntar(";"));
+anexar_arquivo("copia.txt", ";fim");
+escrever(ler_arquivo("copia.txt"));
+sair(tamanho(args()));
+escrever("nunca chega aqui");
+```
+
+```console
+$ gurudev run arquivos.guru a -b --c
+['a', '-b', '--c']
+verdadeiro
+falso
+['uva', 'caju']
+uva;caju;fim
+[codigo de saida: 3]
+$ gurudev run arquivos.guru
+[]
+verdadeiro
+falso
+['uva', 'caju']
+uva;caju;fim
+$ gurudev run --sem-arquivos arquivos.guru
+[]
+gurudev: erro em runtime — GuruDevError: arquivo_existe(): acesso a arquivos nao permitido. Quem executa o programa precisa conceder permissao de leitura
+  em arquivos.guru, linha 2
+[codigo de saida: 1]
+```
+
+## Classes
+
+```guru
+classe Animal {
+    String nome = "";
+    Int patas = 4;
+
+    funcao iniciar(String nome) {
+        this.nome = nome;
+    }
+
+    funcao som() -> String { retorna "..."; }
+
+    funcao falar() -> String {
+        retorna isto.nome + " faz " + this.som();
+    }
+}
+
+classe Cao extends Animal {
+    funcao som() -> String { retorna "au"; }
+
+    funcao falar() -> String {
+        retorna super.falar() + "!";
+    }
+}
+
+Animal a = Animal("Bicho");
+Cao c = Cao("Rex");
+escrever(a.falar());
+escrever(c.falar());
+escrever(c.patas);
+c.patas = 3;
+escrever(c.patas);
+Animal outro = c;
+escrever(tipo_de(outro));
+```
+
+```saida
+Bicho faz ...
+Rex faz au!
+4
+3
+Cao
+```
+
+- Atributos são declarados com tipo e valor inicial; o tipo é conferido a cada atribuição.
+- `iniciar` é o construtor. A instância é criada chamando o nome da classe.
+- `this` e `isto` são a instância. `super.metodo()` chama a versão da classe mãe.
+- `extends` herda atributos e métodos. `implements` exige que a classe tenha os métodos da outra.
+- Uma variável do tipo da mãe aceita instância da filha.
+
+```guru
+classe Forma {
+    funcao area() -> Float { retorna 0.0; }
+}
+
+classe Quadrado implements Forma {
+    Float lado = 1.0;
+}
+```
+
+```erro
+classe 'Quadrado' nao tem o metodo 'area' da interface 'Forma'
+linha 5
+```
+
+```guru
+classe Ponto { Int x = 0; }
+Ponto p = Ponto();
+p.x = "um";
+```
+
+```erro
+tipo incompativel: Ponto.x e Int, recebeu String
+linha 3
+```
+
+```guru
+classe Ponto { Int x = 0; }
+Ponto p = Ponto();
+escrever(p.y);
+```
+
+```erro
+atributo 'y' nao existe em 'Ponto'
+linha 3
+```
+
+Limites conhecidos: método de instância e classe não podem ser usados como valor; não há atributos nem métodos de classe (estáticos); atributo não aceita `constante`.
+
+## Módulos
+
+`importar "caminho.guru" como nome;`
+
+- O caminho é relativo ao arquivo que importa.
+- Cada arquivo é carregado uma vez, mesmo importado de vários lugares.
+- Os nomes do módulo ficam isolados: `nome.funcao()`, `nome.Classe()`, `nome.variavel`.
+- Quem importa lê os nomes do módulo, mas não os altera.
+- Nomes iniciados por `_` são privados do módulo.
+- `importar` só vale no nível superior do arquivo.
+- Arquivo ausente e importação circular são erros.
+
+```guru arquivo=texto_util.guru
+Int chamadas = 0;
+String _separador = "-";
+
+funcao titulo(String s) -> String {
+    chamadas = chamadas + 1;
+    retorna s.maiusculo() + _separador;
+}
+
+classe Par {
+    Int a = 0;
+    Int b = 0;
+    funcao iniciar(Int a, Int b) { this.a = a; this.b = b; }
+    funcao soma() -> Int { retorna this.a + this.b; }
+}
+```
+
+```guru arquivo=usa_modulo.guru
+importar "texto_util.guru" como util;
+
+escrever(util.titulo("um"));
+escrever(util.titulo("dois"));
+escrever(util.chamadas);
+util.Par p = util.Par(2, 3);
+escrever(p.soma());
+escrever(util._separador);
+```
+
+```guru arquivo=ausente.guru
+importar "nao_existe.guru" como x;
+```
+
+```guru arquivo=ciclo_a.guru
+importar "ciclo_b.guru" como b;
+```
+
+```guru arquivo=ciclo_b.guru
+importar "ciclo_a.guru" como a;
+```
+
+```guru arquivo=dentro.guru
+funcao carregar() {
+    importar "texto_util.guru" como util;
+}
+```
+
+```console
+$ gurudev run usa_modulo.guru
+UM-
+DOIS-
+2
+5
+gurudev: erro em runtime — GuruDevError: acesso a '_separador' nao permitido: nomes iniciados por '_' sao internos
+  em usa_modulo.guru, linha 8
+[codigo de saida: 1]
+$ gurudev run ausente.guru
+gurudev: erro em runtime — GuruDevError: importar: arquivo nao encontrado: 'nao_existe.guru' (procurado em 'nao_existe.guru')
+  em ausente.guru, linha 1
+[codigo de saida: 1]
+$ gurudev run ciclo_a.guru
+gurudev: erro em runtime — GuruDevError: importacao circular: ciclo_a.guru -> ciclo_b.guru -> ciclo_a.guru
+  em ciclo_b.guru, linha 1
+[codigo de saida: 1]
+$ gurudev check dentro.guru
+dentro.guru:2: erro: importar so pode aparecer no nivel do arquivo
+gurudev check: 1 problema(s) em 1 arquivo(s).
+[codigo de saida: 1]
+```
+
+## Erros
+
+Todo erro de execução é um erro da linguagem, com mensagem em português, arquivo e linha. A linha de comando mostra a mensagem e, abaixo, `em arquivo.guru, linha N`. O código de saída é 1.
+
+```guru arquivo=erro.guru
+Array a = [1, 2];
+
+escrever(a[5]);
+```
+
+```guru arquivo=sintaxe.guru
+Int x = 1;
+Int y = ;
+```
+
+```console
+$ gurudev run erro.guru
+gurudev: erro em runtime — GuruDevError: indice 5 fora dos limites: Array de tamanho 2 (linha 3)
+  em erro.guru, linha 3
+[codigo de saida: 1]
+$ gurudev check sintaxe.guru
+sintaxe.guru:2: erro: Erro sintático: token inesperado ';' (tipo: SEMICOLON) na linha 2
+gurudev check: 1 problema(s) em 1 arquivo(s).
+[codigo de saida: 1]
+```
+
+Não há tratamento de erro dentro do programa (tentar e capturar): um erro encerra a execução.
+
+## Blocos e GuruMatrix
+
+Um bloco reúne uma sobrescrita (os metadados) e o código. Os delimitadores valem com colchetes ou com cifrões: `[bloco]` e `$$bloco$$`, `[nivel="..."]` e `$$nivel="..."$$`, e assim por diante.
+
+| Atributo da sobrescrita | Eixo | Valores |
+|---|---|---|
+| `ont` | i, categoria | `substancia`, `quantidade`, `qualidade`, `relacao`, `lugar`, `tempo`, `situacao`, `condicao`, `acao`, `paixao` |
+| `clave` | j, campo ou relação semântica | `arte`, `ciencia`, `filosofia`, `tradicao_espiritual`, `similitude`, `homologia`, `equivalencia`, `simetria`, `equilibrio`, `compensacao` |
+| `nivel` | k, nível hermenêutico | `literal`, `alegorico`, `moral`, `mistico`, `funcional`, `estetico`, `ontologico` |
+| `tempo` | t, tempo de execução | `compilacao`, `interpretacao`, `execucao_linear`, `execucao_paralela`, `visualizacao` |
+| `paradigma` | l, paradigma ou linguagem | Lista aberta; os seis primeiros índices são `orientado_a_objetos`, `funcional`, `imperativo`, `python`, `lua` e `javascript` |
+| `raiz` | | Nome do bloco; não é eixo |
+
+- Os índices contam a partir de 1. Eixo não declarado fica ausente; nada é inventado.
+- Acentos e maiúsculas são equivalentes: `Ciência` e `ciencia` são o mesmo valor.
+- Sinônimos aceitos: `espiritual` para `tradicao_espiritual`; `ter`, `fazer` e `sofrer` para `condicao`, `acao` e `paixao`; `visualizacao_educacao` para `visualizacao`.
+- No eixo j, os quatro primeiros valores são campos do conhecimento e os seis últimos são as relações semânticas. Hoje as relações só classificam: nenhuma delas muda a execução.
+- `clave="geral"` significa sem campo definido: o eixo j fica ausente.
+- Os níveis 8 a 13 (`holistico`, `matematico`, `simbolico`, `parabolico`, `historico`, `linguistico`) são aceitos como anotação, fora da matriz: o eixo k fica ausente.
+- Valor fora dos eixos é erro, com a linha, em `gurudev run`, `gurudev check`, `gurudev matriz` e `gurudev compilar`.
+- A GuruMatrix classifica, consulta e rastreia. Ela nunca muda o resultado do programa.
+
+```guru arquivo=matriz.guru
+$$bloco$$
+$$sobrescrita$$
+$$nivel="Ontológico"$$
+$$clave="Ciência"$$
+$$ont="relacao"$$
+$$tempo="execucao_linear"$$
+$$paradigma="funcional"$$
+$$raiz="FIS"$$
+$$/sobrescrita$$
+¡codigo!
+funcao energia(Float m) -> Float { retorna m * 9.0; }
+Float e = energia(2.0);
+escrever(e);
+!/codigo!
+$$/bloco$$
+[bloco]
+[sobrescrita]
+[nivel="holistico"]
+[clave="geral"]
+[paradigma="qiskit"]
+[/sobrescrita]
+¡codigo!
+escrever(energia(1.0));
+!/codigo!
+[/bloco]
+```
+
+```guru arquivo=fora.guru
+[bloco]
+[sobrescrita]
+[nivel="basico"]
+[tempo="ontem"]
+[/sobrescrita]
+¡codigo!
+escrever("rodou");
+!/codigo!
+[/bloco]
+```
+
+```console
+$ gurudev run matriz.guru
+18
+9
+$ gurudev matriz matriz.guru
+GuruMatrix[i][j][k][t][l] — matriz.guru
+
+linha  tipo      nome     i          j          k             t                  l            anotacoes
+-----  --------  -------  ---------  ---------  ------------  -----------------  -----------  ----------------------------
+16     bloco     -        -          -          -             -                  7 qiskit     clave=geral, nivel=holistico
+1      bloco     FIS      4 relacao  2 ciencia  7 ontologico  3 execucao_linear  2 funcional  -
+11     funcao    energia  4 relacao  2 ciencia  7 ontologico  3 execucao_linear  2 funcional  -
+12     variavel  e        4 relacao  2 ciencia  7 ontologico  3 execucao_linear  2 funcional  -
+
+Entradas: 4 | celulas ocupadas: 2 | sem coordenadas (fora da matriz): 0
+Indices a partir de 1; '-' e coordenada ausente.
+$ gurudev matriz --celula=4,2,7,3,2 matriz.guru
+GuruMatrix[i][j][k][t][l] — matriz.guru
+Consulta: celula 4,2,7,3,2
+
+linha  tipo      nome     i          j          k             t                  l            anotacoes
+-----  --------  -------  ---------  ---------  ------------  -----------------  -----------  ---------
+1      bloco     FIS      4 relacao  2 ciencia  7 ontologico  3 execucao_linear  2 funcional  -
+11     funcao    energia  4 relacao  2 ciencia  7 ontologico  3 execucao_linear  2 funcional  -
+12     variavel  e        4 relacao  2 ciencia  7 ontologico  3 execucao_linear  2 funcional  -
+
+Entradas: 3 | celulas ocupadas: 2 | sem coordenadas (fora da matriz): 0
+Indices a partir de 1; '-' e coordenada ausente.
+$ gurudev matriz --plano=l=qiskit matriz.guru
+GuruMatrix[i][j][k][t][l] — matriz.guru
+Consulta: plano l=qiskit
+
+linha  tipo   nome  i  j  k  t  l         anotacoes
+-----  -----  ----  -  -  -  -  --------  ----------------------------
+16     bloco  -     -  -  -  -  7 qiskit  clave=geral, nivel=holistico
+
+Entradas: 1 | celulas ocupadas: 2 | sem coordenadas (fora da matriz): 0
+Indices a partir de 1; '-' e coordenada ausente.
+$ gurudev check fora.guru
+fora.guru:3: erro: nivel="basico" esta fora do eixo k da GuruMatrix (nivel hermeneutico) (linha 3). Valores aceitos: literal, alegorico, moral, mistico, funcional, estetico, ontologico; ou, como anotacao fora da matriz: holistico, matematico, simbolico, parabolico, historico, linguistico
+fora.guru:4: erro: tempo="ontem" esta fora do eixo t da GuruMatrix (tempo de execucao) (linha 4). Valores aceitos: compilacao, interpretacao, execucao_linear, execucao_paralela, visualizacao
+gurudev check: 2 problema(s) em 1 arquivo(s).
+[codigo de saida: 1]
+$ gurudev run fora.guru
+gurudev: coordenada da GuruMatrix fora dos eixos; nada foi executado.
+[codigo de saida: 1]
+```
+
+Com `--json`, a saída traz os eixos, as células ocupadas e as entradas. Coordenada ausente aparece como `null`.
+
+```guru arquivo=minimo.guru
+[bloco]
+[sobrescrita]
+[nivel="moral"]
+[/sobrescrita]
+¡codigo!
+escrever(1);
+!/codigo!
+[/bloco]
+```
+
+```console
+$ gurudev matriz --json --plano=k=moral minimo.guru
+{
+  "matriz": "GuruMatrix[i][j][k][t][l]",
+  "indices_a_partir_de": 1,
+  "eixos": {
+    "i": {
+      "nome": "categoria ontologica",
+      "rotulos": [
+        "substancia",
+        "quantidade",
+        "qualidade",
+        "relacao",
+        "lugar",
+        "tempo",
+        "situacao",
+        "condicao",
+        "acao",
+        "paixao"
+      ]
+    },
+    "j": {
+      "nome": "campo do saber ou relacao semantica",
+      "rotulos": [
+        "arte",
+        "ciencia",
+        "filosofia",
+        "tradicao_espiritual",
+        "similitude",
+        "homologia",
+        "equivalencia",
+        "simetria",
+        "equilibrio",
+        "compensacao"
+      ],
+      "sem_campo": "geral"
+    },
+    "k": {
+      "nome": "nivel hermeneutico",
+      "rotulos": [
+        "literal",
+        "alegorico",
+        "moral",
+        "mistico",
+        "funcional",
+        "estetico",
+        "ontologico"
+      ],
+      "anotacoes_fora_da_matriz": [
+        "holistico",
+        "matematico",
+        "simbolico",
+        "parabolico",
+        "historico",
+        "linguistico"
+      ]
+    },
+    "t": {
+      "nome": "tempo de execucao",
+      "rotulos": [
+        "compilacao",
+        "interpretacao",
+        "execucao_linear",
+        "execucao_paralela",
+        "visualizacao"
+      ]
+    },
+    "l": {
+      "nome": "paradigma ou linguagem-alvo",
+      "rotulos": [
+        "orientado_a_objetos",
+        "funcional",
+        "imperativo",
+        "python",
+        "lua",
+        "javascript"
+      ],
+      "lista_aberta": true
+    }
+  },
+  "celulas_ocupadas": [
+    {
+      "coordenada": [
+        null,
+        null,
+        3,
+        null,
+        null
+      ],
+      "entradas": 1
+    }
+  ],
+  "entradas": [
+    {
+      "arquivo": "minimo.guru",
+      "linha": 1,
+      "tipo": "bloco",
+      "nome": null,
+      "coordenada": {
+        "i": null,
+        "j": null,
+        "k": {
+          "indice": 3,
+          "rotulo": "moral"
+        },
+        "t": null,
+        "l": null
+      },
+      "anotacoes": {}
+    }
+  ],
+  "sem_coordenadas": [],
+  "arquivo": "minimo.guru",
+  "consulta": {
+    "tipo": "plano",
+    "valor": "k=moral"
+  }
+}
+```
+
+O vetor de significância mostrado por `gurudev run --significancia` é calculado a partir de um hash dos rótulos do bloco. Ele não mede significado.
+
+### Série, paralelo e compensação
+
+- `serie { ... }` executa as instruções em ordem, no mesmo escopo.
+- `paralelo { ... }` hoje executa em série, na ordem escrita. Não há paralelismo.
+- Um bloco pode ter compensação: se o código falha, o bloco de erro é executado. `sair()` não é capturado.
+- Subescritas em outra linguagem só executam Python, e só com `--allow-python-subescrita`.
+
+```guru
+serie {
+    Int a = 1;
+    escrever(a);
+}
+paralelo {
+    escrever("primeiro");
+    escrever("segundo");
+}
+escrever(a);
+```
+
+```saida
+1
+primeiro
+segundo
+1
+```
+
+### Casos gramaticais
+
+Um caso pode vir antes de uma declaração (`DAT funcao ...`) ou como prefixo (`VOC.escrever(...)`, `DAT.x = 1`). O que cada um faz hoje:
+
+| Caso | Efeito implementado |
+|---|---|
+| `VOC` | Registra o nome da função chamada ou definida (`call_log`) |
+| `DAT` | Registra a variável como destinatária (`recipients`) |
+| `ABL` | Guarda uma cópia independente do valor |
+| `INS` | A função chamada não enxerga as variáveis de fora |
+| `ACU` | Atribui, criando a variável se ela não existe |
+| `NOM`, `GEN`, `LOC` | Aceitos; sem efeito na execução |
+
+```guru
+Array original = [1, 2];
+ABL.copia = original;
+copia.adicionar(3);
+escrever(original);
+escrever(copia);
+ACU.novo = 10;
+escrever(novo);
+VOC.escrever("chamada registrada");
+```
+
+```saida
+[1, 2]
+[1, 2, 3]
+10
+chamada registrada
+```
+
+## Linha de comando
+
+| Comando | O que faz |
+|---|---|
+| `gurudev run [opções] arquivo.guru [argumentos]` | Executa no interpretador |
+| `gurudev check arquivo.guru` | Confere sintaxe, importações e GuruMatrix, sem executar |
+| `gurudev matriz [opções] arquivo.guru` | Mostra a classificação na GuruMatrix |
+| `gurudev compilar [opções] arquivo.guru` | Gera `arquivo.gurub` ao lado do fonte |
+| `gurudev executar [opções] arquivo.gurub [argumentos]` | Executa na máquina virtual |
+| `gurudev repl` | Modo interativo |
+| `gurudev test` | Roda a suíte de testes do repositório |
+| `gurudev --version`, `gurudev help` | Versão e ajuda |
+
+As opções do `gurudev` vêm antes do arquivo. Tudo o que vem depois do arquivo pertence ao programa, inclusive o que começa com `-`. Opção desconhecida antes do arquivo é erro.
+
+| Opção | Comandos | Efeito |
+|---|---|---|
+| `--sem-arquivos` | `run`, `executar` | O programa não lê nem grava arquivos |
+| `--raiz-arquivos=PASTA` | `run`, `executar` | Arquivos e importações só dentro da pasta |
+| `--max-recursao=N` | `run`, `executar` | Limite de chamadas aninhadas (padrão 1000) |
+| `--significancia` | `run` | Mostra o bloco "Quantum Results" depois da saída |
+| `--matriz-estrita` | `run` | Sem efeito, mantida por compatibilidade: valor fora dos eixos já é erro |
+| `--allow-python-subescrita` | `run` | Executa subescritas Python |
+| `--debug` | `run` | Diagnóstico do analisador |
+| `--json`, `--celula=i,j,k,t,l`, `--plano=eixo=valor,...` | `matriz` | Saída em JSON e consultas |
+| `--saida=ARQUIVO.gurub`, `--autoria=TEXTO` | `compilar` | Destino e texto de autoria |
+| `--rastro`, `--max-passos=N` | `executar` | Visitas por coordenada e limite de saltos e chamadas |
+
+Código de saída: 0 em sucesso, 1 em erro, ou o valor passado a `sair()`.
+
+```guru arquivo=eco.guru
+escrever(args().juntar(" | "));
+```
+
+```console
+$ gurudev run eco.guru --sem-arquivos -x valor
+--sem-arquivos | -x | valor
+$ gurudev run --opcao-que-nao-existe eco.guru
+gurudev: opcao desconhecida '--opcao-que-nao-existe'.
+As opcoes do gurudev vem antes do arquivo; veja 'gurudev help'.
+[codigo de saida: 1]
+```
+
+## Máquina virtual (GVM v0.1)
+
+`gurudev compilar` traduz o programa para um arquivo `.gurub`, e `gurudev executar` o roda. O interpretador é o gabarito: a máquina virtual dá a mesma saída, o mesmo erro e o mesmo código de saída. O formato do arquivo e o conjunto de instruções estão em [GVM_IMPLEMENTACAO_v0.1.md](GVM_IMPLEMENTACAO_v0.1.md).
+
+| Suportado | Recusado na compilação |
+|---|---|
+| Literais, variáveis, `constante`, operadores | Classes e `super` |
+| `se`, `enquanto`, `para`, para-cada, `break`, `continue` | `importar` |
+| Funções, `retorna`, funções como valor | Compensação (`COMPENSATE` reservado) |
+| Listas, objetos, textos e seus métodos | `paralelo` (`PARALLELIZE` reservado) |
+| Funções nativas, arquivos, `args()`, `sair()` | Subescritas, `em`, bloco plástico, modulação |
+| `[bloco]` com coordenada, `serie` | Coordenada fora dos eixos |
+
+```guru arquivo=soma.guru
+funcao soma(Array numeros) -> Int {
+    Int total = 0;
+    para (Int n : numeros) { total = total + n; }
+    retorna total;
+}
+escrever(soma([1, 2, 3]));
+escrever(soma([1, "dois"]));
+```
+
+```guru arquivo=com_classe.guru
+Int x = 1;
+classe Ponto { Int x = 0; }
+```
+
+```console
+$ gurudev compilar soma.guru
+gurudev compilar: soma.gurub (2 bloco(s), 36 instrucao(oes), 13 constante(s), 1784 bytes)
+$ gurudev executar soma.gurub
+6
+gurudev: erro em runtime — GuruDevError: tipo incompativel: variavel 'total' e Int, recebeu String
+  em soma.guru, linha 3
+[codigo de saida: 1]
+$ gurudev run soma.guru
+6
+gurudev: erro em runtime — GuruDevError: tipo incompativel: variavel 'total' e Int, recebeu String
+  em soma.guru, linha 3
+[codigo de saida: 1]
+$ gurudev compilar com_classe.guru
+gurudev compilar: erro: com_classe.guru: classe nao e suportado pela maquina virtual v0.1: Ponto (linha 2)
+gurudev compilar: nada foi gravado.
+[codigo de saida: 1]
+```
+
+## Uso embutido
+
+```python
+from gurudev import GVM, GuruDevError, Interpreter, Permissoes, compilar_fonte, parse
+
+# interpretador: sem permissoes, nada de arquivos
+interp = Interpreter(argumentos=["a", "b"])
+interp.interpretar(parse('escrever(args()); sair(4);'))
+print("codigo:", interp.codigo_saida)
+
+# erro da linguagem, com a linha
+try:
+    Interpreter().interpretar(parse("Int x = 1;\nescrever(x / 0);"))
+except GuruDevError as erro:
+    print(erro, "| linha", erro.linha)
+
+# permissao explicita, limitada a uma pasta
+try:
+    Interpreter(permissoes=Permissoes(ler=True, raiz=".")).interpretar(
+        parse('ler_arquivo("../fora.txt");')
+    )
+except GuruDevError as erro:
+    print(erro)
+
+# maquina virtual
+programa = compilar_fonte("escrever(6 * 7);", "embutido.guru")
+GVM().executar(programa)
+```
+
+```saida
+['a', 'b']
+codigo: 4
+divisao por zero (linha 2) | linha 2
+ler_arquivo(): '../fora.txt' fica fora da pasta permitida
+42
+```
+
+## Limites conhecidos
+
+- Não há tratamento de erro no programa, saída de erro separada, leitura da entrada até o fim, divisão inteira, atribuição composta nem formatação de números.
+- Tipos compostos não são conferidos, e os tipos multimodais não estão implementados.
+- `constante` e a proteção de módulo valem para o nome, não para o valor alcançado por outro nome.
+- `paralelo` executa em série.
+- A GVM v0.1 não executa classes, `importar`, compensação, `paralelo` nem subescritas.
+- O modo interativo não aceita `senao` em linha separada, comentário de várias linhas nem blocos.
+- A lista completa e atualizada está em [BACKLOG.md](../BACKLOG.md).

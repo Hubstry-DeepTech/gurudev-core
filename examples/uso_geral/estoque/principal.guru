@@ -1,0 +1,45 @@
+// principal.guru — projeto com classes em quatro arquivos.
+//
+// Uso:
+//   gurudev run principal.guru [arquivo_de_saida]
+//
+// modelos.guru    classes Produto e Perecivel (heranca e interface)
+// deposito.guru   classe Deposito (regras de movimentacao)
+// relatorio.guru  funcoes de formatacao
+//
+// Codigo de saida: 0 se todas as operacoes tiveram o resultado esperado, 1 se nao.
+
+importar "modelos.guru" como modelos;
+importar "deposito.guru" como deposito;
+importar "relatorio.guru" como relatorio;
+
+Int falhas = 0;
+
+funcao conferir(String descricao, Bool obtido, Bool esperado) {
+    se (obtido != esperado) {
+        escrever("FALHA: " + descricao);
+        falhas = falhas + 1;
+    }
+}
+
+deposito.Deposito d = deposito.Deposito();
+conferir("cadastra caderno", d.cadastrar(modelos.Produto("C01", "Caderno", 12.5, 40)), verdadeiro);
+conferir("cadastra leite", d.cadastrar(modelos.Perecivel("L01", "Leite", 6.0, 20, 3)), verdadeiro);
+conferir("cadastra iogurte", d.cadastrar(modelos.Perecivel("I01", "Iogurte", 4.0, 10, 0)), verdadeiro);
+conferir("codigo repetido", d.cadastrar(modelos.Produto("C01", "Outro", 1.0, 1)), falso);
+
+conferir("entrada de cadernos", d.entrada("C01", 10), verdadeiro);
+conferir("saida de leite", d.saida("L01", 5), verdadeiro);
+conferir("saida maior que o saldo", d.saida("L01", 500), falso);
+conferir("produto inexistente", d.saida("X99", 1), falso);
+conferir("quantidade negativa", d.entrada("C01", -3), falso);
+
+Array texto = relatorio.linhas(d);
+Array entrada = args();
+se (tamanho(entrada) > 0) {
+    escrever_arquivo(entrada[0], texto.juntar("\n") + "\n");
+} senao {
+    escrever(texto.juntar("\n"));
+}
+escrever(tamanho(d.historico) + " movimentos, " + falhas + " falha(s)");
+se (falhas > 0) { sair(1); }

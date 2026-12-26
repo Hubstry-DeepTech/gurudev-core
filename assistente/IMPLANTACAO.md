@@ -39,10 +39,13 @@ Ao final deve aparecer: `Pronto: Assistente GuruDev no ar na porta 8000`.
 ## 4. Testar
 
 - No navegador: `http://IP_DA_MAQUINA:8000`
-- Medição dos 8 roteiros, dentro da máquina:
+- Medição dos 8 roteiros, dentro da máquina. Os roteiros conferem código executado, e o serviço público não executa código (POL-04). Por isso, a medição usa uma segunda instância, acessível só de dentro da máquina:
 
 ```bash
-cd /opt/gurudev-core && .venv/bin/python -m assistente.medir
+cd /opt/gurudev-core
+sudo -u guru env GURU_MODELO_URL=http://127.0.0.1:11434/v1 GURU_MODELO_NOME=qwen3:1.7b GURU_SEM_RACIOCINIO=1 GURU_HOST=127.0.0.1 GURU_PORTA=8001 GURU_EXECUTAR_CODIGO=1 .venv/bin/python -m assistente.servidor &
+.venv/bin/python -m assistente.medir http://127.0.0.1:8001
+kill %1
 ```
 
 A medição V0 registra o tempo **total** de cada resposta (o servidor ainda não envia a resposta em partes); é um critério mais rigoroso que o SLO de primeira resposta em até 8 s.
@@ -64,4 +67,5 @@ Pelo console da Magalu Cloud, desligue a máquina ao terminar. Confira no consol
 - O modelo (Ollama) ouve apenas em 127.0.0.1, sem exposição externa.
 - O acesso ao serviço de metadados da nuvem (169.254.169.254) é bloqueado para o serviço.
 - Políticas POL-01 a POL-03 (`assistente/politica.py`): subescritas nunca executam; limites de tempo, tamanho e pedidos por minuto.
+- POL-04: o serviço público não executa o código gerado. Não ligue `GURU_EXECUTAR_CODIGO` atrás de um proxy: isso exporia a execução, que ainda não tem isolamento no nível do sistema operacional.
 - O registro do servidor não guarda o conteúdo das perguntas.

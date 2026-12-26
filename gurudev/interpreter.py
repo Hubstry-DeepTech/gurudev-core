@@ -6,53 +6,27 @@ Hermeneutic dispatch + compensacao + Alexandria + Quantum.
 import copy
 import math
 import builtins
+import os
 import textwrap
 from .ast_nodes import Bloco  # noqa: F401
 from .ast_nodes import AcessoIndice, AcessoPropriedade
 from .ast_nodes import DeclaracaoVariavel, DefinicaoFuncao
-from .ast_nodes import Identificador, Literal, Node, Se
-from .erros import GuruDevError
-from .nativas import ArrayMethods, Builtins, ObjectMethods, StringMethods, _iguais
-from .instancia import EspacoDeClasse, FuncaoValor, Instancia
+from .ast_nodes import Identificador, Importacao, Literal, Node, Se
+from .erros import GuruDevError, SaidaPrograma
+from .nativas import ArrayMethods, Builtins, ObjectMethods, StringMethods
+from .instancia import EspacoDeClasse, FuncaoValor, Instancia, Modulo
+from .sistema import Sistema
+from . import operadores as _op
 
 NATIVAS = Builtins.registro()
 # pi e euler: valem quando o programa nao declara variavel com o mesmo nome.
 CONSTANTES = {nome: v for nome, v in NATIVAS.items() if not callable(v)}
 
 
-def _eh_numero(v) -> bool:
-    """Retorna True se v for Int ou Float, excluindo Bool."""
-    return isinstance(v, (int, float)) and not isinstance(v, bool)
-
-
-def _nome_tipo(v) -> str:
-    """Retorna nome legivel do tipo GuruDev de um valor."""
-    if isinstance(v, bool):
-        return "Bool"
-    if isinstance(v, int):
-        return "Int"
-    if isinstance(v, float):
-        return "Float"
-    if isinstance(v, str):
-        return "String"
-    if isinstance(v, list):
-        return "Array"
-    if isinstance(v, dict):
-        return "Object"
-    if isinstance(v, Instancia):
-        return v.classe
-    if isinstance(v, FuncaoValor):
-        return "Funcao"
-    if v is None:
-        return "Void"
-    return type(v).__name__
-
-
-def _erro_operador(op, *valores, lineno=0) -> "GuruDevError":
-    """Cria GuruDevError descritivo com operador, tipos e linha."""
-    tipos = " e ".join(_nome_tipo(v) for v in valores)
-    sufixo = f" (linha {lineno})" if lineno else ""
-    return GuruDevError(f"operador '{op}' nao suportado para {tipos}{sufixo}")
+# Regras compartilhadas com a GVM (gurudev/operadores.py).
+_eh_numero = _op.eh_numero
+_nome_tipo = _op.nome_tipo
+_erro_operador = _op.erro_operador
 
 
 def _na_linha(n) -> str:
@@ -65,33 +39,25 @@ def _descrever(origem, valor) -> str:
     return f"'{origem}'" if isinstance(origem, str) else _nome_tipo(valor)
 
 
-# Contrato de tipos dos atributos de classe. Apenas os tipos primitivos
-# abaixo sao verificados; tipos de usuario (outra classe) ainda nao.
-# bool e excluido de Int/Float porque, em Python, bool herda de int.
-_TIPOS_VERIFICADOS = {
-    "String": lambda v: isinstance(v, str),
-    "Int": lambda v: isinstance(v, int) and not isinstance(v, bool),
-    "Float": _eh_numero,
-    "Bool": lambda v: isinstance(v, bool),
-    "Array": lambda v: isinstance(v, list),
-}
-
-_TIPOS_MULTIMODAIS = frozenset(
-    {"Formula", "Temporal", "Imagem", "Audio", "Video", "Tabela", "Grafo"}
-)
+# Contrato de tipos: regras em gurudev/operadores.py, comuns a GVM.
+_TIPOS_VERIFICADOS = _op.TIPOS_VERIFICADOS
+_TIPOS_MULTIMODAIS = _op.TIPOS_MULTIMODAIS
 
 
 class ReturnSignal(Exception):
-    def __init__(self, value=None):
+    def __init__(self, value=None, linha=None):
         self.value = value
+        self.linha = linha
 
 
 class BreakSignal(Exception):
-    pass
+    def __init__(self, linha=None):
+        self.linha = linha
 
 
 class ContinueSignal(Exception):
-    pass
+    def __init__(self, linha=None):
+        self.linha = linha
 
 
 HERMENEUTIC_ORDINAL = {
@@ -139,6 +105,16 @@ def _fora_de_laco(sinal):
     return f"{nome} fora de laco"
 
 
+def _erro_de_sintaxe(caminho, erros):
+    """GuruDevError para um arquivo que nao passou pela analise."""
+    primeiro = erros[0] if erros else {}
+    detalhe = primeiro.get("mensagem") or "falha no parsing"
+    erro = GuruDevError(f"erro de sintaxe em '{caminho}': {detalhe}")
+    erro.arquivo = caminho
+    erro.linha = primeiro.get("linha")
+    return erro
+
+
 def _nome_interno(nome):
     return not isinstance(nome, str) or nome.startswith("_")
 
@@ -182,6 +158,14 @@ class Ambiente:
         self.frozen = set()
         self.pai = pai
         self.metodo_de = None  # (instancia, classe dona), em chamada de metodo
+        self.arquivo = None  # so no ambiente raiz de um arquivo .guru
+
+    def raiz(self):
+        """Ambiente do arquivo (ou do programa) a que este escopo pertence."""
+        atual = self
+        while atual.pai is not None:
+            atual = atual.pai
+        return atual
 
     def get(self, nome):
         if nome in self.vars:
@@ -281,8 +265,23 @@ class Interpreter:
 
     MAX_RECURSAO = 100
 
-    def __init__(self, max_recursao=None, allow_foreign_exec: bool = False):
+    def __init__(
+        self,
+        max_recursao=None,
+        allow_foreign_exec: bool = False,
+        permissoes=None,
+        argumentos=None,
+    ):
         self.env = Ambiente()
+        # Arquivos, argumentos e saida. Sem `permissoes`, o programa nao le,
+        # nao grava e nao importa arquivos (uso embutido em outro sistema).
+        self.sistema = Sistema(permissoes, argumentos)
+        self.nativas = dict(NATIVAS)
+        self.nativas.update(self.sistema.nativas())
+        self.codigo_saida = None  # preenchido quando o programa chama sair()
+        self._modulos = {}  # caminho real -> Modulo (cada arquivo, uma vez)
+        self._carregando = []  # caminhos reais em carga, para achar ciclos
+        self._despacho = {}  # tipo de no -> metodo _x_*
         self.max_recursao = (
             self.MAX_RECURSAO if max_recursao is None else int(max_recursao)
         )
@@ -332,28 +331,79 @@ class Interpreter:
             pass
 
     def interpretar(self, ast):
+        """Executa a AST. Se o programa chamar sair(), `codigo_saida` guarda
+        o codigo e a execucao termina aqui, sem excecao."""
         if ast is None:
             raise GuruDevError("AST vazia")
         try:
             self._x(ast)
+        except SaidaPrograma as saida:
+            self.codigo_saida = saida.codigo
         except RecursionError:
-            raise GuruDevError("profundidade maxima de recursao excedida")
-        except ReturnSignal:
-            raise GuruDevError("return fora de funcao")
+            raise GuruDevError("profundidade maxima de recursao excedida") from None
+        except ReturnSignal as sinal:
+            raise self._erro_de_sinal("return fora de funcao", sinal) from None
         except (BreakSignal, ContinueSignal) as sinal:
-            raise GuruDevError(_fora_de_laco(sinal))
+            raise self._erro_de_sinal(_fora_de_laco(sinal), sinal) from None
         return self
+
+    def _erro_de_sinal(self, mensagem, sinal):
+        """Erro para return, break ou continue fora do lugar, com a linha
+        da propria instrucao."""
+        erro = GuruDevError(mensagem)
+        if sinal.linha:
+            erro.linha = sinal.linha
+            erro.arquivo = self.env.raiz().arquivo
+        return erro
+
+    def executar_arquivo(self, caminho):
+        """Le, analisa e executa um arquivo .guru como programa principal.
+
+        Importacoes do programa partem da pasta deste arquivo. A leitura do
+        proprio arquivo e pedida por quem chama, por isso nao depende das
+        permissoes do programa.
+        """
+        from .parser import parse_com_erros
+
+        fonte = self.sistema.ler_texto(caminho, "executar")
+        ast, erros = parse_com_erros(fonte)
+        if erros or ast is None:
+            raise _erro_de_sintaxe(caminho, erros)
+        self.definir_arquivo_principal(caminho)
+        return self.interpretar(ast)
+
+    def definir_arquivo_principal(self, caminho):
+        """Informa de que arquivo veio a AST que sera interpretada.
+
+        Serve para as mensagens de erro, para resolver importacoes relativas
+        e para recusar um modulo que importe o proprio programa principal.
+        """
+        self.env.raiz().arquivo = caminho
+        self._carregando[:] = [os.path.realpath(caminho)]
 
     def _x(self, node):
         if node is None:
             return None
-        handler = getattr(self, "_x_" + type(node).__name__, None)
-        if handler:
+        tipo = type(node)
+        try:
+            handler = self._despacho[tipo]
+        except KeyError:
+            handler = getattr(self, "_x_" + tipo.__name__, None)
+            self._despacho[tipo] = handler
+        if handler is None:
+            return None
+        try:
             return handler(node)
-        return None
+        except GuruDevError as erro:
+            # O no mais interno com linha conhecida diz onde o programa falhou.
+            if erro.linha is None and node.lineno:
+                erro.linha = node.lineno
+                erro.arquivo = self.env.raiz().arquivo
+            raise
 
-    def _e(self, node):
-        return self._x(node)
+    # Expressao e oracao seguem o mesmo caminho; um nome so, um quadro a menos
+    # de pilha por expressao avaliada.
+    _e = _x
 
     def _avaliar_em(self, node, ambiente):
         """Avalia uma expressao em outro ambiente e restaura o atual."""
@@ -576,6 +626,11 @@ class Interpreter:
             if isinstance(membro, DefinicaoFuncao):
                 class_ns[membro.nome] = membro
                 metodos[membro.nome] = membro
+            elif isinstance(membro, Importacao):
+                raise GuruDevError(
+                    "importar so pode aparecer no nivel do arquivo, "
+                    f"nao dentro da classe '{n.nome}'"
+                )
             elif isinstance(membro, DeclaracaoVariavel):
                 if membro.constante:
                     raise GuruDevError(
@@ -699,6 +754,9 @@ class Interpreter:
         """Valida aridade/tipos, controla recursao e executa corpo de funcao."""
         if self._profundidade_chamada >= self.max_recursao:
             raise GuruDevError("profundidade maxima de recursao excedida")
+        if caso == "INS":
+            # ambiente isolado: guarda so o arquivo, para as mensagens de erro
+            call_env.arquivo = amb_def.raiz().arquivo
         self._ligar_parametros(fn, args, call_env, amb_def)
         old = self.env
         self.env = call_env
@@ -711,7 +769,7 @@ class Interpreter:
             retorno = r.value
         except (BreakSignal, ContinueSignal) as sinal:
             # break/continue nao atravessam a fronteira da funcao
-            raise GuruDevError(_fora_de_laco(sinal))
+            raise self._erro_de_sinal(_fora_de_laco(sinal), sinal) from None
         finally:
             self._profundidade_chamada -= 1
             self.env = old
@@ -737,11 +795,19 @@ class Interpreter:
             classe = self._buscar_classe(n.nome)
             if classe is not None:
                 return self._instanciar(classe, [self._e(a) for a in n.argumentos])
-            nativa = NATIVAS.get(n.nome)
+            nativa = self.nativas.get(n.nome)
             if callable(nativa):
                 return nativa(*[self._e(a) for a in n.argumentos])
             raise GuruDevError(f"funcao '{n.nome}' indefinida")
-        return self._invocar(fn, [self._e(a) for a in n.argumentos], caso=caso)
+        args = [self._e(a) for a in n.argumentos]
+        if fn.nativa is not None:
+            return fn.nativa(*args)
+        # Mesmo caminho de _invocar, escrito aqui para a chamada recursiva
+        # ocupar um quadro a menos de pilha.
+        call_env = Ambiente() if caso == "INS" else Ambiente(pai=fn.ambiente)
+        return self._executar_funcao(
+            fn.definicao, call_env, args, fn.ambiente, caso=caso
+        )
 
     def _invocar(self, fn, args, caso=None):
         """Chama uma FuncaoValor, definida no programa ou nativa."""
@@ -759,6 +825,13 @@ class Interpreter:
 
     def _buscar_classe(self, nome, ambiente=None):
         amb = ambiente or self.env
+        if "." in nome:
+            # modulo.Classe: a classe vive no ambiente do modulo importado
+            nome_modulo, nome = nome.split(".", 1)
+            modulo = amb.valor_ou_funcao(nome_modulo) if amb.has(nome_modulo) else None
+            if not isinstance(modulo, Modulo):
+                return None
+            return modulo.ambiente.classes.get(nome)
         while amb is not None:
             if nome in amb.classes:
                 return amb.classes[nome]
@@ -806,48 +879,9 @@ class Interpreter:
 
         `ambiente` e onde o tipo foi escrito; sem ele, vale o ambiente atual.
         """
-        if not tipo:
-            return
-        if tipo in _TIPOS_MULTIMODAIS:
-            raise GuruDevError(f"tipo multimodal '{tipo}' ainda nao implementado")
-        if tipo == "Object":
-            return
-        if tipo == "Void":
-            if valor is not None:
-                raise GuruDevError(
-                    f"tipo incompativel: {contexto} e Void, "
-                    f"recebeu {_nome_tipo(valor)}"
-                )
-            return
-        if valor is None:
-            if permitir_nulo:
-                return
-            raise GuruDevError(f"tipo incompativel: {contexto} e {tipo}, recebeu Void")
-        verificador = _TIPOS_VERIFICADOS.get(tipo)
-        if verificador is not None:
-            if not verificador(valor):
-                raise GuruDevError(
-                    f"tipo incompativel: {contexto} e {tipo}, "
-                    f"recebeu {_nome_tipo(valor)}"
-                )
-            return
-        if "[" in tipo or "<" in tipo:
-            return  # tipos compostos (Int[], Array<Int>) ainda nao sao verificados
-        # Sem valor, o tipo pode ser de classe declarada mais adiante.
-        classe = self._buscar_classe(tipo, ambiente)
-        if classe is None and tipo == "Funcao":
-            if not isinstance(valor, FuncaoValor):
-                raise GuruDevError(
-                    f"tipo incompativel: {contexto} e Funcao, "
-                    f"recebeu {_nome_tipo(valor)}"
-                )
-            return
-        if classe is None:
-            raise GuruDevError(f"tipo '{tipo}' nao existe: {contexto}")
-        if not self._eh_instancia_de(valor, classe):
-            raise GuruDevError(
-                f"tipo incompativel: {contexto} e {tipo}, "
-                f"recebeu {_nome_tipo(valor)}"
+        if tipo:
+            _op.verificar_tipo(
+                tipo, valor, contexto, permitir_nulo, self._buscar_classe, ambiente
             )
 
     def _chamar_metodo(self, inst, fn, args, dona):
@@ -935,6 +969,8 @@ class Interpreter:
         else:
             obj = self.env.get(n.objeto)
         args = [self._e(a) for a in n.argumentos]
+        if isinstance(obj, Modulo):
+            return self._chamar_em_modulo(obj, n.metodo, args)
         if isinstance(obj, Instancia):
             fn, dona = obj.metodo(n.metodo)
             if fn is None:
@@ -973,6 +1009,96 @@ class Interpreter:
             f"metodo '{n.metodo}' nao encontrado em {_descrever(n.objeto, obj)}"
         )
 
+    # ================================================================
+    # MODULOS: importar "caminho.guru" como nome;
+    # ================================================================
+
+    def _x_Importacao(self, n):
+        if self.env.pai is not None:
+            raise GuruDevError(
+                "importar so pode aparecer no nivel do arquivo, "
+                "fora de funcoes, classes e blocos de controle"
+            )
+        if not n.caminho.endswith(".guru"):
+            raise GuruDevError(
+                f"importar: esperado arquivo .guru, recebeu '{n.caminho}'"
+            )
+        origem = self.env.arquivo
+        base = os.path.dirname(origem) if origem else os.getcwd()
+        caminho = os.path.normpath(os.path.join(base, n.caminho))
+        modulo = self._carregar_modulo(caminho, n.caminho, n.nome)
+        self.env.decl(n.nome, modulo, freeze=True)
+
+    def _carregar_modulo(self, caminho, como_escrito, nome):
+        """Carrega o arquivo uma unica vez; o segundo importar reusa o modulo."""
+        from .parser import parse_com_erros
+
+        self.sistema.resolver(
+            caminho,
+            "importar",
+            self.sistema.permissoes.importar,
+            "permissao de importacao",
+        )
+        real = os.path.realpath(caminho)
+        if real in self._modulos:
+            return self._modulos[real]
+        if real in self._carregando:
+            ciclo = self._carregando[self._carregando.index(real) :] + [real]
+            nomes = " -> ".join(os.path.basename(c) for c in ciclo)
+            raise GuruDevError(f"importacao circular: {nomes}")
+        if not os.path.isfile(caminho):
+            raise GuruDevError(
+                f"importar: arquivo nao encontrado: '{como_escrito}' "
+                f"(procurado em '{caminho}')"
+            )
+        fonte = self.sistema.ler_texto(caminho, "importar")
+        ast, erros = parse_com_erros(fonte)
+        if erros or ast is None:
+            raise _erro_de_sintaxe(caminho, erros)
+        ambiente = Ambiente()
+        ambiente.arquivo = caminho
+        anterior = self.env
+        self.env = ambiente
+        self._carregando.append(real)
+        try:
+            self._x(ast)
+        except ReturnSignal as sinal:
+            raise self._erro_de_sinal(
+                f"return fora de funcao no modulo '{como_escrito}'", sinal
+            ) from None
+        except (BreakSignal, ContinueSignal) as sinal:
+            raise self._erro_de_sinal(
+                f"{_fora_de_laco(sinal)} no modulo '{como_escrito}'", sinal
+            ) from None
+        finally:
+            self._carregando.pop()
+            self.env = anterior
+        modulo = Modulo(nome, caminho, ambiente)
+        self._modulos[real] = modulo
+        return modulo
+
+    def _membro_de_modulo(self, modulo, nome):
+        """Variavel, funcao ou classe que o modulo declara."""
+        ambiente = modulo.ambiente
+        if nome not in ambiente.vars and nome not in ambiente.funcs:
+            raise GuruDevError(f"modulo '{modulo.nome}' nao tem '{nome}'")
+        return ambiente.valor_ou_funcao(nome)
+
+    def _chamar_em_modulo(self, modulo, nome, args):
+        """modulo.funcao(...) ou modulo.Classe(...)."""
+        ambiente = modulo.ambiente
+        fn = ambiente.funcao_chamavel(nome)
+        if fn is not None:
+            return self._invocar(fn, args)
+        classe = ambiente.classes.get(nome)
+        if classe is not None:
+            return self._instanciar(classe, args)
+        if nome in ambiente.vars:
+            raise GuruDevError(
+                f"'{nome}' do modulo '{modulo.nome}' nao e funcao nem classe"
+            )
+        raise GuruDevError(f"modulo '{modulo.nome}' nao tem '{nome}'")
+
     def _como_chamavel(self, valor):
         """Entrega uma FuncaoValor como funcao que a biblioteca pode chamar."""
         if not isinstance(valor, FuncaoValor):
@@ -992,7 +1118,7 @@ class Interpreter:
     # ================================================================
 
     def _x_Retorno(self, n):
-        raise ReturnSignal(self._e(n.valor) if n.valor else None)
+        raise ReturnSignal(self._e(n.valor) if n.valor else None, n.lineno)
 
     def _executar_em_escopo(self, stmts):
         old = self.env
@@ -1038,9 +1164,28 @@ class Interpreter:
             self.env = old
 
     def _x_ParaCada(self, n):
-        iteravel = self.env.get(n.iteravel)
+        if isinstance(n.iteravel, Node):
+            iteravel = self._e(n.iteravel)
+        else:
+            iteravel = self.env.get(n.iteravel)
+        if not isinstance(iteravel, (list, str, dict)) or isinstance(
+            iteravel, EspacoDeClasse
+        ):
+            raise GuruDevError(
+                f"para: {_nome_tipo(iteravel)} nao pode ser percorrido; "
+                f"use Array, String ou Object{_na_linha(n)}"
+            )
         old = self.env
-        for item in iteravel:
+        itens = iter(iteravel)
+        while True:
+            try:
+                item = next(itens)
+            except StopIteration:
+                break
+            except RuntimeError:
+                raise GuruDevError(
+                    f"para: o Object mudou de tamanho durante o percurso{_na_linha(n)}"
+                ) from None
             self.env = Ambiente(pai=old)
             self.env.decl(n.variavel, item)
             try:
@@ -1054,10 +1199,10 @@ class Interpreter:
                 self.env = old
 
     def _x_Break(self, n):
-        raise BreakSignal()
+        raise BreakSignal(n.lineno)
 
     def _x_Continue(self, n):
-        raise ContinueSignal()
+        raise ContinueSignal(n.lineno)
 
     # ================================================================
     # EXECUCAO SERIE / PARALELO / EM
@@ -1175,35 +1320,12 @@ class Interpreter:
 
     def _validar_indice(self, alvo, indice, n):
         """Confere o tipo do indice e, em listas e textos, a posicao."""
-        if isinstance(alvo, (list, str)):
-            tipo = _nome_tipo(alvo)
-            if not isinstance(indice, int) or isinstance(indice, bool):
-                raise GuruDevError(
-                    f"indice de {tipo} deve ser Int, recebeu {_nome_tipo(indice)}"
-                    f"{_na_linha(n)}"
-                )
-            if not 0 <= indice < len(alvo):
-                raise GuruDevError(
-                    f"indice {Builtins._repr(indice)} fora dos limites: "
-                    f"{tipo} de tamanho {len(alvo)}{_na_linha(n)}"
-                )
-        elif isinstance(alvo, dict) and not isinstance(alvo, EspacoDeClasse):
-            if not isinstance(indice, str):
-                raise GuruDevError(
-                    f"chave de objeto deve ser String, recebeu {_nome_tipo(indice)}"
-                    f"{_na_linha(n)}"
-                )
-        else:
-            nome = "classe" if isinstance(alvo, EspacoDeClasse) else _nome_tipo(alvo)
-            raise GuruDevError(f"{nome} nao aceita acesso por indice{_na_linha(n)}")
+        _op.validar_indice(alvo, indice, getattr(n, "lineno", 0))
 
     def _x_AcessoIndice(self, n):
         alvo = self._e(n.alvo)
         indice = self._e(n.indice)
-        self._validar_indice(alvo, indice, n)
-        if isinstance(alvo, dict) and indice not in alvo:
-            raise GuruDevError(f"chave '{indice}' nao existe no objeto{_na_linha(n)}")
-        return alvo[indice]
+        return _op.obter_indice(alvo, indice, getattr(n, "lineno", 0))
 
     def _recusar_imutavel(self, destino, n):
         """Recusa alterar um caminho (a, a[0], a.b[1].c) que parte de constante.
@@ -1224,18 +1346,18 @@ class Interpreter:
         self._recusar_imutavel(n.alvo, n)
         alvo = self._e(n.alvo)
         indice = self._e(n.indice)
-        self._validar_indice(alvo, indice, n)
-        if isinstance(alvo, str):
-            raise GuruDevError(f"String nao pode ser alterada por indice{_na_linha(n)}")
-        alvo[indice] = self._e(n.valor)
+        lineno = getattr(n, "lineno", 0)
+        _op.validar_indice(alvo, indice, lineno)
+        _op.recusar_texto_por_indice(alvo, lineno)
+        _op.atribuir_indice(alvo, indice, self._e(n.valor), lineno)
 
     def _x_Identificador(self, n):
         if self.env.has(n.nome) or self.env.get_func(n.nome):
             return self.env.valor_ou_funcao(n.nome)
         if n.nome in CONSTANTES:
             return CONSTANTES[n.nome]
-        if n.nome in NATIVAS:
-            return FuncaoValor(n.nome, nativa=NATIVAS[n.nome])
+        if n.nome in self.nativas:
+            return FuncaoValor(n.nome, nativa=self.nativas[n.nome])
         return self.env.get(n.nome)
 
     def _x_OperacaoBinaria(self, n):
@@ -1252,57 +1374,10 @@ class Interpreter:
             return bool(self._e(n.direita))
         left = self._e(n.esquerda)
         right = self._e(n.direita)
-        lineno = getattr(n, "lineno", 0)
-        if op == "+":
-            if isinstance(left, str) or isinstance(right, str):
-                return Builtins._repr(left) + Builtins._repr(right)
-            if _eh_numero(left) and _eh_numero(right):
-                return left + right
-            if isinstance(left, list) and isinstance(right, list):
-                return list(left) + list(right)
-            raise _erro_operador(op, left, right, lineno=lineno)
-        if op in ("-", "*", "/", "%"):
-            if not (_eh_numero(left) and _eh_numero(right)):
-                raise _erro_operador(op, left, right, lineno=lineno)
-            if op == "-":
-                return left - right
-            if op == "*":
-                return left * right
-            if right == 0:
-                sufixo = f" (linha {lineno})" if lineno else ""
-                raise GuruDevError(f"divisao por zero{sufixo}")
-            if op == "/":
-                return left / right
-            return left % right
-        if op == "==":
-            return _iguais(left, right)
-        if op == "!=":
-            return not _iguais(left, right)
-        if op in ("<", ">", "<=", ">="):
-            mesmos_tipos = (_eh_numero(left) and _eh_numero(right)) or (
-                isinstance(left, str) and isinstance(right, str)
-            )
-            if not mesmos_tipos:
-                raise _erro_operador(op, left, right, lineno=lineno)
-            if op == "<":
-                return left < right
-            if op == ">":
-                return left > right
-            if op == "<=":
-                return left <= right
-            return left >= right
-        raise GuruDevError(f"operador desconhecido: {op}")
+        return _op.binario(op, left, right, getattr(n, "lineno", 0))
 
     def _x_OperacaoUnaria(self, n):
-        val = self._e(n.operando)
-        lineno = getattr(n, "lineno", 0)
-        if n.operador == "-":
-            if not _eh_numero(val):
-                raise _erro_operador("-", val, lineno=lineno)
-            return -val
-        if n.operador == "!":
-            return not val
-        raise GuruDevError(f"operador unario desconhecido: {n.operador}")
+        return _op.unario(n.operador, self._e(n.operando), getattr(n, "lineno", 0))
 
     def _x_AcessoPropriedade(self, n):
         _recusar_nome_interno(n.propriedade)
@@ -1320,6 +1395,8 @@ class Interpreter:
                     f"atributo '{n.propriedade}' nao existe em '{obj.classe}'"
                 )
             return obj.atributos[n.propriedade]
+        if isinstance(obj, Modulo):
+            return self._membro_de_modulo(obj, n.propriedade)
         if isinstance(obj, dict):
             return _membro(obj, n.propriedade)
         if self.tipos_interop and isinstance(obj, self.tipos_interop):

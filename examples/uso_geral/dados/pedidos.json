@@ -1,0 +1,9 @@
+[
+  {"id": 1, "cliente": "Ana", "status": "pago",
+   "itens": [{"produto": "Caderno", "qtd": 2, "preco": 12.5}, {"produto": "Caneta", "qtd": 4, "preco": 2.25}]},
+  {"id": 2, "cliente": "Bruno", "status": "cancelado",
+   "itens": [{"produto": "Mochila", "qtd": 1, "preco": 189.9}]},
+  {"id": 3, "cliente": "Ana", "status": "enviado",
+   "itens": [{"produto": "Mochila", "qtd": 1, "preco": 189.9}]},
+  {"id": 4, "cliente": "Carla", "status": "pago", "itens": []}
+]

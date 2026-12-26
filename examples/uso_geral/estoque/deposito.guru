@@ -1,0 +1,52 @@
+// deposito.guru — guarda os produtos e aplica as regras de movimentacao.
+
+importar "modelos.guru" como modelos;
+
+classe Deposito {
+    Object produtos = {};
+    Array historico = [];
+
+    funcao cadastrar(modelos.Produto produto) -> Bool {
+        se (this.produtos.tem_chave(produto.codigo)) {
+            retorna falso;
+        }
+        this.produtos[produto.codigo] = produto;
+        this.historico.adicionar("cadastro " + produto.codigo);
+        retorna verdadeiro;
+    }
+
+    funcao buscar(String codigo) -> Object {
+        retorna this.produtos.obter(codigo);
+    }
+
+    funcao entrada(String codigo, Int quantidade) -> Bool {
+        Object produto = this.buscar(codigo);
+        se (produto == nulo || quantidade <= 0) { retorna falso; }
+        produto.quantidade = produto.quantidade + quantidade;
+        this.historico.adicionar("entrada " + codigo + " " + quantidade);
+        retorna verdadeiro;
+    }
+
+    // Recusa a saida que deixaria o saldo negativo.
+    funcao saida(String codigo, Int quantidade) -> Bool {
+        Object produto = this.buscar(codigo);
+        se (produto == nulo || quantidade <= 0 || quantidade > produto.quantidade) {
+            retorna falso;
+        }
+        produto.quantidade = produto.quantidade - quantidade;
+        this.historico.adicionar("saida " + codigo + " " + quantidade);
+        retorna verdadeiro;
+    }
+
+    funcao codigos() -> Array {
+        retorna this.produtos.chaves().ordenar();
+    }
+
+    funcao valor_total() -> Float {
+        Float total = 0.0;
+        para (String codigo : this.codigos()) {
+            total = total + this.produtos[codigo].valor_total();
+        }
+        retorna total;
+    }
+}

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "gurudev-core"
-version = "1.2.0b1"
+version = "1.2.0rc1"
 description = "GuruDev — Linguagem Ontológica de Programação"
 readme = "README.md"
 license = {text = "Business Source License 1.1"}
@@ -21,6 +21,7 @@ classifiers = [
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
     "Topic :: Scientific/Engineering :: Physics",
     "Topic :: Software Development :: Compilers",
 ]

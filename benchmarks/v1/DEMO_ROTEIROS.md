@@ -140,7 +140,7 @@ escrever(p.apresentar());
 [bloco]
     [sobrescrita]
         "Contexto: demonstracao de bloco ontologico"
-        [nivel="basico"]
+        [nivel="literal"]
         [raiz="DEMO"]
         [clave="ciencia"]
     [/sobrescrita]

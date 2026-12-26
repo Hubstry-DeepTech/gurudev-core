@@ -2,7 +2,67 @@
 
 A versão é definida em `pyproject.toml`.
 
-## Não lançado
+## 1.2.0rc1 — candidata a lançamento
+
+Ainda não publicada em repositório de pacotes. A GVM v0.1 e o formato GuruByte (`.gurub`) têm numeração própria: mudar a versão da linguagem não muda a deles.
+
+### Atenção: o que muda em programas existentes
+
+- **Opções antes do arquivo.** `gurudev run arquivo.guru --allow-python-subescrita` não liga mais a opção; escreva `gurudev run --allow-python-subescrita arquivo.guru`. O que vem depois do arquivo chega ao programa por `args()`.
+- **"Quantum Results" saiu da saída padrão.** Só aparece com `--significancia`.
+- **Valor fora dos eixos da GuruMatrix é erro.** `nivel="basico"` deixa de ser aceito; use `nivel="literal"`.
+- **Nomes de função novos:** `args`, `sair`, `ler_arquivo`, `escrever_arquivo`, `anexar_arquivo`, `arquivo_existe`, `teto` e `piso` passam a ser funções nativas.
+- **Classe mãe, interface ou tipo inexistente é erro.** Antes, o nome era ignorado.
+- **Atributo herdado não pode ser redeclarado com outro tipo.**
+- **`verdadeiro`, `falso` e `nulo` aparecem em português dentro de listas, objetos e instâncias.** Com isso, `hash()` e `converter_string()` desses valores mudam.
+- **`contem()`, `indice()` e `remover()` seguem a igualdade da linguagem:** `1` não é igual a `verdadeiro`.
+- **`para_json()` recusa infinito e indefinido; `de_json()` recusa `Infinity` e `NaN`.**
+- **Uso embutido:** com `Interpreter()`, o programa só lê, grava ou importa arquivos com `Permissoes` explícitas.
+- **Compilação que falha remove o `.gurub` antigo** do destino, para que ele não passe por atual, mesmo quando o fonte não existe. Se não for possível remover, há aviso de que o arquivo está desatualizado.
+- **Servidor do Assistente não executa código por padrão** (POL-04). Quem dependia disso em desenvolvimento usa `GURU_EXECUTAR_CODIGO=1`, aceito só em endereço local.
+
+### Segurança e robustez
+
+- O executor do Assistente aplica os limites num processo auxiliar, sem `preexec_fn`, que pode travar um servidor com várias threads. Se um limite obrigatório de memória, CPU, arquivo ou processos não puder ser aplicado e conferido, o programa não começa.
+- A saída é limitada enquanto o programa roda. Quem passa do limite é encerrado, e o excedente não ocupa a memória do servidor.
+- A gravação do `.gurub` é atômica, e só é gravado o que o carregador aceita. O compilador recusa programa que geraria linha ou arquivo acima dos limites do carregador.
+- O carregador acompanha os iteradores da pilha em todos os caminhos: recusa `FOR_NEXT` sem iterador, iterador usado como valor e caminhos que se encontram em desacordo.
+- Os limites do Assistente não equivalem a isolamento no nível do sistema operacional.
+
+### Novidades
+
+- Importação: `importar "caminho.guru" como nome;`. O caminho parte do arquivo que importa, cada módulo é carregado uma vez, os nomes ficam isolados (`nome.funcao()`, `nome.Classe()`, `nome.variavel`) e ciclo ou arquivo ausente é erro. `importar` e `como` só têm papel especial nessa oração.
+- Classe de módulo vale como tipo (`geo.Ponto p = ...`), como mãe (`extends geo.Forma`) e como interface.
+- Arquivos em UTF-8: `ler_arquivo(caminho)`, `escrever_arquivo(caminho, texto)`, `anexar_arquivo(caminho, texto)` e `arquivo_existe(caminho)`. As quebras de linha não são traduzidas.
+- Argumentos e saída: `args()` devolve só os argumentos do usuário, como `String`, sem o nome do programa (`gurudev run programa.guru a b`), e `sair(codigo)` encerra o programa na hora com o código de saída, de 0 a 255. `Bool` e `String` em `sair()` são erro, e a compensação não captura a saída.
+- As opções do `gurudev` vêm antes do arquivo (`gurudev run --sem-arquivos programa.guru -n 5`). Tudo o que vem depois do arquivo pertence ao programa, inclusive o que começa com `-`. Opção desconhecida antes do arquivo é erro. **Mudança de uso:** `gurudev run arquivo.guru --allow-python-subescrita` deixa de ligar a opção; escreva `gurudev run --allow-python-subescrita arquivo.guru`.
+- A saída de `gurudev run` contém só o que o programa escreveu. O bloco "Quantum Results" aparece apenas com `--significancia` e avisa que os valores vêm de hash dos rótulos e não medem significado.
+- Caminhos de `ler_arquivo()` e das demais funções de arquivo partem da pasta onde o comando foi executado; só `importar` parte do arquivo `.guru`. `arquivo_existe()` devolve falso para pasta.
+- Nomes de um módulo importado podem ser lidos, mas não alterados por quem importa.
+- No terminal, `gurudev run` pode acessar arquivos (`--sem-arquivos` e `--raiz-arquivos=PASTA` restringem). No uso embutido (`Interpreter()`), o programa só lê, grava ou importa com `Permissoes` explícitas.
+- Erros de execução trazem arquivo e linha: `GuruDevError.linha`, `.arquivo` e `.localizado()`. A linha de comando mostra `em arquivo.guru, linha N` abaixo da mensagem, que não mudou.
+- `gurudev check arquivo.guru` confere a sintaxe e as importações sem executar nada.
+- Recursão: `gurudev run` garante 1000 chamadas aninhadas (`--max-recursao=N` muda o valor). Se a pilha do sistema não comportar o pedido, como no Windows com Python 3.10 acima de cerca de 1600, o limite é reduzido com aviso na saída de erro. O uso embutido alcança o limite declarado de 100; antes parava em 98.
+- `para (Tipo item : expressão)` aceita qualquer expressão, como `texto.dividir(",")` ou `objeto.chaves()`. Percorrer o que não é lista, texto ou objeto é erro da linguagem.
+- `para_json()` recusa número infinito ou indefinido, e `de_json()` recusa `Infinity` e `NaN`, que não são JSON.
+- Na sobrescrita, `$$tempo="..."$$` (ou `[tempo="..."]`) declara o eixo t, com `compilacao`, `interpretacao`, `execucao_linear`, `execucao_paralela` e `visualizacao`. Sem declaração, o tempo fica ausente. `[paradigma="..."]` passa a valer também com colchetes. Acentos e maiúsculas são equivalentes em todos os eixos.
+- `basico` não é nível hermenêutico: `examples/ontologico.guru` e a cópia no corpus de conformidade passam a declarar `nivel="literal"`.
+- GuruMatrix em módulo próprio (`gurudev.gurumatrix`): eixos i (10), j (10), k (7), t (5) e l (lista aberta), conversão de rótulo para índice a partir de 1, matriz esparsa e consulta por célula e por plano. `espiritual` equivale a Tradição Espiritual, `geral` é sem campo definido e os níveis 8 a 13 valem como anotação, fora da matriz. Coordenada ausente fica ausente.
+- `gurudev matriz arquivo.guru` mostra a classificação em tabela ou em JSON (`--json`), com `--celula=i,j,k,t,l` e `--plano=eixo=valor,...`.
+- Valor fora dos eixos (`clave="banana"`) é erro com a linha em `gurudev run`, `gurudev check`, `gurudev matriz` e `gurudev compilar`.
+- O Assistente executa o código gerado sem acesso a arquivos.
+- Compilador e máquina virtual (GVM v0.1): `gurudev compilar programa.guru` grava `programa.gurub` ao lado do fonte e `gurudev executar programa.gurub a b` roda o arquivo, com argumentos. Suporta literais, variáveis, operadores, `se`, `enquanto`, `para`, para-cada, `break`, `continue`, funções, `retorna`, listas, objetos, métodos nativos, blocos `[bloco]` e `serie`. Descrição em [docs/GVM_IMPLEMENTACAO_v0.1.md](docs/GVM_IMPLEMENTACAO_v0.1.md).
+- O compilador recusa, com a linha, o que a GVM não executa: classes, `super`, `importar`, compensação (`COMPENSATE` reservado), `paralelo` (`PARALLELIZE` reservado), subescritas e coordenada fora dos eixos.
+- Arquivo `.gurub` em texto UTF-8: cada instrução guarda a linha do fonte e a coordenada da GuruMatrix, com índices a partir de 1 e `-` para eixo ausente. O rodapé traz `Authorship` e `SHA-256`. O SHA-256 confere integridade, não autoria.
+- O carregador trata o `.gurub` como entrada não confiável: valida cabeçalho, constantes, opcodes, operandos, saltos e pilha antes de executar; não usa `pickle`, `eval` nem `exec`.
+- Opcodes: `LOAD`, `JUMP`, `CALL`, `RETURN` e `TAG` vêm da especificação; os demais 41 são acréscimos documentados. Os outros opcodes da especificação ficam reservados.
+- Teste diferencial (`python diferencial/comparar.py`): exemplos e corpus de testes rodam no interpretador e na GVM; compara saída, erro, linha e código de saída. `python diferencial/medir_tempo.py` mede o tempo dos dois nos mesmos programas.
+- Corrigido: `lista[i] = valor` em que calcular o valor encolhia a lista deixava escapar um erro interno do Python; agora é erro da linguagem, com a linha.
+- Documentos: [guia de início](docs/GUIA_INICIO.md) e [referência da linguagem](docs/REFERENCIA_LINGUAGEM.md). Todos os programas e comandos dos dois são executados por `tests/test_documentos.py`, que também confere se a referência cita cada função, método, valor de eixo e opção da linha de comando.
+- [Tabela de rastreabilidade](docs/RASTREABILIDADE.md): cada conceito do WHITEPAPER e da GuruMatrix como implementado (com arquivo, linha e teste), parcial ou só documentado. O teste confere as linhas e os testes citados.
+- Corrigido: `break`, `continue` e `retorna` fora do lugar agora informam o arquivo e a linha da própria instrução, no interpretador e na GVM. Antes, no nível do arquivo, o erro vinha sem linha.
+- Corrigido: erro dentro de função chamada com `INS` agora informa o arquivo, além da linha.
+- Cinco programas de uso geral em `examples/uso_geral/`, com testes: utilitário de texto, processador de CSV, transformador de JSON, projeto com classes em quatro arquivos e algoritmos clássicos.
 
 - Métodos de objetos: `chaves()`, `valores()`, `itens()`, `tem_chave()`, `obter()`, `remover()`, `tamanho()`, `vazio()`, `limpar()` e `copiar()`.
 - Funções `teto()` e `piso()`.

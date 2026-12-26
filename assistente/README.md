@@ -33,8 +33,9 @@ O teste falha se a base estiver desatualizada em relação aos documentos, se um
 |---|---|
 | `recuperacao.py` | Busca as fichas mais relevantes para a pergunta (BM25, sem dependências) |
 | `modelo.py` | Cliente para servidor de modelo compatível com a API de chat da OpenAI (Ollama, llama.cpp) |
-| `politica.py` | POL-01 a POL-03: subescritas nunca executam; limites de tamanho e tempo |
-| `executor.py` | Executa código GuruDev aprovado em processo isolado, com limites |
+| `politica.py` | POL-01 a POL-04: subescritas nunca executam; limites de tamanho e tempo; execução desligada no serviço público |
+| `executor.py` | Executa código GuruDev aprovado em processo separado, com limite de tempo e de saída |
+| `processo_isolado.py` | Aplica e confere os limites de memória e CPU antes do programa; se faltar algum, não executa |
 | `nucleo.py` | Orquestra: pergunta → busca → modelo → política → execução → resposta com fontes e estado |
 | `servidor.py` + `pagina.html` | Página web e API (`POST /api/perguntar`), com fila, limite por IP e registro sem conteúdo |
 | `medir.py` | Mede os 8 roteiros contra o serviço em funcionamento |

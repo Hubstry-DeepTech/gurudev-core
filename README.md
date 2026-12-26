@@ -29,7 +29,7 @@ Maturidade medida em TRL (Technology Readiness Level, escala de 1 a 9) **por cam
 
 | Camada | TRL | Evidência |
 |---|---|---|
-| Núcleo da linguagem: lexer, parser, interpretador, classes e contrato de tipos | 4 | Validado em laboratório; suíte automatizada verde em Python 3.10, 3.11 e 3.12 |
+| Núcleo da linguagem: lexer, parser, interpretador, classes e contrato de tipos | 4 | Validado em laboratório; suíte automatizada verde em Python 3.10 a 3.13, em Linux, macOS e Windows |
 | Tese semântica: entidade, relação, regra e validador | 3 | Arquitetura definida em nota de desenho; validador em desenvolvimento |
 | Arquitetura semiótica: signo, contexto e operadores entre representações | 2 | Conceito formulado |
 
@@ -146,12 +146,16 @@ GuruDev foi projetada com foco em quatro verticais estratégicas:
 
 - **Segurança Cibernética** — Blocos ontológicos com contenção constitucional proporcionam segurança em nível semântico, impedindo interpretações não autorizadas de código.
 - **Games** — A multimodalidade da linguagem e a capacidade de redefinir comportamentos via sobrescrita permitem criar sistemas de regras dinâmicos e adaptáveis para engines de jogos.
-- **Interoperabilidade entre Linguagens** — Subescritas permitem executar Python, JavaScript, Rust e outras linguagens dentro de blocos ontológicos, com rastreamento semântico via GuruMatrix.
+- **Interoperabilidade entre Linguagens** — Subescritas permitem executar Python dentro de blocos ontológicos, com opção explícita (`--allow-python-subescrita`) e classificação pela GuruMatrix. Outras linguagens estão no projeto, ainda sem implementação.
 - **IA verificável** — Regras e entidades declaradas na linguagem servem de referência para verificar, com evidência rastreável, saídas de modelos de IA; o DISPATCH_ON_HERMENEUTICS registra sob qual nível de interpretação cada bloco é executado.
 
 ---
 
-## Estado Atual do Projeto (Outubro 2026)
+## Estado Atual do Projeto (versão 1.2.0rc1, dezembro de 2026)
+
+A `1.2.0rc1` é candidata a lançamento (*release candidate*): está completa para esta versão e em teste. A GVM v0.1 e o formato GuruByte têm numeração própria. As mudanças que podem afetar programas existentes estão na [lista de mudanças](CHANGELOG.md).
+
+**Para aprender e consultar:** [guia de início](docs/GUIA_INICIO.md) · [referência da linguagem](docs/REFERENCIA_LINGUAGEM.md) · [rastreabilidade](docs/RASTREABILIDADE.md), que mostra o que está implementado, parcial ou só documentado · [GVM v0.1](docs/GVM_IMPLEMENTACAO_v0.1.md)
 
 ### Funcionalidades Implementadas
 
@@ -159,7 +163,11 @@ GuruDev foi projetada com foco em quatro verticais estratégicas:
 - **Lexer (PLY)** — máquina de estados com 9+ estados léxicos dedicados
 - **Parser (PLY)** — gramática completa incluindo blocos ontológicos
 - **Interpretador** — tree-walker com motor ontológico ativo
-- **CLI** — `gurudev run`, `gurudev test`
+- **Linha de comando** — `gurudev run`, `check` (confere sem executar), `matriz` (mostra a classificação), `compilar`, `executar`, `repl` e `test`
+- **Programas em vários arquivos** — `importar "caminho.guru" como nome;`, com nomes isolados por módulo
+- **Arquivos, argumentos e saída** — `ler_arquivo()`, `escrever_arquivo()`, `anexar_arquivo()`, `arquivo_existe()`, `args()` e `sair()`
+- **GuruMatrix** — módulo próprio com cinco eixos (relação, categoria, nível, tempo e linguagem), consulta por célula e por plano. Classifica o código e não altera o resultado do programa
+- **Compilador e GVM v0.1** — `gurudev compilar` gera um arquivo `.gurub`, e a máquina virtual o executa. Cobre um subconjunto da linguagem: classes, `importar`, compensação e subescritas ainda só rodam no interpretador
 - **Funções nativas** — `escrever()`, `imprimir()`, `tipo_de()`, `hash()`, `tamanho()`, `converter_int()`, `converter_float()`, `converter_string()`, `converter_bool()`, `ler_entrada()`, `para_json()`, `de_json()`, `randint()`, `raiz()`, `absoluto()`, `arredondar()`, `teto()`, `piso()`, `seno()`, `cosseno()`, `tangente()`, `logaritmo()`, `potencia()`, `maximo()`, `minimo()`
 - **Métodos String** — `tamanho()`, `maiusculo()`, `minusculo()`, `dividir()`, `substring()`, `trim()`, `contem()`, `substituir()`, `indice()`, `repetir()`, `vazio()`, `maiusculo_primeiro()`, `minusculo_primeiro()`, `inverter()`, `comeca_com()`, `termina_com()`, `ultimo_indice()`
 - **Métodos Array** — `tamanho()`, `adicionar()`, `remover_ultimo()`, `contem()`, `ordenar()`, `juntar()`, `remover()`, `inserir()`, `inverter()`, `vazio()`, `fatia()`, `primeiro()`, `ultimo()`, `indice()`, `limpar()`, `copiar()`, `mapear()`, `filtrar()`
@@ -177,6 +185,8 @@ GuruDev foi projetada com foco em quatro verticais estratégicas:
 Recursos presentes em versões anteriores e ainda não reincorporados ao parser/interpretador atual (os exemplos que dependem deles estão marcados como pendentes em `tests/test_examples.py`):
 
 - **Listas de tipo de usuário** — atributo cujo tipo é outra classe é verificado; lista de uma classe (`Pessoa[]`) ainda não é
+
+### Também implementado
 
 - **Controle de Fluxo** — `se`/`senao_se`/`senao`, `enquanto`, `para`, `quebra`/`continua`
 - **Funções** — definição, chamada, retorno, recursão, parâmetros opcionais
@@ -245,6 +255,10 @@ gurudev run examples/ontologico.guru
 gurudev run examples/fluxo.guru
 gurudev run examples/funcoes.guru
 gurudev run examples/teoria_geral_funcao.guru
+gurudev check examples/fluxo.guru
+gurudev matriz examples/ontologico.guru
+gurudev compilar examples/fluxo.guru
+gurudev executar examples/fluxo.gurub
 python -m pytest tests/ -v
 ```
 
@@ -254,15 +268,20 @@ python -m pytest tests/ -v
 
 ```
 gurudev-core/
-  src/
+  gurudev/
     lexer/gurudev_lexer.py   - Máquina de estados PLY (9+ estados)
     parser.py                - Gramática PLY com blocos ontológicos
-    ast_nodes.py             - Nós da AST (dataclasses)
-    interpreter.py          - Interpretador tree-walker + dispatch quântico + R⁶
-    semantic_analyzer.py    - Integração Alexandria (análise subscrita)
-    symbol_table.py          - Tabela de símbolos com escopos
+    ast_nodes.py             - Nós da AST (árvore sintática)
+    interpreter.py           - Interpretador tree-walker + dispatch quântico + R⁶
+    gurumatrix.py            - GuruMatrix: eixos, coordenadas e consulta
+    compilador.py            - Compilador da AST para a representação intermediária
+    ir.py                    - Representação intermediária e verificação estrutural
+    gurub.py                 - Leitura e gravação do arquivo .gurub
+    gvm.py                   - Máquina virtual GVM v0.1
+    sistema.py               - Arquivos, argumentos, saída e permissões
+    semantic_analyzer.py     - Integração Alexandria (análise subscrita)
     quantum_result.py        - QuantumResult probabilístico (counts, collapse)
-    cli.py                   - CLI (gurudev run)
+    cli.py, repl.py          - Linha de comando e modo interativo
   alexandria/
     __init__.py              - v0.3.0, 8 classes exportadas
     cli.py                   - CLI Alexandria (compare, translate, etc.)
@@ -288,6 +307,7 @@ gurudev-core/
     fluxo.guru               - Exemplos de controle de fluxo
     funcoes.guru             - Exemplos de funções
     teoria_geral_funcao.guru - Tesnière + Bühler + Wilmet
+    uso_geral/               - Cinco programas completos de uso geral
   tests/
     test_fluxo.py                - Controle de fluxo
     test_funcao.py               - Funções
@@ -299,8 +319,10 @@ gurudev-core/
     test_piroot_vqe.py           - 88 testes experimento PiRoot-VQE
     test_interpreter.py          - Interpretador
     test_gurumatrix.py           - GuruMatrix
-  grammar/                       - Definições EBNF
-  docs/                          - Whitepapers e documentação
+  assistente/                    - Assistente da linguagem (servidor de demonstração)
+  diferencial/                   - Comparação entre o interpretador e a GVM
+  fuzz/                          - Testes em massa
+  docs/                          - Guia, referência, gramática e whitepapers
   pyproject.toml             - Configuração do pacote
   README.md                  - Este arquivo (PT-BR)
   README_EN.md               - Versão em inglês

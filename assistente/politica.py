@@ -4,6 +4,8 @@ POL-01: programa com subescrita nao e executado.
 POL-02: a decisao e tomada por regra deterministica neste modulo,
         nunca pelo modelo.
 POL-03: limites de tamanho de entrada, de codigo, de saida e de tempo.
+POL-04: codigo so executa com as protecoes obrigatorias aplicadas, e o
+        servidor so executa com autorizacao explicita e em endereco local.
 
 A restricao pertence ao Assistente da demo publica. O runtime da
 GuruDev continua aceitando subescritas.
@@ -14,7 +16,8 @@ from dataclasses import dataclass
 
 MAX_PERGUNTA = 500  # caracteres
 MAX_CODIGO = 5000  # caracteres
-MAX_SAIDA = 10000  # caracteres
+MAX_SAIDA = 10000  # caracteres mostrados
+MAX_BYTES_SAIDA = 4 * MAX_SAIDA  # acima disso, o programa e encerrado
 TEMPO_LIMITE = 5  # segundos
 
 PADROES_SUBESCRITA = [

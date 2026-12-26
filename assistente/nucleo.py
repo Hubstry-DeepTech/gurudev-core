@@ -53,6 +53,7 @@ class Resposta:
     codigo: str = ""
     execucao: dict = None
     politica: dict = None
+    execucao_ativa: bool = True
 
     def como_dict(self):
         return asdict(self)
@@ -108,6 +109,7 @@ class Assistente:
                 for f in fichas
             ],
             codigo=extrair_codigo(texto),
+            execucao_ativa=executar,
         )
         if resposta.codigo and executar:
             decisao = politica.avaliar_codigo(resposta.codigo)

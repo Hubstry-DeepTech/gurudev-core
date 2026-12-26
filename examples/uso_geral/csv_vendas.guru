@@ -1,0 +1,137 @@
+// csv_vendas.guru — processador de CSV.
+//
+// Le um CSV de vendas (cabecalho: data,vendedor,produto,quantidade,preco),
+// valida cada linha, agrupa por uma coluna e grava o total em outro CSV.
+//
+// Uso:
+//   gurudev run csv_vendas.guru <entrada.csv> <saida.csv> [coluna]
+//
+// A coluna de agrupamento e "vendedor" quando omitida. Campos entre aspas
+// podem conter virgula, e "" dentro deles vale uma aspa. Um campo nao pode
+// conter quebra de linha.
+// Codigos de saida: 0 sucesso, 1 dados invalidos ou arquivo ausente, 2 uso.
+
+// Separa uma linha de CSV em campos, respeitando aspas.
+funcao campos_de(String linha) -> Array {
+    Array campos = [];
+    String atual = "";
+    Bool entre_aspas = falso;
+    Int i = 0;
+    Int fim = tamanho(linha);
+    enquanto (i < fim) {
+        String c = linha[i];
+        se (entre_aspas) {
+            se (c == "\"" && i + 1 < fim && linha[i + 1] == "\"") {
+                atual = atual + "\"";
+                i = i + 1;
+            } senao_se (c == "\"") {
+                entre_aspas = falso;
+            } senao {
+                atual = atual + c;
+            }
+        } senao_se (c == "\"") {
+            entre_aspas = verdadeiro;
+        } senao_se (c == ",") {
+            campos.adicionar(atual);
+            atual = "";
+        } senao {
+            atual = atual + c;
+        }
+        i = i + 1;
+    }
+    campos.adicionar(atual);
+    retorna campos;
+}
+
+// Escreve um campo; usa aspas so quando necessario.
+funcao campo_csv(String valor) -> String {
+    se (valor.contem(",") || valor.contem("\"") || valor.contem("\n")) {
+        retorna "\"" + valor.substituir("\"", "\"\"") + "\"";
+    }
+    retorna valor;
+}
+
+funcao eh_inteiro(String texto) -> Bool {
+    se (texto.vazio()) { retorna falso; }
+    para (String c : texto) {
+        se (!"0123456789".contem(c)) { retorna falso; }
+    }
+    retorna verdadeiro;
+}
+
+// Numero com ponto decimal opcional, sem sinal: 10, 10.5, 0.75
+funcao eh_decimal(String texto) -> Bool {
+    Array partes = texto.dividir(".");
+    se (tamanho(partes) == 1) { retorna eh_inteiro(partes[0]); }
+    se (tamanho(partes) == 2) { retorna eh_inteiro(partes[0]) && eh_inteiro(partes[1]); }
+    retorna falso;
+}
+
+// Duas casas decimais, sempre: 12.5 -> "12.50"
+funcao dinheiro(Float valor) -> String {
+    Int centavos = converter_int(arredondar(valor * 100));
+    Int inteiro = piso(centavos / 100);
+    Int resto = centavos % 100;
+    String casas = converter_string(resto);
+    se (resto < 10) { casas = "0" + casas; }
+    retorna converter_string(inteiro) + "." + casas;
+}
+
+funcao falhar(String mensagem) {
+    escrever("csv_vendas: " + mensagem);
+    sair(1);
+}
+
+Array entrada = args();
+se (tamanho(entrada) < 2 || tamanho(entrada) > 3) {
+    escrever("uso: csv_vendas.guru <entrada.csv> <saida.csv> [coluna]");
+    sair(2);
+}
+String origem = entrada[0];
+String destino = entrada[1];
+String coluna = "vendedor";
+se (tamanho(entrada) == 3) { coluna = entrada[2]; }
+
+se (!arquivo_existe(origem)) { falhar("arquivo nao encontrado: " + origem); }
+
+Array linhas = ler_arquivo(origem).substituir("\r\n", "\n").dividir("\n");
+Array cabecalho = campos_de(linhas[0]);
+Array esperadas = ["data", "vendedor", "produto", "quantidade", "preco"];
+se (cabecalho != esperadas) { falhar("cabecalho inesperado: " + linhas[0]); }
+se (!cabecalho.contem(coluna) || coluna == "quantidade" || coluna == "preco") {
+    falhar("coluna de agrupamento invalida: " + coluna);
+}
+Int posicao = cabecalho.indice(coluna);
+
+Object unidades = {};
+Object valores = {};
+Int lidas = 0;
+para (Int n = 1; n < tamanho(linhas); n = n + 1) {
+    String linha = linhas[n];
+    se (linha.trim().vazio()) { continua; }
+    Array campos = campos_de(linha);
+    se (tamanho(campos) != 5) {
+        falhar("linha " + (n + 1) + ": esperados 5 campos, ha " + tamanho(campos));
+    }
+    se (!eh_inteiro(campos[3])) {
+        falhar("linha " + (n + 1) + ": quantidade invalida: " + campos[3]);
+    }
+    se (!eh_decimal(campos[4])) {
+        falhar("linha " + (n + 1) + ": preco invalido: " + campos[4]);
+    }
+    Int quantidade = converter_int(campos[3]);
+    Float preco = converter_float(campos[4]);
+    String chave = campos[posicao];
+    unidades[chave] = unidades.obter(chave, 0) + quantidade;
+    valores[chave] = valores.obter(chave, 0.0) + quantidade * preco;
+    lidas = lidas + 1;
+}
+
+Array saida = [campo_csv(coluna) + ",unidades,total"];
+Float geral = 0.0;
+para (String chave : unidades.chaves().ordenar()) {
+    saida.adicionar(campo_csv(chave) + "," + unidades[chave] + "," + dinheiro(valores[chave]));
+    geral = geral + valores[chave];
+}
+escrever_arquivo(destino, saida.juntar("\n") + "\n");
+escrever(lidas + " vendas, " + tamanho(unidades) + " grupos, total " + dinheiro(geral));

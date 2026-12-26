@@ -9,7 +9,8 @@ Testes gerados a partir do fuzzing (fuzz/). Ver fuzz/README.md.
   erro da linguagem, quando o caso traz a chave "erro").
 
 Os programas rodam no executor isolado (processo próprio, timeout, limite de
-memória), então um caso que trava ou estoura memória não derruba o pytest.
+memória), então um caso que trava ou estoura memória não derruba o pytest. Onde
+não há fork (Windows), rodam em fuzz/executor_portatil.py, com o mesmo resultado.
 """
 
 import json
@@ -22,10 +23,6 @@ AQUI = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(AQUI)
 DADOS = os.path.join(AQUI, "fuzz_regressoes")
 sys.path.insert(0, os.path.join(REPO, "fuzz"))
-
-pytestmark = pytest.mark.skipif(
-    os.name != "posix", reason="o executor isolado usa fork (Linux/macOS)"
-)
 
 STATUS_ACEITOS = {"OK", "SINTAXE", "ERRO_GURU"}
 
@@ -49,6 +46,11 @@ CONFORMIDADE = _carregar("conformidade.json")
 
 @pytest.fixture(scope="module")
 def executor():
+    if not hasattr(os, "fork"):
+        from executor_portatil import ExecutorPortatil
+
+        yield ExecutorPortatil(REPO)
+        return
     from executor import Executor
 
     with Executor(REPO, timeout=5) as ex:
@@ -73,6 +75,18 @@ def test_conformidade(caso, executor):
     assert r["status"] == esperado, f"{r.get('status')} {r.get('exc', '')}"
     assert r.get("msg") == caso.get("erro")
     assert r["saida"] == caso["saida"]
+
+
+@pytest.mark.skipif(not hasattr(os, "fork"), reason="compara com o executor de fork")
+def test_executor_portatil_da_o_mesmo_resultado(executor):
+    from executor_portatil import ExecutorPortatil
+
+    portatil = ExecutorPortatil(REPO)
+    for caso in (CASOS + CONFORMIDADE)[::12]:
+        codigo = _ler(caso["arquivo"])
+        a, b = executor.rodar(codigo), portatil.rodar(codigo)
+        for campo in ("status", "exc", "msg", "saida"):
+            assert a.get(campo) == b.get(campo), (caso["arquivo"], campo)
 
 
 def test_executor_fuzz_limites_por_plataforma():

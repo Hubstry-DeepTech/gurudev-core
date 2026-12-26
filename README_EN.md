@@ -30,7 +30,7 @@ Maturity is measured in TRL (Technology Readiness Level, a 1–9 scale) **per la
 
 | Layer | TRL | Evidence |
 |---|---|---|
-| Language core: lexer, parser, interpreter, classes and type contract | 4 | Validated in a laboratory setting; automated test suite green on Python 3.10, 3.11 and 3.12 |
+| Language core: lexer, parser, interpreter, classes and type contract | 4 | Validated in a laboratory setting; automated test suite green on Python 3.10 to 3.13, on Linux, macOS and Windows |
 | Semantic thesis: entity, relation, rule and validator | 3 | Architecture defined in a design note; validator under development |
 | Semiotic architecture: sign, context and operators between representations | 2 | Concept formulated |
 
@@ -99,10 +99,19 @@ python -m pytest tests/ -v
 
 ---
 
-## Features (v1.2.0-beta)
+## Features (v1.2.0rc1)
+
+`1.2.0rc1` is a release candidate. GVM v0.1 and the GuruByte format are versioned separately. Changes that may affect existing programs are listed in the [changelog](CHANGELOG.md) (in Portuguese), as are the [getting-started guide](docs/GUIA_INICIO.md), the [language reference](docs/REFERENCIA_LINGUAGEM.md) and the [traceability table](docs/RASTREABILIDADE.md), which shows what is implemented, partial or only documented.
+
+### Tools
+- **Command line**: `gurudev run`, `check` (checks without running), `matriz` (shows the GuruMatrix classification), `compilar`, `executar`, `repl`, `test`
+- **Modules**: `importar "path.guru" como name;`
+- **Files, arguments and exit code**: `ler_arquivo()`, `escrever_arquivo()`, `anexar_arquivo()`, `arquivo_existe()`, `args()`, `sair()`
+- **GuruMatrix**: five axes that classify code without changing program results
+- **Compiler and GVM v0.1**: `compilar` produces a `.gurub` file and `executar` runs it on the virtual machine. It covers a subset of the language: classes, modules, error compensation and subscripts still run only in the interpreter
 
 ### Language
-- **Types**: Int, Float, String, Bool, Void, Array, Object, Formula, Temporal, Imagem, Audio, Video, Tabela, Grafo
+- **Types**: Int, Float, String, Bool, Void, Array, Object, Funcao, and user classes. Multimodal types (Formula, Temporal, Imagem, Audio, Video, Tabela, Grafo) are documented but not implemented
 - **Grammatical cases**: NOM, VOC, ACU, DAT, GEN, INS, LOC, ABL
 - **Bilingual aliases**: `se`/`if`, `senao`/`else`, `enquanto`/`while`, `para`/`for`, `retorna`/`return`
 
@@ -128,7 +137,7 @@ python -m pytest tests/ -v
 ### Ontological Triple Block
 - Overscript with level, root, key, ontology
 - Native GuruDev code (`¡codigo!` ... `!/codigo!`)
-- Multilingual subscripts: Python, Rust, JavaScript, Java, C#, C++, SQL, R, WASM
+- Python subscripts, only with `--allow-python-subescrita`; other languages are planned
 - Error compensation: error handling and performance blocks
 
 ### General Theory of Function (Linguistic Foundation)
@@ -182,15 +191,20 @@ funcao save_data(String file, String content) {
 
 ```
 gurudev-core/
-  src/
+  gurudev/
     lexer/gurudev_lexer.py   - PLY lexer with 9+ states
     parser.py                - PLY parser with full grammar
     ast_nodes.py             - AST nodes (dataclasses)
     interpreter.py           - Tree-walker interpreter + quantum dispatch + R⁶
+    gurumatrix.py            - GuruMatrix: axes, coordinates and queries
+    compilador.py            - Compiler from the AST to the intermediate representation
+    ir.py                    - Intermediate representation and structural checks
+    gurub.py                 - Reading and writing .gurub files
+    gvm.py                   - GVM v0.1 virtual machine
+    sistema.py               - Files, arguments, exit code and permissions
     semantic_analyzer.py     - Alexandria integration (subscript analysis)
-    symbol_table.py          - Symbol table with scopes
-    quantum_result.py         - QuantumResult probabilistic (counts, collapse)
-    cli.py                   - CLI (gurudev run)
+    quantum_result.py        - Probabilistic QuantumResult (counts, collapse)
+    cli.py, repl.py          - Command line and interactive mode
   alexandria/
     __init__.py              - v0.3.0, 8 exported classes
     cli.py                   - Alexandria CLI (compare, translate, etc.)
@@ -212,9 +226,11 @@ gurudev-core/
       barren_plateau_test.py - Semantic barren plateau detection
       README.md             - Full academic documentation
   examples/                  - GuruDev example scripts
-  tests/                     - 327 automated tests (pytest)
-  grammar/                   - EBNF grammar definitions
-  docs/                      - Whitepapers and documentation
+  tests/                     - Automated tests (pytest)
+  assistente/                - Language assistant (demo server)
+  diferencial/               - Interpreter versus GVM comparison
+  fuzz/                      - Mass testing
+  docs/                      - Guide, reference, grammar and whitepapers
   pyproject.toml             - Package configuration
   LICENSE                    - BSL 1.1
 ```

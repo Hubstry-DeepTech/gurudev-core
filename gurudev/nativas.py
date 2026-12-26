@@ -30,6 +30,11 @@ def _iguais(a, b) -> bool:
     return a == b
 
 
+def _constante_json_invalida(nome):
+    """Infinity, -Infinity e NaN nao fazem parte do JSON."""
+    raise GuruDevError(f"de_json(): '{nome}' nao e JSON valido")
+
+
 def _posicao(lista, item):
     """Posicao do primeiro valor igual pela regra da linguagem, ou -1."""
     for i, valor in enumerate(lista):
@@ -265,18 +270,29 @@ class Builtins:
     def para_json(valor) -> str:
         try:
             return json.dumps(
-                Builtins._to_json_serializable(valor), ensure_ascii=False, indent=2
+                Builtins._to_json_serializable(valor),
+                ensure_ascii=False,
+                indent=2,
+                allow_nan=False,
             )
         except TypeError:
             raise GuruDevError(
                 "para_json(): ha valor que nao pode ser convertido para JSON"
+            ) from None
+        except ValueError as e:
+            if "Circular" in str(e):
+                raise
+            # Infinity e NaN nao existem em JSON
+            raise GuruDevError(
+                "para_json(): numero infinito ou indefinido nao tem "
+                "representacao em JSON"
             ) from None
 
     @staticmethod
     @_assinatura("de_json", "String")
     def de_json(texto: str):
         try:
-            return json.loads(texto)
+            return json.loads(texto, parse_constant=_constante_json_invalida)
         except json.JSONDecodeError as e:
             raise GuruDevError(
                 f"de_json(): JSON invalido na linha {e.lineno}, coluna {e.colno}"
