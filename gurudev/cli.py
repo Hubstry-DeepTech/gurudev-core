@@ -131,7 +131,7 @@ def _print_help():
     print("    --raiz-arquivos=PASTA       Limita arquivos e importacoes a PASTA")
     print(f"    --max-recursao=N            Chamadas aninhadas ({MAX_RECURSAO_CLI})")
     print("    --significancia             Mostra o bloco Quantum Results ao final")
-    print("    --matriz-estrita            Coordenada fora dos eixos impede a execucao")
+    print("    --matriz-estrita            Sem efeito; fora dos eixos ja e erro")
     print("    --debug                     Diagnostico do analisador")
     print()
     print("  Tudo o que vem depois do arquivo pertence ao programa, inclusive o")
@@ -298,16 +298,14 @@ def _run_file(args):
         print(f"  em {filepath}")
         sys.exit(1)
 
-    # GuruMatrix: valor fora dos eixos e avisado na saida de erro e, com
-    # --matriz-estrita, impede a execucao. O resultado do programa nao muda.
+    # GuruMatrix: valor fora dos eixos impede a execucao, como em check, matriz
+    # e compilar. --matriz-estrita segue aceita, mas ja nao muda nada.
     from gurudev.gurumatrix import validar
 
     fora_dos_eixos = validar(ast, filepath)
-    estrita = "--matriz-estrita" in opcoes
     for problema in fora_dos_eixos:
-        rotulo = "erro" if estrita else "aviso"
-        print(f"gurudev: {rotulo}: {filepath}: {problema}", file=sys.stderr)
-    if fora_dos_eixos and estrita:
+        print(f"gurudev: erro: {filepath}: {problema}", file=sys.stderr)
+    if fora_dos_eixos:
         print("gurudev: coordenada da GuruMatrix fora dos eixos; nada foi executado.")
         sys.exit(1)
 

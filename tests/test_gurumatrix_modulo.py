@@ -430,24 +430,21 @@ def test_comando_matriz_recusa_valor_fora_dos_eixos(tmp_path):
     assert r.returncode == 1 and "especifique um arquivo" in r.stdout
 
 
-def test_run_avisa_e_o_modo_estrito_recusa(tmp_path):
+def test_run_recusa_valor_fora_dos_eixos(tmp_path):
     arquivo = tmp_path / "ruim.guru"
     arquivo.write_text(
         _bloco('[clave="banana"]', 'escrever("rodou");'), encoding="utf-8"
     )
-    r = _cli("run", str(arquivo))
-    assert (r.returncode, r.stdout) == (0, "rodou\n")  # o resultado nao muda
-    assert "aviso: " in r.stderr and 'clave="banana"' in r.stderr
-    assert "(linha 3)" in r.stderr
-
-    r = _cli("run", "--matriz-estrita", str(arquivo))
-    assert r.returncode == 1
-    assert "rodou" not in r.stdout
-    assert "nada foi executado" in r.stdout and "erro: " in r.stderr
+    for opcoes in ((), ("--matriz-estrita",)):  # a opcao antiga segue aceita
+        r = _cli("run", *opcoes, str(arquivo))
+        assert r.returncode == 1
+        assert "rodou" not in r.stdout
+        assert "nada foi executado" in r.stdout and "erro: " in r.stderr
+        assert 'clave="banana"' in r.stderr and "(linha 3)" in r.stderr
 
     bom = tmp_path / "bom.guru"
     bom.write_text(_bloco('[clave="arte"]', 'escrever("rodou");'), encoding="utf-8")
-    r = _cli("run", "--matriz-estrita", str(bom))
+    r = _cli("run", str(bom))
     assert (r.returncode, r.stdout, r.stderr) == (0, "rodou\n", "")
 
 

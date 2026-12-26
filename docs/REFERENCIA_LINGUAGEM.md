@@ -985,7 +985,7 @@ Um bloco reúne uma sobrescrita (os metadados) e o código. Os delimitadores val
 - No eixo j, os quatro primeiros valores são campos do conhecimento e os seis últimos são as relações semânticas. Hoje as relações só classificam: nenhuma delas muda a execução.
 - `clave="geral"` significa sem campo definido: o eixo j fica ausente.
 - Os níveis 8 a 13 (`holistico`, `matematico`, `simbolico`, `parabolico`, `historico`, `linguistico`) são aceitos como anotação, fora da matriz: o eixo k fica ausente.
-- Valor fora dos eixos é erro, com a linha, em `gurudev check`, `gurudev matriz` e `gurudev compilar`. Em `gurudev run`, é aviso na saída de erro, ou erro com `--matriz-estrita`.
+- Valor fora dos eixos é erro, com a linha, em `gurudev run`, `gurudev check`, `gurudev matriz` e `gurudev compilar`.
 - A GuruMatrix classifica, consulta e rastreia. Ela nunca muda o resultado do programa.
 
 ```guru arquivo=matriz.guru
@@ -1071,7 +1071,7 @@ fora.guru:3: erro: nivel="basico" esta fora do eixo k da GuruMatrix (nivel herme
 fora.guru:4: erro: tempo="ontem" esta fora do eixo t da GuruMatrix (tempo de execucao) (linha 4). Valores aceitos: compilacao, interpretacao, execucao_linear, execucao_paralela, visualizacao
 gurudev check: 2 problema(s) em 1 arquivo(s).
 [codigo de saida: 1]
-$ gurudev run --matriz-estrita fora.guru
+$ gurudev run fora.guru
 gurudev: coordenada da GuruMatrix fora dos eixos; nada foi executado.
 [codigo de saida: 1]
 ```
@@ -1289,7 +1289,7 @@ As opções do `gurudev` vêm antes do arquivo. Tudo o que vem depois do arquivo
 | `--raiz-arquivos=PASTA` | `run`, `executar` | Arquivos e importações só dentro da pasta |
 | `--max-recursao=N` | `run`, `executar` | Limite de chamadas aninhadas (padrão 1000) |
 | `--significancia` | `run` | Mostra o bloco "Quantum Results" depois da saída |
-| `--matriz-estrita` | `run` | Valor fora dos eixos impede a execução |
+| `--matriz-estrita` | `run` | Sem efeito, mantida por compatibilidade: valor fora dos eixos já é erro |
 | `--allow-python-subescrita` | `run` | Executa subescritas Python |
 | `--debug` | `run` | Diagnóstico do analisador |
 | `--json`, `--celula=i,j,k,t,l`, `--plano=eixo=valor,...` | `matriz` | Saída em JSON e consultas |

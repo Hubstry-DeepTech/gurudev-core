@@ -8,13 +8,12 @@ Feitos na 1.0 candidata (ver [lista de mudanças](CHANGELOG.md)): programas em v
 
 O que falta para a 1.0 final:
 
-1. Regenerar a base do assistente (`python assistente/gerar_base.py`) e, depois, tornar erro em `gurudev run` o valor fora dos eixos. Esforço: 1 h.
-2. Rodar a suíte em Windows e em macOS. Só Linux foi testado. Esforço: 4 h, com integração contínua gratuita do repositório público.
-3. Trocar o formato do campo `license` em `pyproject.toml` (prazo em "Com prazo"). Esforço: 1 h.
-4. Decidir o número da versão: o pacote ainda declara `1.2.0b1`. Decisão do autor.
-5. Documentos e links desatualizados (DOC-02): o README ainda descreve o estado de outubro de 2026 e não aponta para o guia, a referência e a rastreabilidade. Ele não foi alterado nesta entrega porque `assistente/base_conhecimento.json` guarda cópia dele; mudar o README e regenerar a base devem ser feitos juntos. Limites de segurança (DOC-03). Esforço: 12 h.
-6. Arquivos de governança (GOV-02) e publicação no PyPI (REL-02).
-7. Defeitos conhecidos, abaixo, que o autor julgar impeditivos. Os de maior efeito no uso real: tratamento de erro no programa, saída de erro separada, divisão inteira e atribuição composta.
+1. Rodar a suíte em Windows e em macOS. Só Linux foi testado. Esforço: 4 h, com integração contínua gratuita do repositório público.
+2. Trocar o formato do campo `license` em `pyproject.toml` (prazo em "Com prazo"). Esforço: 1 h.
+3. Decidir o número da versão: o pacote ainda declara `1.2.0b1`. Decisão do autor.
+4. Documentos e links desatualizados (DOC-02): o README ainda descreve o estado de outubro de 2026 e não aponta para o guia, a referência e a rastreabilidade. Ele não foi alterado nesta entrega porque `assistente/base_conhecimento.json` guarda cópia dele; mudar o README e regenerar a base devem ser feitos juntos. Limites de segurança (DOC-03). Esforço: 12 h.
+5. Arquivos de governança (GOV-02) e publicação no PyPI (REL-02).
+6. Defeitos conhecidos, abaixo, que o autor julgar impeditivos. Os de maior efeito no uso real: tratamento de erro no programa, saída de erro separada, divisão inteira e atribuição composta.
 
 ## Conceitos do WHITEPAPER fora desta versão
 
@@ -50,8 +49,6 @@ As propostas estão no mesmo documento. As horas são estimativas sem medição 
 - `examples/quantum_demo.guru` não declara o paradigma quântico e, por isso, não aciona a parte quântica (TST-02).
 - Nove programas saíram de `tests/fuzz_regressoes/conformidade.json` e podem voltar como testes de erro esperado.
 
-- `assistente/base_conhecimento.json` guarda uma cópia de `examples/ontologico.guru` anterior à correção de `basico` para `literal`. Enquanto `python assistente/gerar_base.py` não for rodado, `assistente/test_base_conhecimento.py::test_base_esta_atualizada` falha. A pasta `assistente` não foi alterada nesta entrega.
-- Em `gurudev run`, valor fora dos eixos da GuruMatrix é aviso na saída de erro; só `--matriz-estrita`, `gurudev check`, `gurudev matriz` e `gurudev compilar` recusam. Tornar erro no `run` depende de regenerar a base do assistente, que ainda executa a cópia antiga do exemplo.
 - Valor de módulo alcançado por outro nome (`Array l = m.lista; l.adicionar(1);`) ainda é alterado: a proteção é do nome do módulo, como em `constante`.
 - `importar` dentro de função que nunca é chamada só é acusado por `gurudev check`; em `gurudev run`, o erro aparece quando a linha é executada.
 - GVM v0.1 não executa classes, `super`, `importar`, compensação, `paralelo`, subescritas, `em`, bloco plástico nem modulação: o compilador recusa. O projeto em vários arquivos de `examples/uso_geral/estoque/` só roda no interpretador.
