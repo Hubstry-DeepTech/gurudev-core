@@ -30,6 +30,7 @@ A versão é definida em `pyproject.toml`.
 - Arquivo `.gurub` em texto UTF-8: cada instrução guarda a linha do fonte e a coordenada da GuruMatrix, com índices a partir de 1 e `-` para eixo ausente. O rodapé traz `Authorship` e `SHA-256`. O SHA-256 confere integridade, não autoria.
 - O carregador trata o `.gurub` como entrada não confiável: valida cabeçalho, constantes, opcodes, operandos, saltos e pilha antes de executar; não usa `pickle`, `eval` nem `exec`.
 - Opcodes: `LOAD`, `JUMP`, `CALL`, `RETURN` e `TAG` vêm da especificação; os demais 41 são acréscimos documentados. Os outros opcodes da especificação ficam reservados.
+- Teste diferencial (`python diferencial/comparar.py`): exemplos e corpus de testes rodam no interpretador e na GVM; compara saída, erro, linha e código de saída. `python diferencial/medir_tempo.py` mede o tempo dos dois nos mesmos programas.
 - Corrigido: `lista[i] = valor` em que calcular o valor encolhia a lista deixava escapar um erro interno do Python; agora é erro da linguagem, com a linha.
 - Cinco programas de uso geral em `examples/uso_geral/`, com testes: utilitário de texto, processador de CSV, transformador de JSON, projeto com classes em quatro arquivos e algoritmos clássicos.
 
