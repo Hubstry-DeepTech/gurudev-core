@@ -1,0 +1,122 @@
+// contar.guru — utilitario de texto: conta linhas, palavras e caracteres.
+//
+// Uso:
+//   gurudev run contar.guru [--top N] [--saida ARQUIVO] <arquivo> [arquivo...]
+//
+// Codigos de saida: 0 sucesso, 1 arquivo ausente, 2 uso incorreto.
+
+funcao uso() {
+    escrever("uso: contar.guru [--top N] [--saida ARQUIVO] <arquivo> [arquivo...]");
+    sair(2);
+}
+
+funcao so_digitos(String texto) -> Bool {
+    se (texto.vazio()) { retorna falso; }
+    para (String letra : texto) {
+        se (!"0123456789".contem(letra)) { retorna falso; }
+    }
+    retorna verdadeiro;
+}
+
+// Separa o texto em palavras: letras e digitos juntos, o resto e separador.
+funcao palavras_de(String texto) -> Array {
+    Array palavras = [];
+    String atual = "";
+    String separadores = " \t\r\n.,;:!?()[]{}\"'-";
+    para (String letra : texto) {
+        se (separadores.contem(letra)) {
+            se (!atual.vazio()) { palavras.adicionar(atual.minusculo()); }
+            atual = "";
+        } senao {
+            atual = atual + letra;
+        }
+    }
+    se (!atual.vazio()) { palavras.adicionar(atual.minusculo()); }
+    retorna palavras;
+}
+
+funcao contar_linhas(String texto) -> Int {
+    se (texto.vazio()) { retorna 0; }
+    Int linhas = tamanho(texto.dividir("\n"));
+    se (texto.termina_com("\n")) { linhas = linhas - 1; }
+    retorna linhas;
+}
+
+// As N palavras mais frequentes; empate resolvido em ordem alfabetica.
+funcao mais_frequentes(Object frequencia, Int limite) -> Array {
+    Array chaves = frequencia.chaves().ordenar();
+    Array escolhidas = [];
+    enquanto (tamanho(escolhidas) < limite && tamanho(escolhidas) < tamanho(chaves)) {
+        String melhor = "";
+        Int maior = 0;
+        para (String chave : chaves) {
+            se (!escolhidas.contem(chave) && frequencia[chave] > maior) {
+                melhor = chave;
+                maior = frequencia[chave];
+            }
+        }
+        escolhidas.adicionar(melhor);
+    }
+    retorna escolhidas;
+}
+
+Array entrada = args();
+Array arquivos = [];
+Int top = 0;
+String saida = "";
+Int i = 0;
+enquanto (i < tamanho(entrada)) {
+    String atual = entrada[i];
+    se (atual == "--top" || atual == "--saida") {
+        se (i + 1 >= tamanho(entrada)) { uso(); }
+        se (atual == "--top") {
+            se (!so_digitos(entrada[i + 1])) { uso(); }
+            top = converter_int(entrada[i + 1]);
+        } senao {
+            saida = entrada[i + 1];
+        }
+        i = i + 2;
+    } senao {
+        arquivos.adicionar(atual);
+        i = i + 1;
+    }
+}
+se (arquivos.vazio()) { uso(); }
+
+Array relatorio = [];
+Int total_linhas = 0;
+Int total_palavras = 0;
+Int total_caracteres = 0;
+Object frequencia = {};
+
+para (String caminho : arquivos) {
+    se (!arquivo_existe(caminho)) {
+        escrever("contar: arquivo nao encontrado: " + caminho);
+        sair(1);
+    }
+    String texto = ler_arquivo(caminho);
+    Array palavras = palavras_de(texto);
+    Int linhas = contar_linhas(texto);
+    relatorio.adicionar(linhas + " " + tamanho(palavras) + " " + tamanho(texto) + " " + caminho);
+    total_linhas = total_linhas + linhas;
+    total_palavras = total_palavras + tamanho(palavras);
+    total_caracteres = total_caracteres + tamanho(texto);
+    para (String palavra : palavras) {
+        frequencia[palavra] = frequencia.obter(palavra, 0) + 1;
+    }
+}
+se (tamanho(arquivos) > 1) {
+    relatorio.adicionar(total_linhas + " " + total_palavras + " " + total_caracteres + " total");
+}
+se (top > 0) {
+    para (String palavra : mais_frequentes(frequencia, top)) {
+        relatorio.adicionar(frequencia[palavra] + " " + palavra);
+    }
+}
+
+String resultado = relatorio.juntar("\n") + "\n";
+se (saida.vazio()) {
+    escrever(relatorio.juntar("\n"));
+} senao {
+    escrever_arquivo(saida, resultado);
+}

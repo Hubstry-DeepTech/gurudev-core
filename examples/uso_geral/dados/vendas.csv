@@ -1,0 +1,8 @@
+data,vendedor,produto,quantidade,preco
+2026-12-01,Ana,Caderno,3,12.50
+2026-12-01,"Silva, Bruno",Caneta,10,2.25
+2026-12-02,Ana,"Mochila ""Aventura""",1,189.90
+2026-12-02,Carla,Caderno,2,12.50
+
+2026-12-03,"Silva, Bruno",Caderno,4,12.50
+2026-12-03,Ana,Caneta,6,2.25

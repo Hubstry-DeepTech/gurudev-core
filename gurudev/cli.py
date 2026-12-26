@@ -21,17 +21,10 @@ if _repo_dir not in sys.path:
 # Niveis de chamada aninhada que `gurudev run` garante ao programa.
 MAX_RECURSAO_CLI = 1000
 
-# Opcoes do proprio gurudev. O que nao estiver aqui e vier depois do arquivo
+# Opcoes de `gurudev run`. O que nao estiver aqui e vier depois do arquivo
 # pertence ao programa (gurudev run prog.guru -n 5).
-_OPCOES_COM_VALOR = ("--max-recursao", "--raiz-arquivos", "--autoria", "--saida")
-_OPCOES_SEM_VALOR = (
-    "--debug",
-    "--allow-python-subescrita",
-    "--sem-arquivos",
-    "--json",
-    "--rastro",
-    "--matriz-estrita",
-)
+_RUN_COM_VALOR = ("--max-recursao", "--raiz-arquivos")
+_RUN_SEM_VALOR = ("--debug", "--allow-python-subescrita", "--sem-arquivos")
 
 
 def main():
@@ -125,7 +118,7 @@ def _print_help():
     print()
 
 
-def _separar_argumentos(args):
+def _separar_argumentos(args, com_valor=_RUN_COM_VALOR, sem_valor=_RUN_SEM_VALOR):
     """(opcoes, arquivo, argumentos do programa).
 
     Os argumentos do programa vem depois do arquivo: `gurudev run p.guru a b`.
@@ -142,12 +135,12 @@ def _separar_argumentos(args):
             programa.extend(args[i + 1 :])
             break
         nome, sinal, valor = atual.partition("=")
-        if nome in _OPCOES_COM_VALOR:
+        if nome in com_valor:
             if not sinal:
                 i += 1
                 valor = args[i] if i < len(args) else None
             opcoes[nome] = valor
-        elif atual in _OPCOES_SEM_VALOR:
+        elif atual in sem_valor:
             opcoes[atual] = True
         elif arquivo is None:
             if atual.startswith("-"):
@@ -345,7 +338,7 @@ def _mostrar_resultados_quanticos(interp):
 
 def _check_file(args):
     """gurudev check: confere sintaxe e importacoes, sem executar nada."""
-    opcoes, filepath, _ = _separar_argumentos(args)
+    opcoes, filepath, _ = _separar_argumentos(args, (), ())
     _exigir_arquivo("check", filepath)
 
     from gurudev.verificacao import verificar_arquivo

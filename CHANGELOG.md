@@ -17,6 +17,7 @@ A versão é definida em `pyproject.toml`.
 - `para (Tipo item : expressão)` aceita qualquer expressão, como `texto.dividir(",")` ou `objeto.chaves()`. Percorrer o que não é lista, texto ou objeto é erro da linguagem.
 - `para_json()` recusa número infinito ou indefinido, e `de_json()` recusa `Infinity` e `NaN`, que não são JSON.
 - Na sobrescrita, `[paradigma="..."]` passa a valer com colchetes (antes só com `$$`), e `[tempo="..."]` declara o eixo t.
+- Cinco programas de uso geral em `examples/uso_geral/`, com testes: utilitário de texto, processador de CSV, transformador de JSON, projeto com classes em quatro arquivos e algoritmos clássicos.
 
 - Métodos de objetos: `chaves()`, `valores()`, `itens()`, `tem_chave()`, `obter()`, `remover()`, `tamanho()`, `vazio()`, `limpar()` e `copiar()`.
 - Funções `teto()` e `piso()`.

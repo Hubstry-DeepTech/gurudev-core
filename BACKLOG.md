@@ -18,6 +18,7 @@ Feitos na 1.0 candidata (ver [lista de mudanças](CHANGELOG.md)): programas em v
 - Tipo de função sem palavra de caso (`Int f(Int a) { }`) não é aceito pela gramática; com `NOM` ou com `funcao ... -> Int`, sim.
 - Lista de classe de módulo como tipo (`geo.Ponto[] lista`) não é aceita.
 - Não há tratamento de erro no programa (tentar/capturar), saída de erro separada (`stderr`) nem leitura da entrada até o fim.
+- Faltas contornadas nos programas de `examples/uso_geral/`: divisão inteira (`piso(a / b)`), atribuição composta (`+=`), formatação de número com casas fixas e teste de texto numérico.
 - No modo interativo, `senao` em linha separada, comentário `/*` em várias linhas e blocos `[bloco]` não funcionam.
 - `examples/quantum_demo.guru` não declara o paradigma quântico e, por isso, não aciona a parte quântica (TST-02).
 - Nove programas saíram de `tests/fuzz_regressoes/conformidade.json` e podem voltar como testes de erro esperado.

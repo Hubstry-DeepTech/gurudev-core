@@ -1,0 +1,59 @@
+// modelos.guru — classes de dominio do estoque.
+
+classe Descritivel {
+    funcao descrever() -> String { retorna ""; }
+}
+
+classe Produto implements Descritivel {
+    String codigo = "";
+    String nome = "";
+    Float preco = 0.0;
+    Int quantidade = 0;
+
+    funcao iniciar(String codigo, String nome, Float preco, Int quantidade) {
+        this.codigo = codigo;
+        this.nome = nome;
+        this.preco = preco;
+        this.quantidade = quantidade;
+    }
+
+    funcao valor_total() -> Float {
+        retorna this.preco * this.quantidade;
+    }
+
+    funcao categoria() -> String {
+        retorna "geral";
+    }
+
+    funcao descrever() -> String {
+        retorna this.codigo + " " + this.nome + " x" + this.quantidade;
+    }
+}
+
+// Produto com validade: perde valor quando faltam poucos dias.
+classe Perecivel extends Produto {
+    Int dias_para_vencer = 0;
+
+    funcao iniciar(String codigo, String nome, Float preco, Int quantidade, Int dias) {
+        super.iniciar(codigo, nome, preco, quantidade);
+        this.dias_para_vencer = dias;
+    }
+
+    funcao vencido() -> Bool {
+        retorna this.dias_para_vencer <= 0;
+    }
+
+    funcao valor_total() -> Float {
+        se (this.vencido()) { retorna 0.0; }
+        se (this.dias_para_vencer <= 3) { retorna super.valor_total() / 2; }
+        retorna super.valor_total();
+    }
+
+    funcao categoria() -> String {
+        retorna "perecivel";
+    }
+
+    funcao descrever() -> String {
+        retorna super.descrever() + " (vence em " + this.dias_para_vencer + " dias)";
+    }
+}

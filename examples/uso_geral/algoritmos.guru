@@ -1,0 +1,118 @@
+// algoritmos.guru — algoritmos classicos: ordenacao rapida (quicksort),
+// busca binaria e o problema das N rainhas (retrocesso).
+//
+// Uso:
+//   gurudev run algoritmos.guru [numero ...]
+//
+// Sem argumentos, usa uma lista fixa. Codigo de saida: 0 sucesso, 2 se
+// algum argumento nao for um numero inteiro.
+
+// Ordenacao rapida no proprio array, particao de Lomuto.
+funcao particionar(Array a, Int inicio, Int fim) -> Int {
+    Int pivo = a[fim];
+    Int i = inicio - 1;
+    para (Int j = inicio; j < fim; j = j + 1) {
+        se (a[j] <= pivo) {
+            i = i + 1;
+            Int troca = a[i];
+            a[i] = a[j];
+            a[j] = troca;
+        }
+    }
+    Int troca = a[i + 1];
+    a[i + 1] = a[fim];
+    a[fim] = troca;
+    retorna i + 1;
+}
+
+funcao ordenar_trecho(Array a, Int inicio, Int fim) {
+    se (inicio < fim) {
+        Int meio = particionar(a, inicio, fim);
+        ordenar_trecho(a, inicio, meio - 1);
+        ordenar_trecho(a, meio + 1, fim);
+    }
+}
+
+funcao ordenacao_rapida(Array a) -> Array {
+    Array copia = a.copiar();
+    ordenar_trecho(copia, 0, tamanho(copia) - 1);
+    retorna copia;
+}
+
+// Posicao do alvo no array ordenado, ou -1.
+funcao busca_binaria(Array a, Int alvo) -> Int {
+    Int inicio = 0;
+    Int fim = tamanho(a) - 1;
+    enquanto (inicio <= fim) {
+        Int meio = piso((inicio + fim) / 2);
+        se (a[meio] == alvo) { retorna meio; }
+        se (a[meio] < alvo) {
+            inicio = meio + 1;
+        } senao {
+            fim = meio - 1;
+        }
+    }
+    retorna -1;
+}
+
+// N rainhas: conta as solucoes colocando uma rainha por linha.
+funcao livre(Array colunas, Int linha, Int coluna) -> Bool {
+    para (Int anterior = 0; anterior < linha; anterior = anterior + 1) {
+        Int outra = colunas[anterior];
+        se (outra == coluna || absoluto(outra - coluna) == linha - anterior) {
+            retorna falso;
+        }
+    }
+    retorna verdadeiro;
+}
+
+funcao contar_rainhas(Int n, Int linha, Array colunas) -> Int {
+    se (linha == n) { retorna 1; }
+    Int total = 0;
+    para (Int coluna = 0; coluna < n; coluna = coluna + 1) {
+        se (livre(colunas, linha, coluna)) {
+            colunas[linha] = coluna;
+            total = total + contar_rainhas(n, linha + 1, colunas);
+        }
+    }
+    retorna total;
+}
+
+funcao rainhas(Int n) -> Int {
+    Array colunas = [];
+    para (Int i = 0; i < n; i = i + 1) { colunas.adicionar(-1); }
+    retorna contar_rainhas(n, 0, colunas);
+}
+
+funcao eh_inteiro(String texto) -> Bool {
+    String digitos = texto;
+    se (texto.comeca_com("-")) { digitos = texto.substring(1); }
+    se (digitos.vazio()) { retorna falso; }
+    para (String c : digitos) {
+        se (!"0123456789".contem(c)) { retorna falso; }
+    }
+    retorna verdadeiro;
+}
+
+Array numeros = [34, -7, 12, 99, 0, 12, 5, 71, -20, 8];
+Array entrada = args();
+se (tamanho(entrada) > 0) {
+    numeros = [];
+    para (String texto : entrada) {
+        se (!eh_inteiro(texto)) {
+            escrever("algoritmos: nao e inteiro: " + texto);
+            sair(2);
+        }
+        numeros.adicionar(converter_int(texto));
+    }
+}
+
+Array ordenados = ordenacao_rapida(numeros);
+escrever("entrada:   " + numeros.juntar(" "));
+escrever("ordenados: " + ordenados.juntar(" "));
+escrever("posicao de " + ordenados[0] + ": " + busca_binaria(ordenados, ordenados[0]));
+escrever("posicao de 12: " + busca_binaria(ordenados, 12));
+escrever("posicao de 1000: " + busca_binaria(ordenados, 1000));
+para (Int n = 4; n <= 6; n = n + 1) {
+    escrever(n + " rainhas: " + rainhas(n) + " solucoes");
+}

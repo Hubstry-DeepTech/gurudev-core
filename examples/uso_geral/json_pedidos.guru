@@ -1,0 +1,93 @@
+// json_pedidos.guru — transformador de JSON.
+//
+// Le uma lista de pedidos, descarta os cancelados, calcula o total de cada
+// pedido e resume por cliente. Grava o resultado como JSON.
+//
+// Uso:
+//   gurudev run json_pedidos.guru <entrada.json> <saida.json>
+//
+// Entrada: [{"id": 1, "cliente": "Ana", "status": "pago",
+//            "itens": [{"produto": "Caderno", "qtd": 2, "preco": 12.5}]}]
+// Codigos de saida: 0 sucesso, 1 dados invalidos ou arquivo ausente, 2 uso.
+
+funcao falhar(String mensagem) {
+    escrever("json_pedidos: " + mensagem);
+    sair(1);
+}
+
+funcao exigir(Object objeto, String chave, String tipo, String onde) {
+    se (!objeto.tem_chave(chave)) {
+        falhar(onde + ": falta a chave '" + chave + "'");
+    }
+    String achado = tipo_de(objeto[chave]);
+    Bool numero = tipo == "Numero" && (achado == "Int" || achado == "Float");
+    se (achado != tipo && !numero) {
+        falhar(onde + ": '" + chave + "' deveria ser " + tipo + ", e " + achado);
+    }
+}
+
+funcao total_do_pedido(Object pedido, String onde) -> Float {
+    Float total = 0.0;
+    para (Object item : pedido["itens"]) {
+        se (tipo_de(item) != "Object") { falhar(onde + ": item que nao e objeto"); }
+        exigir(item, "produto", "String", onde);
+        exigir(item, "qtd", "Int", onde);
+        exigir(item, "preco", "Numero", onde);
+        total = total + item["qtd"] * item["preco"];
+    }
+    retorna arredondar(total, 2);
+}
+
+Array entrada = args();
+se (tamanho(entrada) != 2) {
+    escrever("uso: json_pedidos.guru <entrada.json> <saida.json>");
+    sair(2);
+}
+se (!arquivo_existe(entrada[0])) { falhar("arquivo nao encontrado: " + entrada[0]); }
+
+Object dados = de_json(ler_arquivo(entrada[0]));
+se (tipo_de(dados) != "Array") { falhar("a raiz do JSON deve ser uma lista"); }
+
+Array pedidos = [];
+Object clientes = {};
+Int cancelados = 0;
+Int numero = 0;
+para (Object pedido : dados) {
+    numero = numero + 1;
+    String onde = "pedido " + numero;
+    se (tipo_de(pedido) != "Object") { falhar(onde + ": nao e objeto"); }
+    exigir(pedido, "id", "Int", onde);
+    exigir(pedido, "cliente", "String", onde);
+    exigir(pedido, "status", "String", onde);
+    exigir(pedido, "itens", "Array", onde);
+    se (pedido["status"] == "cancelado") {
+        cancelados = cancelados + 1;
+        continua;
+    }
+    Float total = total_do_pedido(pedido, onde);
+    String cliente = pedido["cliente"];
+    pedidos.adicionar({
+        "id": pedido["id"],
+        "cliente": cliente,
+        "itens": tamanho(pedido["itens"]),
+        "total": total
+    });
+    se (!clientes.tem_chave(cliente)) {
+        clientes[cliente] = {"pedidos": 0, "total": 0.0};
+    }
+    Object resumo = clientes[cliente];
+    resumo["pedidos"] = resumo["pedidos"] + 1;
+    resumo["total"] = arredondar(resumo["total"] + total, 2);
+}
+
+Object por_cliente = {};
+para (String nome : clientes.chaves().ordenar()) {
+    por_cliente[nome] = clientes[nome];
+}
+Object resultado = {
+    "pedidos": pedidos,
+    "por_cliente": por_cliente,
+    "cancelados": cancelados
+};
+escrever_arquivo(entrada[1], para_json(resultado) + "\n");
+escrever(tamanho(pedidos) + " pedidos validos, " + cancelados + " cancelados");
