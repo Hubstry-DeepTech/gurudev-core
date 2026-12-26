@@ -33,6 +33,13 @@ QUADROS_BASE = 1000
 BYTES_POR_QUADRO = 4096
 PILHA_MINIMA = 16 * 1024 * 1024
 PILHA_MAXIMA = 1024 * 1024 * 1024
+NO_WINDOWS = sys.platform == "win32"
+if NO_WINDOWS:
+    # O Python no Windows recusa pilha de 256 MiB ou mais. Do 3.11 em diante,
+    # 1 KB por quadro ainda deixa folga de cinco vezes sobre o medido acima.
+    PILHA_MAXIMA = 255 * 1024 * 1024
+    if sys.version_info >= (3, 11):
+        BYTES_POR_QUADRO = 1024
 PAGINA = 4096
 
 _trava = threading.Lock()
@@ -72,6 +79,9 @@ def executar_com_pilha(funcao, niveis):
             resultado["erro"] = erro
 
     pilha = tamanho_da_pilha(niveis)
+    if NO_WINDOWS and limite_de_quadros(niveis) * BYTES_POR_QUADRO > PILHA_MAXIMA:
+        # Sem isso, o processo poderia cair em vez de acusar erro da linguagem.
+        raise RuntimeError(f"a pilha do Windows nao comporta {niveis} niveis")
     with _trava:
         limite_anterior = sys.getrecursionlimit()
         try:

@@ -1,0 +1,2 @@
+# Os testes contam os bytes destes arquivos: o Git nao deve converter as linhas.
+examples/uso_geral/dados/* -text
