@@ -4,16 +4,15 @@ Itens anotados e **não iniciados**. Nada daqui começa sem decisão do autor. O
 
 ## Rumo à versão 1.0
 
-Feitos na 1.0 candidata (ver [lista de mudanças](CHANGELOG.md)): programas em vários arquivos (LING-07); arquivos, argumentos e código de saída (STD-03); guia de início e referência da linguagem conferidos pelos testes (DOC-01); GuruMatrix em módulo próprio; compilador, `.gurub` e GVM v0.1; teste diferencial.
+Feitos na 1.0 candidata (ver [lista de mudanças](CHANGELOG.md)): programas em vários arquivos (LING-07); arquivos, argumentos e código de saída (STD-03); guia de início e referência da linguagem conferidos pelos testes (DOC-01); GuruMatrix em módulo próprio; compilador, `.gurub` e GVM v0.1; teste diferencial; suíte em Linux, macOS e Windows; versão `1.2.0rc1`; README atualizado.
 
 O que falta para a 1.0 final:
 
-1. Rodar a suíte em Windows e em macOS. Só Linux foi testado. Esforço: 4 h, com integração contínua gratuita do repositório público.
-2. Trocar o formato do campo `license` em `pyproject.toml` (prazo em "Com prazo"). Esforço: 1 h.
-3. Decidir o número da versão: o pacote ainda declara `1.2.0b1`. Decisão do autor.
-4. Documentos e links desatualizados (DOC-02): o README ainda descreve o estado de outubro de 2026 e não aponta para o guia, a referência e a rastreabilidade. Ele não foi alterado nesta entrega porque `assistente/base_conhecimento.json` guarda cópia dele; mudar o README e regenerar a base devem ser feitos juntos. Limites de segurança (DOC-03). Esforço: 12 h.
-5. Arquivos de governança (GOV-02) e publicação no PyPI (REL-02).
-6. Defeitos conhecidos, abaixo, que o autor julgar impeditivos. Os de maior efeito no uso real: tratamento de erro no programa, saída de erro separada, divisão inteira e atribuição composta.
+1. Trocar o formato do campo `license` em `pyproject.toml` (prazo em "Com prazo"). Esforço: 1 h.
+2. Limites de segurança documentados num só lugar (DOC-03) e revisão dos demais documentos antigos (DOC-02): `docs/SINTAXE.md`, gramáticas e roadmap. Esforço: 10 h.
+3. Isolamento no nível do sistema operacional para o Assistente (contêiner sem rede, usuário sem privilégio ou equivalente). Até lá, o serviço público não executa código. Esforço: a estimar.
+4. Arquivos de governança (GOV-02) e publicação no PyPI (REL-02).
+5. Defeitos conhecidos, abaixo, que o autor julgar impeditivos. Os de maior efeito no uso real: tratamento de erro no programa, saída de erro separada, divisão inteira e atribuição composta.
 
 ## Conceitos do WHITEPAPER fora desta versão
 
@@ -53,6 +52,7 @@ As propostas estão no mesmo documento. As horas são estimativas sem medição 
 - `importar` dentro de função que nunca é chamada só é acusado por `gurudev check`; em `gurudev run`, o erro aparece quando a linha é executada.
 - GVM v0.1 não executa classes, `super`, `importar`, compensação, `paralelo`, subescritas, `em`, bloco plástico nem modulação: o compilador recusa. O projeto em vários arquivos de `examples/uso_geral/estoque/` só roda no interpretador.
 - `gurudev executar` não calcula o vetor de significância nem o registro hermenêutico (`gurudev run --significancia`).
+- No Windows, dois testes continuam pulados por serem próprios de POSIX: permissão de pasta e comparação com o executor de fork. As regressões de fuzzing rodam lá por `fuzz/executor_portatil.py`. O fuzzing em massa ainda exige Linux ou macOS.
 - O `SHA-256` do `.gurub` não é assinatura: não há chave nem verificação de autoria.
 - A AST ainda preenche `gm_tempo="compilacao"` e `gm_paradigma="imperativo"` quando a sobrescrita não os declara (testes antigos fixam isso). A GuruMatrix ignora esses padrões e lê só o que foi declarado.
 

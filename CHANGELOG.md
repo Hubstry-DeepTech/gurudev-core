@@ -2,9 +2,34 @@
 
 A versão é definida em `pyproject.toml`.
 
-## Não lançado
+## 1.2.0rc1 — candidata a lançamento
 
-### Rumo à 1.0 candidata
+Ainda não publicada em repositório de pacotes. A GVM v0.1 e o formato GuruByte (`.gurub`) têm numeração própria: mudar a versão da linguagem não muda a deles.
+
+### Atenção: o que muda em programas existentes
+
+- **Opções antes do arquivo.** `gurudev run arquivo.guru --allow-python-subescrita` não liga mais a opção; escreva `gurudev run --allow-python-subescrita arquivo.guru`. O que vem depois do arquivo chega ao programa por `args()`.
+- **"Quantum Results" saiu da saída padrão.** Só aparece com `--significancia`.
+- **Valor fora dos eixos da GuruMatrix é erro.** `nivel="basico"` deixa de ser aceito; use `nivel="literal"`.
+- **Nomes de função novos:** `args`, `sair`, `ler_arquivo`, `escrever_arquivo`, `anexar_arquivo`, `arquivo_existe`, `teto` e `piso` passam a ser funções nativas.
+- **Classe mãe, interface ou tipo inexistente é erro.** Antes, o nome era ignorado.
+- **Atributo herdado não pode ser redeclarado com outro tipo.**
+- **`verdadeiro`, `falso` e `nulo` aparecem em português dentro de listas, objetos e instâncias.** Com isso, `hash()` e `converter_string()` desses valores mudam.
+- **`contem()`, `indice()` e `remover()` seguem a igualdade da linguagem:** `1` não é igual a `verdadeiro`.
+- **`para_json()` recusa infinito e indefinido; `de_json()` recusa `Infinity` e `NaN`.**
+- **Uso embutido:** com `Interpreter()`, o programa só lê, grava ou importa arquivos com `Permissoes` explícitas.
+- **Compilação que falha remove o `.gurub` antigo** do destino, para que ele não passe por atual.
+- **Servidor do Assistente não executa código por padrão** (POL-04). Quem dependia disso em desenvolvimento usa `GURU_EXECUTAR_CODIGO=1`, aceito só em endereço local.
+
+### Segurança e robustez
+
+- O executor do Assistente aplica os limites num processo auxiliar, sem `preexec_fn`, que pode travar um servidor com várias threads. Se um limite obrigatório de memória, CPU, arquivo ou processos não puder ser aplicado e conferido, o programa não começa.
+- A saída é limitada enquanto o programa roda. Quem passa do limite é encerrado, e o excedente não ocupa a memória do servidor.
+- A gravação do `.gurub` é atômica, e só é gravado o que o carregador aceita. O compilador recusa programa que geraria linha ou arquivo acima dos limites do carregador.
+- O carregador acompanha os iteradores da pilha em todos os caminhos: recusa `FOR_NEXT` sem iterador, iterador usado como valor e caminhos que se encontram em desacordo.
+- Os limites do Assistente não equivalem a isolamento no nível do sistema operacional.
+
+### Novidades
 
 - Importação: `importar "caminho.guru" como nome;`. O caminho parte do arquivo que importa, cada módulo é carregado uma vez, os nomes ficam isolados (`nome.funcao()`, `nome.Classe()`, `nome.variavel`) e ciclo ou arquivo ausente é erro. `importar` e `como` só têm papel especial nessa oração.
 - Classe de módulo vale como tipo (`geo.Ponto p = ...`), como mãe (`extends geo.Forma`) e como interface.
