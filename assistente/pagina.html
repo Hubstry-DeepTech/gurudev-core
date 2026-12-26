@@ -51,8 +51,7 @@
 <main>
   <h1>Assistente GuruDev</h1>
   <p class="sub">Pergunte sobre a linguagem GuruDev. Respostas baseadas na
-    documentação, com fontes e estado de implementação; o código gerado é
-    executado no interpretador real.</p>
+    documentação, com fontes e estado de implementação.</p>
 
   <textarea id="pergunta" maxlength="500"
             placeholder="Ex.: Escreva um Olá Mundo em GuruDev"></textarea>
@@ -116,6 +115,13 @@ async function perguntar() {
         ? d.execucao.saida
         : "Falha na execução:\n" + (d.execucao.erro || "");
       pre.className = d.execucao.ok ? "ok" : "alerta";
+      mostrar("#r-exec", true);
+    }
+    if (d.codigo && !d.execucao_ativa) {
+      const pre = $("#r-exec pre");
+      pre.textContent = "O código não é executado nesta demonstração. " +
+        "Para testar, rode com gurudev run no seu computador.";
+      pre.className = "";
       mostrar("#r-exec", true);
     }
     if (d.politica) {

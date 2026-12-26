@@ -6,6 +6,7 @@ O modelo e simulado: os testes verificam a engrenagem deterministica
 
 import json
 import re
+import sys
 import threading
 from pathlib import Path
 import urllib.request
@@ -13,11 +14,11 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
 
-from assistente import executor, politica
+from assistente import executor, politica, processo_isolado
 from assistente.modelo import ErroModelo, ModeloHTTP, ModeloSimulado
 from assistente.nucleo import Assistente, extrair_codigo
 from assistente.recuperacao import Buscador, carregar_base
-from assistente.servidor import Limitador, criar_handler
+from assistente.servidor import Limitador, criar_handler, execucao_permitida
 
 BASE = carregar_base()
 BUSCADOR = Buscador(BASE)
@@ -306,7 +307,7 @@ def post(url, dados):
 
 def test_servidor_responde_com_execucao_e_fontes(servidor_local):
     assistente = assistente_com(resposta_com_codigo(CODIGO_ROTEIRO["R02"]))
-    url = servidor_local(criar_handler(assistente))
+    url = servidor_local(criar_handler(assistente, executar=True))
     status, d = post(url, {"pergunta": "Escreva um Olá Mundo em GuruDev"})
     assert status == 200
     assert d["execucao"]["ok"] and "Ola, mundo!" in d["execucao"]["saida"]
@@ -378,41 +379,141 @@ def test_medir_explicacao_exige_citacao_de_ficha_recebida():
     assert not criterio({"texto": "Ver [F9999].", "fontes": fontes})
 
 
-def test_executor_limites_preserva_rlimit_as_no_linux_e_tolera_macos():
-    class _ResourceFalso:
-        RLIM_INFINITY = -1
-        RLIMIT_AS = 1
-        RLIMIT_CPU = 2
-        RLIMIT_FSIZE = 3
+class _ResourceFalso:
+    RLIM_INFINITY = -1
+    RLIMIT_AS, RLIMIT_CPU, RLIMIT_FSIZE = 1, 2, 3
 
-        def __init__(self, hard_cpu=-1, falhar_em=()):
-            self.hard_cpu = hard_cpu
-            self.falhar_em = set(falhar_em)
-            self.aplicados = {}
+    def __init__(self, maximo_cpu=-1, falhar_em=(), mentir_em=()):
+        self.valores = {1: (-1, -1), 2: (maximo_cpu, maximo_cpu), 3: (-1, -1)}
+        self.falhar_em, self.mentir_em = set(falhar_em), set(mentir_em)
 
-        def getrlimit(self, rec):
-            if rec == self.RLIMIT_CPU:
-                return (self.hard_cpu, self.hard_cpu)
-            return (-1, -1)
+    def getrlimit(self, recurso):
+        return self.valores[recurso]
 
-        def setrlimit(self, rec, lim):
-            if rec in self.falhar_em:
-                raise OSError(22, "Invalid argument")
-            self.aplicados[rec] = lim
+    def setrlimit(self, recurso, limite):
+        if recurso in self.falhar_em:
+            raise OSError(22, "Invalid argument")
+        if recurso not in self.mentir_em:
+            self.valores[recurso] = limite
 
-    res_linux = _ResourceFalso(hard_cpu=4)
-    out_linux = executor._limites(mod_resource=res_linux, plataforma="linux")
-    assert out_linux == {
-        "RLIMIT_AS": True,
-        "RLIMIT_CPU": True,
-        "RLIMIT_FSIZE": True,
-    }
-    assert res_linux.aplicados[res_linux.RLIMIT_AS] == (512 * 2**20, 512 * 2**20)
-    assert res_linux.aplicados[res_linux.RLIMIT_CPU] == (4, 4)
 
-    res_mac = _ResourceFalso(falhar_em={_ResourceFalso.RLIMIT_CPU})
-    out_mac = executor._limites(mod_resource=res_mac, plataforma="darwin")
-    assert "RLIMIT_AS" not in out_mac
-    assert res_mac.RLIMIT_AS not in res_mac.aplicados
-    assert out_mac["RLIMIT_CPU"] is False
-    assert out_mac["RLIMIT_FSIZE"] is True
+def _faltantes(plataforma, sem_memoria=False, **opcoes):
+    falso = _ResourceFalso(**opcoes)
+    return falso, processo_isolado.faltantes(6, sem_memoria, plataforma, falso)
+
+
+def test_limites_no_linux_sao_aplicados_e_conferidos():
+    falso, faltam = _faltantes("linux", maximo_cpu=4)
+    assert faltam == []
+    assert falso.valores == {1: (512 * 2**20,) * 2, 2: (4, 4), 3: (2**20,) * 2}
+
+
+@pytest.mark.parametrize(
+    "recurso, nome", [(1, "memoria"), (2, "cpu"), (3, "arquivo")]
+)
+def test_limite_que_falha_ou_nao_pega_e_apontado(recurso, nome):
+    assert _faltantes("linux", falhar_em=[recurso])[1] == [nome]
+    assert _faltantes("linux", mentir_em=[recurso])[1] == [nome]
+
+
+def test_macos_e_plataforma_desconhecida_falham_fechados():
+    assert _faltantes("darwin")[1] == ["memoria"]
+    assert _faltantes("darwin", sem_memoria=True)[1] == []
+    # A opcao so vale no macOS e so dispensa a memoria.
+    assert _faltantes("linux", sem_memoria=True, falhar_em=[1])[1] == ["memoria"]
+    assert _faltantes("darwin", sem_memoria=True, falhar_em=[2])[1] == ["cpu"]
+    assert _faltantes("plan9")[1]
+
+
+def test_sem_protecao_obrigatoria_o_programa_nao_comeca(monkeypatch):
+    comando = executor._comando
+
+    def sem_limites(pasta, arquivo):
+        original = comando(pasta, arquivo)
+        i = original.index("-m")
+        codigo = (
+            "import sys; from assistente import processo_isolado as p; "
+            "p._limites_posix = p._limites_windows = lambda *a: {}; "
+            "sys.exit(p.main(sys.argv[1:]))"
+        )
+        return original[:i] + ["-c", codigo] + original[i + 2 :]
+
+    monkeypatch.setattr(executor, "_comando", sem_limites)
+    r = executor.executar('escrever("RODOU");')
+    assert r["executado"] is False and r["ok"] is False and r["saida"] == ""
+    assert r["erro"].startswith("POL-04") and "cpu" in r["erro"]
+
+
+def test_programa_nao_imita_a_recusa():
+    r = executor.executar(f'escrever("{processo_isolado.MARCA} memoria"); sair(97);')
+    assert r["executado"] is True and "memoria" in r["saida"]
+
+
+def test_saida_sem_fim_e_interrompida_sem_encher_a_memoria():
+    linha = "a" * 200
+    r = executor.executar(f'enquanto (verdadeiro) {{ escrever("{linha}"); }}')
+    assert r["ok"] is False and "limite de saida" in r["erro"]
+    assert len(r["saida"]) <= politica.MAX_SAIDA + 20
+    assert r["tempo"] < politica.TEMPO_LIMITE
+
+
+def test_coletor_nunca_guarda_mais_que_o_orcamento():
+    class _Cano:
+        restam = 5000
+
+        def read1(self, n):
+            self.restam -= 1
+            return b"x" * n if self.restam > 0 else b""
+
+    avisos = []
+    coletor = executor._Coletor(_Cano(), 1000, lambda: avisos.append(1))
+    coletor.thread.join(timeout=20)
+    assert not coletor.thread.is_alive()
+    assert len(coletor.dados) == 1000 and coletor.excedeu and avisos == [1]
+
+
+@pytest.mark.skipif(sys.platform == "darwin", reason="macOS nao limita memoria")
+def test_memoria_sem_fim_e_interrompida():
+    r = executor.executar("Array a = [1]; enquanto (verdadeiro) { a = a + a; }")
+    assert r["executado"] is True and r["ok"] is False
+
+
+def test_execucoes_simultaneas_nao_travam():
+    resultados = []
+
+    def rodar(n):
+        resultados.append(executor.executar(f"escrever({n} * 2);")["saida"])
+
+    threads = [threading.Thread(target=rodar, args=(n,)) for n in range(12)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join(timeout=60)
+    assert sorted(resultados) == sorted(f"{n * 2}\n" for n in range(12))
+
+
+def test_executor_nao_usa_preexec_fn():
+    fonte = Path(executor.__file__).read_text("utf-8")
+    assert "preexec_fn" not in fonte and "capture_output" not in fonte
+
+
+def test_servidor_nao_executa_codigo_por_padrao(servidor_local, monkeypatch):
+    def proibido(*a, **k):
+        raise AssertionError("o servidor executou codigo")
+
+    monkeypatch.setattr(executor, "executar", proibido)
+    assistente = assistente_com(resposta_com_codigo(CODIGO_ROTEIRO["R02"]))
+    url = servidor_local(criar_handler(assistente))
+    status, d = post(url, {"pergunta": "Escreva um Olá Mundo em GuruDev"})
+    assert status == 200 and d["codigo"]
+    assert d["execucao"] is None and d["execucao_ativa"] is False
+
+
+def test_execucao_no_servidor_exige_pedido_e_endereco_local():
+    assert execucao_permitida("127.0.0.1", None) is False
+    assert execucao_permitida("0.0.0.0", "0") is False
+    for local in ("127.0.0.1", "localhost", "::1"):
+        assert execucao_permitida(local, "1") is True
+    for publico in ("0.0.0.0", "::", "", "10.0.0.5", "exemplo.com"):
+        with pytest.raises(SystemExit, match="POL-04"):
+            execucao_permitida(publico, "1")
