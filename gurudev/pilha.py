@@ -62,6 +62,13 @@ def niveis_garantidos(pilha):
     return max((pilha // BYTES_POR_QUADRO - QUADROS_BASE) // QUADROS_POR_NIVEL, 0)
 
 
+def cabe_na_pilha(niveis):
+    """Falso quando o sistema nao aceita pilha para `niveis` chamadas."""
+    return (
+        not NO_WINDOWS or limite_de_quadros(niveis) * BYTES_POR_QUADRO <= PILHA_MAXIMA
+    )
+
+
 def executar_com_pilha(funcao, niveis):
     """Executa `funcao()` com pilha para `niveis` chamadas GuruDev aninhadas.
 
@@ -79,7 +86,7 @@ def executar_com_pilha(funcao, niveis):
             resultado["erro"] = erro
 
     pilha = tamanho_da_pilha(niveis)
-    if NO_WINDOWS and limite_de_quadros(niveis) * BYTES_POR_QUADRO > PILHA_MAXIMA:
+    if not cabe_na_pilha(niveis):
         # Sem isso, o processo poderia cair em vez de acusar erro da linguagem.
         raise RuntimeError(f"a pilha do Windows nao comporta {niveis} niveis")
     with _trava:

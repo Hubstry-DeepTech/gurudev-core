@@ -12,7 +12,7 @@ import sys
 import pytest
 
 from gurudev import GVM, GuruDevError, Permissoes, compilar_fonte
-from gurudev import ir
+from gurudev import ir, pilha
 from gurudev.compilador import ErroDeCompilacao
 from gurudev.gurub import ErroDeGurub, carregar, desserializar, gravar, serializar
 from gurudev.gurumatrix import ErroDeEixo
@@ -1012,7 +1012,10 @@ def test_executar_com_rastro_restricoes_e_recursao(tmp_path):
     assert r.returncode == 1 and r.stdout.startswith("900\n")
     assert "profundidade maxima de recursao excedida" in r.stdout
     r = _cli("executar", "--max-recursao=6000", str(tmp_path / "r.gurub"))
-    assert (r.returncode, r.stdout) == (0, "900\n5000\n")
+    if pilha.cabe_na_pilha(6000):
+        assert (r.returncode, r.stdout) == (0, "900\n5000\n")
+    else:  # Windows com Python 3.10
+        assert r.returncode == 1 and "nao comporta 6000 chamadas" in r.stderr
     r = _cli("executar", "--max-passos=10", str(tmp_path / "r.gurub"))
     assert r.returncode == 1 and "limite de 10 passos" in r.stdout
 

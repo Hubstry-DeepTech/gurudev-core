@@ -42,7 +42,7 @@ Ainda não publicada em repositório de pacotes. A GVM v0.1 e o formato GuruByte
 - No terminal, `gurudev run` pode acessar arquivos (`--sem-arquivos` e `--raiz-arquivos=PASTA` restringem). No uso embutido (`Interpreter()`), o programa só lê, grava ou importa com `Permissoes` explícitas.
 - Erros de execução trazem arquivo e linha: `GuruDevError.linha`, `.arquivo` e `.localizado()`. A linha de comando mostra `em arquivo.guru, linha N` abaixo da mensagem, que não mudou.
 - `gurudev check arquivo.guru` confere a sintaxe e as importações sem executar nada.
-- Recursão: `gurudev run` garante 1000 chamadas aninhadas (`--max-recursao=N` muda o valor). O uso embutido alcança o limite declarado de 100; antes parava em 98.
+- Recursão: `gurudev run` garante 1000 chamadas aninhadas (`--max-recursao=N` muda o valor). Se a pilha do sistema não comportar o pedido, como no Windows com Python 3.10 acima de cerca de 1600, o limite é reduzido com aviso na saída de erro. O uso embutido alcança o limite declarado de 100; antes parava em 98.
 - `para (Tipo item : expressão)` aceita qualquer expressão, como `texto.dividir(",")` ou `objeto.chaves()`. Percorrer o que não é lista, texto ou objeto é erro da linguagem.
 - `para_json()` recusa número infinito ou indefinido, e `de_json()` recusa `Infinity` e `NaN`, que não são JSON.
 - Na sobrescrita, `$$tempo="..."$$` (ou `[tempo="..."]`) declara o eixo t, com `compilacao`, `interpretacao`, `execucao_linear`, `execucao_paralela` e `visualizacao`. Sem declaração, o tempo fica ausente. `[paradigma="..."]` passa a valer também com colchetes. Acentos e maiúsculas são equivalentes em todos os eixos.

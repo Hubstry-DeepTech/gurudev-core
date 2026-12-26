@@ -254,16 +254,27 @@ def _mostrar_erro(e):
 
 
 def _com_pilha(funcao, niveis):
-    """Roda `funcao(niveis)` com pilha propria; com menos niveis se faltar memoria."""
-    from gurudev.pilha import executar_com_pilha
+    """Roda `funcao(niveis)` com pilha propria; com menos niveis se faltar pilha.
+
+    A reducao e avisada na saida de erro, para nao misturar com o programa.
+    """
+    from gurudev import pilha
 
     while True:
         try:
-            return executar_com_pilha(lambda: funcao(niveis), niveis)
+            return pilha.executar_com_pilha(lambda: funcao(niveis), niveis)
         except RuntimeError as erro:
             if "pilha" not in str(erro) or niveis <= 100:
                 raise
+            pedidos = niveis
             niveis //= 2
+            if not pilha.cabe_na_pilha(pedidos):
+                niveis = pilha.niveis_garantidos(pilha.PILHA_MAXIMA)
+            print(
+                f"gurudev: aviso: a pilha nao comporta {pedidos} chamadas "
+                f"aninhadas neste sistema; o limite passa a {niveis}",
+                file=sys.stderr,
+            )
 
 
 def _encerrar(codigo):

@@ -384,7 +384,7 @@ escrever(ferramentas.medir("abcd"));
 4
 ```
 
-A recursão tem limite: 1000 chamadas aninhadas em `gurudev run` e `gurudev executar` (a opção `--max-recursao=N` muda o valor) e 100 no uso embutido. No Windows, a pilha do sistema limita o valor a cerca de 6500, ou 1600 no Python 3.10; acima disso, vale um limite menor.
+A recursão tem limite: 1000 chamadas aninhadas em `gurudev run` e `gurudev executar` (a opção `--max-recursao=N` muda o valor) e 100 no uso embutido. No Windows, a pilha do sistema limita o valor a cerca de 6500, ou 1600 no Python 3.10; acima disso, vale um limite menor, com aviso na saída de erro.
 
 ```guru
 funcao sem_fim(Int n) -> Int { retorna sem_fim(n + 1); }

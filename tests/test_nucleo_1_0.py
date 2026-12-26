@@ -75,7 +75,7 @@ def test_expressao_muito_aninhada_por_nivel_tambem_termina_em_erro():
         f"retorna {aninhada}; }}"
     )
     with pytest.raises(GuruDevError, match="profundidade maxima de recursao"):
-        _com_pilha(codigo + "Int r = desce(-1);", 2000)
+        _com_pilha(codigo + "Int r = desce(-1);", 1500)
 
 
 def test_pilha_propria_restaura_o_limite_e_repassa_resultado_e_excecoes():
@@ -130,7 +130,23 @@ def test_cli_roda_mil_niveis_e_limita_com_erro_claro(tmp_path):
         timeout=120,
         env=ambiente,
     )
-    assert (r.returncode, r.stdout) == (0, "900\n5000\n")
+    if pilha.cabe_na_pilha(6000):
+        assert (r.returncode, r.stdout, r.stderr) == (0, "900\n5000\n", "")
+    else:  # Windows com Python 3.10: reduz o limite, avisa e nao derruba o processo
+        assert r.returncode == 1 and r.stdout.startswith("900\n")
+        assert "a pilha nao comporta 6000 chamadas" in r.stderr
+
+
+def test_limite_maior_que_a_pilha_e_reduzido_com_aviso(monkeypatch, capsys):
+    from gurudev import cli
+
+    monkeypatch.setattr(pilha, "NO_WINDOWS", True)
+    monkeypatch.setattr(pilha, "PILHA_MAXIMA", 255 * 1024 * 1024)
+    monkeypatch.setattr(pilha, "BYTES_POR_QUADRO", 4096)
+    assert cli._com_pilha(lambda niveis: niveis, 6000) == 1607
+    assert "6000 chamadas" in capsys.readouterr().err
+    assert cli._com_pilha(lambda niveis: niveis, 1000) == 1000
+    assert capsys.readouterr().err == ""
 
 
 # ---------------------------------------------------------------- linha
