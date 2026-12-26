@@ -2,7 +2,8 @@
 """
 GuruDev® CLI — Interface de linha de comando
 Uso:
-    gurudev run arquivo.guru [--debug]
+    gurudev run arquivo.guru [opcoes] [argumentos do programa]
+    gurudev check arquivo.guru
     gurudev repl [--debug]
     gurudev --version
     gurudev test
@@ -17,7 +18,24 @@ if _repo_dir not in sys.path:
     sys.path.insert(0, _repo_dir)
 
 
+# Niveis de chamada aninhada que `gurudev run` garante ao programa.
+MAX_RECURSAO_CLI = 1000
+
+# Opcoes do proprio gurudev. O que nao estiver aqui e vier depois do arquivo
+# pertence ao programa (gurudev run prog.guru -n 5).
+_OPCOES_COM_VALOR = ("--max-recursao", "--raiz-arquivos", "--autoria", "--saida")
+_OPCOES_SEM_VALOR = (
+    "--debug",
+    "--allow-python-subescrita",
+    "--sem-arquivos",
+    "--json",
+    "--rastro",
+    "--matriz-estrita",
+)
+
+
 def main():
+    _preparar_saida()
     args = sys.argv[1:]
 
     if not args or args[0] in ("help", "-h", "--help"):
@@ -32,6 +50,10 @@ def main():
 
     if args[0] == "run":
         _run_file(args[1:])
+        return
+
+    if args[0] == "check":
+        _check_file(args[1:])
         return
 
     if args[0] == "repl":
@@ -52,6 +74,20 @@ def main():
     sys.exit(1)
 
 
+def _preparar_saida():
+    """Caractere sem representacao no terminal vira escape, nao erro.
+
+    A codificacao do terminal nao e alterada.
+    """
+    for fluxo in (sys.stdout, sys.stderr):
+        reconfigurar = getattr(fluxo, "reconfigure", None)
+        if reconfigurar is not None:
+            try:
+                reconfigurar(errors="backslashreplace")
+            except (ValueError, OSError):
+                pass
+
+
 def _print_help():
     from gurudev import __version__
 
@@ -60,58 +96,213 @@ def _print_help():
     print(f"  Hubstry-DeepTech | v{__version__}")
     print()
     print("  Uso:")
-    print("    gurudev run <arquivo.guru> [--allow-python-subescrita] [--debug]")
+    print("    gurudev run <arquivo.guru> [opcoes] [argumentos do programa]")
+    print("    gurudev check <arquivo.guru>  Confere o programa sem executar")
     print("    gurudev repl                Inicia o REPL interativo")
     print("    gurudev test                Roda a suite de testes")
     print("    gurudev --version           Mostra a versao")
     print("    gurudev help                Mostra esta ajuda")
     print()
+    print("  Opcoes de run (antes de '--'):")
+    print("    --allow-python-subescrita   Executa subescritas Python")
+    print("    --sem-arquivos              Programa nao le nem grava arquivos")
+    print("    --raiz-arquivos=PASTA       Limita arquivos e importacoes a PASTA")
+    print(f"    --max-recursao=N            Chamadas aninhadas ({MAX_RECURSAO_CLI})")
+    print("    --debug                     Diagnostico do analisador")
+    print("    --                          O que vier depois vai para o programa")
+    print()
+    print("  Os argumentos do programa vem depois do arquivo e chegam por args().")
+    print()
+    print("  Codigo de saida: 0 em sucesso, 1 em erro, ou o valor de sair(n).")
+    print()
     print("  Exemplos:")
     print("    gurudev run hello.guru")
-    print("    gurudev run calc.guru --debug")
+    print("    gurudev run contar.guru texto.txt --debug")
+    print("    gurudev run filtro.guru entrada.txt -n 5")
     print("    gurudev run quantum_demo.guru --allow-python-subescrita")
+    print("    gurudev check hello.guru")
     print("    gurudev repl")
     print()
 
 
-def _run_file(args):
-    flags = [a for a in args if a.startswith("-")]
-    positionals = [a for a in args if not a.startswith("-")]
-    filepath = positionals[0] if positionals else None
+def _separar_argumentos(args):
+    """(opcoes, arquivo, argumentos do programa).
 
-    debug = "--debug" in flags
-    allow_python_subescrita = "--allow-python-subescrita" in flags
+    Os argumentos do programa vem depois do arquivo: `gurudev run p.guru a b`.
+    As opcoes do gurudev valem antes ou depois do arquivo, ate `--`; depois
+    de `--`, tudo vai para o programa. Depois do arquivo, o que comeca com
+    `-` e nao e opcao do gurudev tambem vai para o programa. Opcao com valor
+    aceita `--nome=valor` e `--nome valor`.
+    """
+    opcoes, arquivo, programa = {}, None, []
+    i = 0
+    while i < len(args):
+        atual = args[i]
+        if atual == "--":
+            programa.extend(args[i + 1 :])
+            break
+        nome, sinal, valor = atual.partition("=")
+        if nome in _OPCOES_COM_VALOR:
+            if not sinal:
+                i += 1
+                valor = args[i] if i < len(args) else None
+            opcoes[nome] = valor
+        elif atual in _OPCOES_SEM_VALOR:
+            opcoes[atual] = True
+        elif arquivo is None:
+            if atual.startswith("-"):
+                opcoes[nome] = True  # desconhecida antes do arquivo: ignorada
+            else:
+                arquivo = atual
+        else:
+            programa.append(atual)
+        i += 1
+    return opcoes, arquivo, programa
 
+
+def _exigir_arquivo(comando, filepath, extensao=".guru"):
     if not filepath:
-        print("gurudev run: especifique um arquivo .guru")
-        print("Uso: gurudev run <arquivo.guru>")
+        print(f"gurudev {comando}: especifique um arquivo {extensao}")
+        print(f"Uso: gurudev {comando} <arquivo{extensao}>")
         sys.exit(1)
 
     if not os.path.exists(filepath):
         print(f"gurudev: arquivo '{filepath}' nao encontrado.")
         sys.exit(1)
 
-    if not filepath.endswith(".guru"):
-        print(f"gurudev: esperado arquivo .guru, got '{filepath}'")
+    if not filepath.endswith(extensao):
+        print(f"gurudev: esperado arquivo {extensao}, got '{filepath}'")
         sys.exit(1)
+
+
+def _ler_fonte(filepath):
+    """Texto do arquivo, ou encerra com mensagem se nao puder ser lido."""
+    try:
+        with open(filepath, "r", encoding="utf-8", newline="") as f:
+            return f.read()
+    except UnicodeDecodeError:
+        print(f"gurudev: '{filepath}' nao esta em UTF-8.")
+    except OSError:
+        print(f"gurudev: nao foi possivel ler '{filepath}'.")
+    sys.exit(1)
+
+
+def _inteiro_da_opcao(opcoes, nome, padrao, minimo, maximo):
+    if nome not in opcoes:
+        return padrao
+    try:
+        valor = int(opcoes[nome])
+    except (TypeError, ValueError):
+        valor = None
+    if valor is None or not minimo <= valor <= maximo:
+        print(f"gurudev: {nome} espera um inteiro entre {minimo} e {maximo}.")
+        sys.exit(1)
+    return valor
+
+
+def _permissoes_da_cli(opcoes):
+    from gurudev.sistema import Permissoes
+
+    if "--sem-arquivos" in opcoes:
+        # sem ler nem gravar dados; os modulos do proprio programa continuam
+        return Permissoes(importar=True, raiz=opcoes.get("--raiz-arquivos"))
+    raiz = opcoes.get("--raiz-arquivos")
+    if "--raiz-arquivos" in opcoes and (not raiz or not os.path.isdir(raiz)):
+        print("gurudev: --raiz-arquivos espera uma pasta existente.")
+        sys.exit(1)
+    return Permissoes.todas(raiz=raiz)
+
+
+def _mostrar_erro(e):
+    """Mensagem de erro de execucao; a primeira linha mantem o formato antigo."""
+    from gurudev.erros import GuruDevError
+
+    if isinstance(e, GuruDevError):
+        print(f"gurudev: erro em runtime — {type(e).__name__}: {e}")
+        if e.onde():
+            print(f"  em {e.onde()}")
+    else:
+        # Falha do proprio interpretador: nao mostra pilha do Python.
+        print(
+            "gurudev: erro em runtime — erro interno do interpretador "
+            f"({type(e).__name__}). Por favor, relate este caso."
+        )
+
+
+def _com_pilha(funcao, niveis):
+    """Roda `funcao(niveis)` com pilha propria; com menos niveis se faltar memoria."""
+    from gurudev.pilha import executar_com_pilha
+
+    while True:
+        try:
+            return executar_com_pilha(lambda: funcao(niveis), niveis)
+        except RuntimeError as erro:
+            if "pilha" not in str(erro) or niveis <= 100:
+                raise
+            niveis //= 2
+
+
+def _encerrar(codigo):
+    """Esvazia a saida e encerra; cano fechado (| head) nao e erro."""
+    try:
+        sys.stdout.flush()
+    except (BrokenPipeError, ValueError):
+        pass
+    if codigo:
+        sys.exit(codigo)
+
+
+def _run_file(args):
+    opcoes, filepath, args_programa = _separar_argumentos(args)
+    debug = "--debug" in opcoes
+    allow_python_subescrita = "--allow-python-subescrita" in opcoes
+
+    _exigir_arquivo("run", filepath)
+    max_recursao = _inteiro_da_opcao(
+        opcoes, "--max-recursao", MAX_RECURSAO_CLI, 1, 100000
+    )
+    permissoes = _permissoes_da_cli(opcoes)
 
     from gurudev.parser import parse
     from gurudev.interpreter import Interpreter
 
-    with open(filepath, "r", encoding="utf-8") as f:
-        source = f.read()
+    source = _ler_fonte(filepath)
 
     ast = parse(source, debug=debug)
     if ast is None:
         print("gurudev: falha no parsing — AST vazia.")
+        print(f"  em {filepath}")
         sys.exit(1)
 
-    interp = Interpreter(allow_foreign_exec=allow_python_subescrita)
+    def executar(niveis):
+        interp = Interpreter(
+            max_recursao=niveis,
+            allow_foreign_exec=allow_python_subescrita,
+            permissoes=permissoes,
+            argumentos=args_programa,
+        )
+        interp.definir_arquivo_principal(filepath)
+        try:
+            interp.interpretar(ast)
+        except BrokenPipeError:
+            return 0
+        except Exception as e:
+            _mostrar_erro(e)
+            return 1
+        if interp.codigo_saida is not None:
+            return interp.codigo_saida
+        _mostrar_resultados_quanticos(interp)
+        return 0
+
     try:
-        interp.interpretar(ast)
-    except Exception as e:
-        print(f"gurudev: erro em runtime — {type(e).__name__}: {e}")
-        sys.exit(1)
+        codigo = _com_pilha(executar, max_recursao)
+    except KeyboardInterrupt:
+        print("gurudev: interrompido.")
+        codigo = 130
+    _encerrar(codigo)
+
+
+def _mostrar_resultados_quanticos(interp):
     # ---- Quantum Output: R5 + R6 + QuantumResult ----
     if interp.significance_vectors or interp.quantum_results:
         for sv in interp.significance_vectors:
@@ -128,6 +319,7 @@ def _run_file(args):
         print("=" * 60)
         for i, sv in enumerate(interp.significance_vectors):
             print(f"\n[Bloco {i+1}] R5 (Vetor de Significancia):")
+            print("  (valores derivados de hash dos rotulos; nao medem significado)")
             print(f'  vector:  {sv["vector"]}')
             print(f'  norm:    {sv["norm"]}')
             print(
@@ -151,12 +343,35 @@ def _run_file(args):
         print()
 
 
+def _check_file(args):
+    """gurudev check: confere sintaxe e importacoes, sem executar nada."""
+    opcoes, filepath, _ = _separar_argumentos(args)
+    _exigir_arquivo("check", filepath)
+
+    from gurudev.verificacao import verificar_arquivo
+
+    resultado = verificar_arquivo(filepath)
+    for problema in resultado.problemas:
+        print(problema.texto())
+    if resultado.problemas:
+        print(
+            f"gurudev check: {len(resultado.problemas)} problema(s) em "
+            f"{len(resultado.arquivos)} arquivo(s)."
+        )
+        sys.exit(1)
+    print(
+        f"gurudev check: {filepath}: sem erros "
+        f"({len(resultado.arquivos)} arquivo(s) conferido(s))."
+    )
+
+
 def _run_repl(args):
     from gurudev.repl import GuruDevRepl
 
     debug = "--debug" in args
     repl = GuruDevRepl(debug=debug)
     repl.run()
+    _encerrar(repl.codigo_saida or 0)
 
 
 def _run_tests():

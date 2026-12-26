@@ -106,3 +106,23 @@ class Instancia:
     def __repr__(self):
         attrs = ", ".join(f"{k}={v!r}" for k, v in self.atributos.items())
         return f"<{self.classe} {{{attrs}}}>"
+
+
+class Modulo:
+    """Arquivo .guru carregado por `importar "caminho.guru" como nome;`.
+
+    Os nomes do modulo ficam no ambiente dele; quem importa os alcanca por
+    `nome.membro`. O modulo e somente leitura para quem o importa.
+    """
+
+    def __init__(self, nome, caminho, ambiente):
+        self.nome = nome
+        self.caminho = caminho
+        self.ambiente = ambiente
+
+    def __deepcopy__(self, memo):
+        # Copiar um valor (caso ABL) nao recarrega nem duplica o modulo.
+        return self
+
+    def __repr__(self):
+        return f"<modulo {self.nome}>"

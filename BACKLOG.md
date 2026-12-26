@@ -4,18 +4,20 @@ Itens anotados e **não iniciados**. Nada daqui começa sem decisão do autor. O
 
 ## Rumo à versão 1.0
 
-1. Programas em vários arquivos (LING-07)
-2. Ler e gravar arquivos, argumentos e código de saída (STD-03)
-3. Guia de uso conferido pelos testes (DOC-01), documentos e links desatualizados (DOC-02), limites de segurança (DOC-03)
-4. Arquivos de governança (GOV-02) e publicação no PyPI (REL-02)
+Feitos na 1.0 candidata (ver [lista de mudanças](CHANGELOG.md)): programas em vários arquivos (LING-07) e arquivos, argumentos e código de saída (STD-03).
+
+1. Guia de uso conferido pelos testes (DOC-01), documentos e links desatualizados (DOC-02), limites de segurança (DOC-03)
+2. Arquivos de governança (GOV-02) e publicação no PyPI (REL-02)
 
 ## Defeitos conhecidos
 
 - Tipos compostos, como `Int[]` e `Array<Int>`, são aceitos sem verificação.
 - `constante` protege o nome: outro nome para a mesma lista ainda a altera. Atributo de classe não aceita `constante`.
 - Método de uma instância não pode ser usado como valor (`a.mapear(c.metodo)`), nem classe (`a.mapear(Classe)`). Chamar direto o resultado de uma chamada (`f()()`) não é aceito pela gramática.
-- `para_json()` de um número infinito escreve `Infinity`, que não é JSON válido.
-- A recursão para em 98 níveis. Aumentar exige reduzir o uso de pilha do interpretador.
+- No uso embutido, a recursão vai até o limite do Python do hospedeiro (100 por padrão). Só `gurudev run` e `gurudev.pilha.executar_com_pilha` reservam pilha para mais.
+- Tipo de função sem palavra de caso (`Int f(Int a) { }`) não é aceito pela gramática; com `NOM` ou com `funcao ... -> Int`, sim.
+- Lista de classe de módulo como tipo (`geo.Ponto[] lista`) não é aceita.
+- Não há tratamento de erro no programa (tentar/capturar), saída de erro separada (`stderr`) nem leitura da entrada até o fim.
 - No modo interativo, `senao` em linha separada, comentário `/*` em várias linhas e blocos `[bloco]` não funcionam.
 - `examples/quantum_demo.guru` não declara o paradigma quântico e, por isso, não aciona a parte quântica (TST-02).
 - Nove programas saíram de `tests/fuzz_regressoes/conformidade.json` e podem voltar como testes de erro esperado.

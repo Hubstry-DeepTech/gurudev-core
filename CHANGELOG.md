@@ -4,6 +4,20 @@ A versão é definida em `pyproject.toml`.
 
 ## Não lançado
 
+### Rumo à 1.0 candidata
+
+- Importação: `importar "caminho.guru" como nome;`. O caminho parte do arquivo que importa, cada módulo é carregado uma vez, os nomes ficam isolados (`nome.funcao()`, `nome.Classe()`, `nome.variavel`) e ciclo ou arquivo ausente é erro. `importar` e `como` só têm papel especial nessa oração.
+- Classe de módulo vale como tipo (`geo.Ponto p = ...`), como mãe (`extends geo.Forma`) e como interface.
+- Arquivos em UTF-8: `ler_arquivo(caminho)`, `escrever_arquivo(caminho, texto)`, `anexar_arquivo(caminho, texto)` e `arquivo_existe(caminho)`. As quebras de linha não são traduzidas.
+- Argumentos e saída: `args()` devolve os textos passados depois do arquivo (`gurudev run programa.guru a b`) e `sair(codigo)` encerra o programa com o código de saída.
+- No terminal, `gurudev run` pode acessar arquivos (`--sem-arquivos` e `--raiz-arquivos=PASTA` restringem). No uso embutido (`Interpreter()`), o programa só lê, grava ou importa com `Permissoes` explícitas.
+- Erros de execução trazem arquivo e linha: `GuruDevError.linha`, `.arquivo` e `.localizado()`. A linha de comando mostra `em arquivo.guru, linha N` abaixo da mensagem, que não mudou.
+- `gurudev check arquivo.guru` confere a sintaxe e as importações sem executar nada.
+- Recursão: `gurudev run` garante 1000 chamadas aninhadas (`--max-recursao=N` muda o valor). O uso embutido alcança o limite declarado de 100; antes parava em 98.
+- `para (Tipo item : expressão)` aceita qualquer expressão, como `texto.dividir(",")` ou `objeto.chaves()`. Percorrer o que não é lista, texto ou objeto é erro da linguagem.
+- `para_json()` recusa número infinito ou indefinido, e `de_json()` recusa `Infinity` e `NaN`, que não são JSON.
+- Na sobrescrita, `[paradigma="..."]` passa a valer com colchetes (antes só com `$$`), e `[tempo="..."]` declara o eixo t.
+
 - Métodos de objetos: `chaves()`, `valores()`, `itens()`, `tem_chave()`, `obter()`, `remover()`, `tamanho()`, `vazio()`, `limpar()` e `copiar()`.
 - Funções `teto()` e `piso()`.
 - `para_json()` aceita instâncias; o nome da classe vai na chave `__classe__`. Ao ler esse texto com `de_json()`, o resultado é um `Object`, não uma instância.

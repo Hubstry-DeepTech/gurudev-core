@@ -39,6 +39,7 @@ from .ast_nodes import (
     ExecucaoParalelo,
     ExecucaoSerie,
     Identificador,
+    Importacao,
     Literal,
     Node,
     ObjetoLiteral,
@@ -152,8 +153,11 @@ def p_bloco(p):
         bloco.gm_ontologia = sob.ontologia
         bloco.gm_campo = sob.clave
         bloco.gm_hermeneutica = sob.nivel
-    # Defaults para dimensoes sem atributo na sobrescrita
+    # Defaults para dimensoes sem atributo na sobrescrita. Sao legado da AST
+    # (testes os fixam); a GuruMatrix le so o que a sobrescrita declara.
     bloco.gm_tempo = "compilacao"
+    if p[2] is not None and getattr(p[2], "tempo", None):
+        bloco.gm_tempo = p[2].tempo
     if p[2] is not None and getattr(p[2], "paradigma", None):
         bloco.gm_paradigma = p[2].paradigma
     else:
@@ -180,20 +184,15 @@ def p_sobrescrita_conteudo(p):
     """sobrescrita_conteudo : sobrescrita_attrs"""
     # Construir Sobrescrita a partir dos atributos coletados
     attrs = p[1]
-    sob = Sobrescrita(lineno=p.lineno(1))
-    for attr in attrs:
-        if attr[0] == "string":
-            sob.contextos.append(attr[1])
-        elif attr[0] == "nivel":
-            sob.nivel = attr[1]
-        elif attr[0] == "raiz":
-            sob.raiz = attr[1]
-        elif attr[0] == "clave":
-            sob.clave = attr[1]
-        elif attr[0] == "ont":
-            sob.ontologia = attr[1]
-        elif attr[0] == "paradigma":
-            sob.paradigma = attr[1]
+    sob = Sobrescrita(lineno=attrs[0][2] if attrs else 0)
+    campos = {"ont": "ontologia"}
+    for tipo_attr, valor, linha in attrs:
+        if tipo_attr == "string":
+            sob.contextos.append(valor)
+            continue
+        campo = campos.get(tipo_attr, tipo_attr)
+        setattr(sob, campo, valor)
+        sob.linhas[campo] = linha
     p[0] = sob
 
 
@@ -209,22 +208,22 @@ def p_sobrescrita_attrs_single(p):
 
 def p_sobrescrita_attr_string(p):
     """sobrescrita_attr : STRING_LITERAL"""
-    p[0] = ("string", p[1])
+    p[0] = ("string", p[1], p.lineno(1))
 
 
 def p_sobrescrita_attr_nivel(p):
     """sobrescrita_attr : NIVEL_ATTR"""
-    p[0] = ("nivel", p[1])
+    p[0] = ("nivel", p[1], p.lineno(1))
 
 
 def p_sobrescrita_attr_nivel_literal(p):
     """sobrescrita_attr : NIVEL_LITERAL"""
-    p[0] = ("nivel", "literal")
+    p[0] = ("nivel", "literal", p.lineno(1))
 
 
 def p_sobrescrita_attr_nivel_holistico(p):
     """sobrescrita_attr : NIVEL_HOLISTICO"""
-    p[0] = ("nivel", "holistico")
+    p[0] = ("nivel", "holistico", p.lineno(1))
 
 
 # Regras para todos os 13 niveis hermeneuticos
@@ -236,157 +235,162 @@ def p_sobrescrita_attr_nivel_holistico(p):
 
 def p_sobrescrita_attr_nivel_alegorico(p):
     """sobrescrita_attr : NIVEL_ALEGORICO"""
-    p[0] = ("nivel", "alegorico")
+    p[0] = ("nivel", "alegorico", p.lineno(1))
 
 
 def p_sobrescrita_attr_nivel_moral(p):
     """sobrescrita_attr : NIVEL_MORAL"""
-    p[0] = ("nivel", "moral")
+    p[0] = ("nivel", "moral", p.lineno(1))
 
 
 def p_sobrescrita_attr_nivel_mistico(p):
     """sobrescrita_attr : NIVEL_MISTICO"""
-    p[0] = ("nivel", "mistico")
+    p[0] = ("nivel", "mistico", p.lineno(1))
 
 
 def p_sobrescrita_attr_nivel_funcional(p):
     """sobrescrita_attr : NIVEL_FUNCIONAL"""
-    p[0] = ("nivel", "funcional")
+    p[0] = ("nivel", "funcional", p.lineno(1))
 
 
 def p_sobrescrita_attr_nivel_estetico(p):
     """sobrescrita_attr : NIVEL_ESTETICO"""
-    p[0] = ("nivel", "estetico")
+    p[0] = ("nivel", "estetico", p.lineno(1))
 
 
 def p_sobrescrita_attr_nivel_ontologico(p):
     """sobrescrita_attr : NIVEL_ONTOLOGICO"""
-    p[0] = ("nivel", "ontologico")
+    p[0] = ("nivel", "ontologico", p.lineno(1))
 
 
 def p_sobrescrita_attr_nivel_matematico(p):
     """sobrescrita_attr : NIVEL_MATEMATICO"""
-    p[0] = ("nivel", "matematico")
+    p[0] = ("nivel", "matematico", p.lineno(1))
 
 
 def p_sobrescrita_attr_nivel_simbolico(p):
     """sobrescrita_attr : NIVEL_SIMBOLICO"""
-    p[0] = ("nivel", "simbolico")
+    p[0] = ("nivel", "simbolico", p.lineno(1))
 
 
 def p_sobrescrita_attr_nivel_parabolico(p):
     """sobrescrita_attr : NIVEL_PARABOLICO"""
-    p[0] = ("nivel", "parabolico")
+    p[0] = ("nivel", "parabolico", p.lineno(1))
 
 
 def p_sobrescrita_attr_nivel_historico(p):
     """sobrescrita_attr : NIVEL_HISTORICO"""
-    p[0] = ("nivel", "historico")
+    p[0] = ("nivel", "historico", p.lineno(1))
 
 
 def p_sobrescrita_attr_nivel_linguistico(p):
     """sobrescrita_attr : NIVEL_LINGUISTICO"""
-    p[0] = ("nivel", "linguistico")
+    p[0] = ("nivel", "linguistico", p.lineno(1))
 
 
 def p_sobrescrita_attr_raiz(p):
     """sobrescrita_attr : RAIZ_ATTR"""
-    p[0] = ("raiz", p[1])
+    p[0] = ("raiz", p[1], p.lineno(1))
 
 
 def p_sobrescrita_attr_clave(p):
     """sobrescrita_attr : CLAVE_ATTR"""
-    p[0] = ("clave", p[1])
+    p[0] = ("clave", p[1], p.lineno(1))
 
 
 def p_sobrescrita_attr_clave_ciencia(p):
     """sobrescrita_attr : CLAVE_CIENCIA"""
-    p[0] = ("clave", "ciencia")
+    p[0] = ("clave", "ciencia", p.lineno(1))
 
 
 def p_sobrescrita_attr_clave_arte(p):
     """sobrescrita_attr : CLAVE_ARTE"""
-    p[0] = ("clave", "arte")
+    p[0] = ("clave", "arte", p.lineno(1))
 
 
 def p_sobrescrita_attr_clave_filosofia(p):
     """sobrescrita_attr : CLAVE_FILOSOFIA"""
-    p[0] = ("clave", "filosofia")
+    p[0] = ("clave", "filosofia", p.lineno(1))
 
 
 def p_sobrescrita_attr_clave_geral(p):
     """sobrescrita_attr : CLAVE_GERAL"""
-    p[0] = ("clave", "geral")
+    p[0] = ("clave", "geral", p.lineno(1))
 
 
 def p_sobrescrita_attr_ont(p):
     """sobrescrita_attr : ONT_ATTR"""
-    p[0] = ("ont", p[1])
+    p[0] = ("ont", p[1], p.lineno(1))
 
 
 def p_sobrescrita_attr_ont_acao(p):
     """sobrescrita_attr : ONT_ACAO"""
-    p[0] = ("ont", "acao")
+    p[0] = ("ont", "acao", p.lineno(1))
+
+
+def p_sobrescrita_attr_tempo(p):
+    """sobrescrita_attr : TEMPO_ATTR"""
+    p[0] = ("tempo", p[1], p.lineno(1))
 
 
 def p_sobrescrita_attr_paradigma(p):
     """sobrescrita_attr : PARADIGMA_ATTR"""
-    p[0] = ("paradigma", p[1])
+    p[0] = ("paradigma", p[1], p.lineno(1))
 
 
 def p_sobrescrita_attr_paradigma_vqe(p):
     """sobrescrita_attr : PARADIGMA_VQE"""
-    p[0] = ("paradigma", "vqe")
+    p[0] = ("paradigma", "vqe", p.lineno(1))
 
 
 def p_sobrescrita_attr_paradigma_qaoa(p):
     """sobrescrita_attr : PARADIGMA_QAOA"""
-    p[0] = ("paradigma", "qaoa")
+    p[0] = ("paradigma", "qaoa", p.lineno(1))
 
 
 def p_sobrescrita_attr_paradigma_quantico(p):
     """sobrescrita_attr : PARADIGMA_QUANTICO"""
-    p[0] = ("paradigma", "quantico")
+    p[0] = ("paradigma", "quantico", p.lineno(1))
 
 
 def p_sobrescrita_attr_paradigma_quantum(p):
     """sobrescrita_attr : PARADIGMA_QUANTUM"""
-    p[0] = ("paradigma", "quantum")
+    p[0] = ("paradigma", "quantum", p.lineno(1))
 
 
 def p_sobrescrita_attr_paradigma_variacional(p):
     """sobrescrita_attr : PARADIGMA_VARIACIONAL"""
-    p[0] = ("paradigma", "variacional")
+    p[0] = ("paradigma", "variacional", p.lineno(1))
 
 
 def p_sobrescrita_attr_paradigma_hibrido(p):
     """sobrescrita_attr : PARADIGMA_HIBRIDO"""
-    p[0] = ("paradigma", "hibrido")
+    p[0] = ("paradigma", "hibrido", p.lineno(1))
 
 
 def p_sobrescrita_attr_paradigma_imperativo(p):
     """sobrescrita_attr : PARADIGMA_IMPERATIVO"""
-    p[0] = ("paradigma", "imperativo")
+    p[0] = ("paradigma", "imperativo", p.lineno(1))
 
 
 def p_sobrescrita_attr_paradigma_funcional(p):
     """sobrescrita_attr : PARADIGMA_FUNCIONAL"""
-    p[0] = ("paradigma", "funcional")
+    p[0] = ("paradigma", "funcional", p.lineno(1))
 
 
 def p_sobrescrita_attr_paradigma_oo(p):
     """sobrescrita_attr : PARADIGMA_OO"""
-    p[0] = ("paradigma", "orientado_a_objetos")
+    p[0] = ("paradigma", "orientado_a_objetos", p.lineno(1))
 
 
 def p_sobrescrita_attr_paradigma_logico(p):
     """sobrescrita_attr : PARADIGMA_LOGICO"""
-    p[0] = ("paradigma", "logico")
+    p[0] = ("paradigma", "logico", p.lineno(1))
 
 
 def p_sobrescrita_attr_paradigma_declarativo(p):
     """sobrescrita_attr : PARADIGMA_DECLARATIVO"""
-    p[0] = ("paradigma", "declarativo")
+    p[0] = ("paradigma", "declarativo", p.lineno(1))
 
 
 # (Adicionar regras para cada ONT_* conforme necessário)
@@ -545,6 +549,23 @@ def p_compensacao_item_alternativa(p):
 # 4. ORAÇÕES DE CÓDIGO (Statements)
 # ============================================================
 
+# --- Importacao: importar "caminho.guru" como nome; ---
+# `importar` e `como` sao palavras de contexto: so tem papel especial nesta
+# oracao, e continuam validas como nomes em programas ja escritos.
+
+
+def p_oracao_importacao(p):
+    """oracao_de_codigo : ID STRING_LITERAL ID ID SEMICOLON"""
+    if p[1] != "importar" or p[3] != "como":
+        _erro_sintatico(
+            p.lineno(1),
+            p[1],
+            "ID",
+            'esperado: importar "caminho.guru" como nome;',
+        )
+    p[0] = Importacao(caminho=p[2], nome=p[4], lineno=p.lineno(1))
+
+
 # --- Oração simples (termina com ;) ---
 
 
@@ -653,7 +674,7 @@ def p_oracao_em(p):
 
 def p_declaracao_variavel_com_valor(p):
     """declaracao_variavel : tipo ID ASSIGN producao_de_valor"""
-    p[0] = DeclaracaoVariavel(tipo=p[1], nome=p[2], valor=p[4], lineno=p.lineno(1))
+    p[0] = DeclaracaoVariavel(tipo=p[1], nome=p[2], valor=p[4], lineno=p.lineno(2))
 
 
 def p_declaracao_constante(p):
@@ -665,13 +686,13 @@ def p_declaracao_constante(p):
 
 def p_declaracao_variavel_sem_valor(p):
     """declaracao_variavel : tipo ID"""
-    p[0] = DeclaracaoVariavel(tipo=p[1], nome=p[2], lineno=p.lineno(1))
+    p[0] = DeclaracaoVariavel(tipo=p[1], nome=p[2], lineno=p.lineno(2))
 
 
 def p_declaracao_com_caso(p):
     """declaracao_variavel : caso_gramatical DOT tipo ID ASSIGN producao_de_valor"""
     p[0] = DeclaracaoVariavel(
-        tipo=p[3], nome=p[4], valor=p[6], caso_gramatical=p[1], lineno=p.lineno(1)
+        tipo=p[3], nome=p[4], valor=p[6], caso_gramatical=p[1], lineno=p.lineno(2)
     )
 
 
@@ -705,7 +726,7 @@ def p_definicao_funcao_tipo_retorno(p):
         tipo_retorno=p[2],
         corpo=p[7],
         caso_gramatical=p[1],
-        lineno=p.lineno(2),
+        lineno=p.lineno(3),
     )
 
 
@@ -727,8 +748,15 @@ def p_definicao_classe(p):
 
 
 def p_heranca_opt_present(p):
-    """heranca_opt : EXTENDS ID implements_opt"""
+    """heranca_opt : EXTENDS nome_de_classe implements_opt"""
     p[0] = (p[2], p[3])
+
+
+def p_nome_de_classe(p):
+    """nome_de_classe : ID
+    | ID DOT ID"""
+    # ID DOT ID: classe de um modulo importado (extends formas.Forma)
+    p[0] = p[1] if len(p) == 2 else f"{p[1]}.{p[3]}"
 
 
 def p_heranca_opt_implements_only(p):
@@ -757,12 +785,12 @@ def p_implements_clause(p):
 
 
 def p_id_list_multiple(p):
-    """id_list : id_list COMMA ID"""
+    """id_list : id_list COMMA nome_de_classe"""
     p[0] = p[1] + [p[3]]
 
 
 def p_id_list_single(p):
-    """id_list : ID"""
+    """id_list : nome_de_classe"""
     p[0] = [p[1]]
 
 
@@ -822,6 +850,12 @@ def p_tipo(p):
     p[0] = p[1]
 
 
+def p_tipo_de_modulo(p):
+    """tipo : ID DOT ID"""
+    # Classe de um modulo importado: geometria.Ponto p = geometria.Ponto(1, 2);
+    p[0] = f"{p[1]}.{p[3]}"
+
+
 def p_tipo_array(p):
     """tipo : tipo LBRACKET RBRACKET"""
     p[0] = f"{p[1]}[]"
@@ -865,12 +899,12 @@ def p_parametros_single(p):
 
 def p_parametro(p):
     """parametro : tipo ID"""
-    p[0] = Parametro(tipo=p[1], nome=p[2], lineno=p.lineno(1))
+    p[0] = Parametro(tipo=p[1], nome=p[2], lineno=p.lineno(2))
 
 
 def p_parametro_com_default(p):
     """parametro : tipo ID ASSIGN producao_de_valor"""
-    p[0] = Parametro(tipo=p[1], nome=p[2], valor_padrao=p[4], lineno=p.lineno(1))
+    p[0] = Parametro(tipo=p[1], nome=p[2], valor_padrao=p[4], lineno=p.lineno(2))
 
 
 def p_bloco_corpo(p):
@@ -943,10 +977,17 @@ def p_for_statement(p):
     )
 
 
+# para (Tipo item : colecao) — a colecao pode ser um nome ou uma expressao,
+# como texto.dividir(",") ou objeto.chaves().
+
+
 def p_for_each_statement(p):
-    """for_statement : FOR_KEYWORD LPAREN tipo ID COLON ID RPAREN bloco_corpo"""
+    """for_statement : FOR_KEYWORD LPAREN tipo ID COLON producao_de_valor RPAREN bloco_corpo"""  # noqa: E501
+    iteravel = p[6]
+    if isinstance(iteravel, Identificador):
+        iteravel = iteravel.nome
     p[0] = ParaCada(
-        tipo=p[3], variavel=p[4], iteravel=p[6], corpo=p[8], lineno=p.lineno(1)
+        tipo=p[3], variavel=p[4], iteravel=iteravel, corpo=p[8], lineno=p.lineno(1)
     )
 
 
@@ -987,7 +1028,7 @@ def p_atribuicao(p):
 
 def p_atribuicao_com_caso(p):
     """atribuicao : caso_gramatical DOT ID ASSIGN producao_de_valor"""
-    p[0] = Atribuicao(alvo=p[3], valor=p[5], caso_gramatical=p[1], lineno=p.lineno(1))
+    p[0] = Atribuicao(alvo=p[3], valor=p[5], caso_gramatical=p[1], lineno=p.lineno(2))
 
 
 # --- Prop assignment: obj.prop = valor ---
@@ -1005,7 +1046,7 @@ def p_prop_atribuicao_caso(p):
         propriedade=p[5],
         valor=p[7],
         caso_gramatical=p[1],
-        lineno=p.lineno(1),
+        lineno=p.lineno(2),
     )
 
 
@@ -1097,7 +1138,7 @@ def p_chamada_funcao(p):
 def p_chamada_funcao_com_caso(p):
     """chamada_funcao : caso_gramatical DOT ID LPAREN argumentos_opt RPAREN"""
     p[0] = ChamadaFuncao(
-        nome=p[3], argumentos=p[5], caso_gramatical=p[1], lineno=p.lineno(1)
+        nome=p[3], argumentos=p[5], caso_gramatical=p[1], lineno=p.lineno(2)
     )
 
 
@@ -1113,7 +1154,7 @@ def p_chamada_metodo_com_caso(p):
         metodo=p[5],
         argumentos=p[7],
         caso_gramatical=p[1],
-        lineno=p.lineno(1),
+        lineno=p.lineno(2),
     )
 
 
@@ -1262,7 +1303,7 @@ def p_producao_acesso(p):
 def p_producao_acesso_com_caso(p):
     """producao_de_valor : caso_gramatical DOT ID DOT ID"""
     p[0] = AcessoPropriedade(
-        objeto=p[3], propriedade=p[5], caso_gramatical=p[1], lineno=p.lineno(1)
+        objeto=p[3], propriedade=p[5], caso_gramatical=p[1], lineno=p.lineno(2)
     )
 
 
@@ -1363,6 +1404,22 @@ def p_empty(p):
 
 
 _ACTIVE_SYNTAX_ERRORS = None
+
+
+def _erro_sintatico(linha, token, token_tipo, detalhe):
+    """Registra erro sintatico detectado na acao de uma regra."""
+    msg = f"Erro sintático: {detalhe} na linha {linha}"
+    if _ACTIVE_SYNTAX_ERRORS is not None:
+        _ACTIVE_SYNTAX_ERRORS.append(
+            {
+                "tipo": "sintatico",
+                "linha": linha,
+                "token": token,
+                "token_tipo": token_tipo,
+                "mensagem": msg,
+            }
+        )
+    print(msg)
 
 
 def p_error(p):
