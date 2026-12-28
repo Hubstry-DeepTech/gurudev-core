@@ -48,7 +48,7 @@ all = [
 
 [project.urls]
 Homepage = "https://www.hubstry.dev"
-Documentation = "https://gurudev-tech.site"
+Documentation = "https://hubstry.dev/gurudev-site/"
 Repository = "https://github.com/Hubstry-DeepTech/gurudev-core"
 Issues = "https://github.com/Hubstry-DeepTech/gurudev-core/issues"
 

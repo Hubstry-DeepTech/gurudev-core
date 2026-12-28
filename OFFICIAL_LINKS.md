@@ -13,10 +13,10 @@ Um ambiente interativo para testar e visualizar a tokenização de código GuruD
 
 ## 🚀 GuruDev® – The Holistic Programming Language
 
-* **Site Oficial (Principal):**
-    * [https://gurudev-tech.site](https://gurudev-tech.site)
-* **Site Espelho (GitHub Pages):**
-    * [https://marcabru-tech.github.io/gurudev-site/](https://marcabru-tech.github.io/gurudev-site/)
+* **Site Oficial (português):**
+    * [https://hubstry.dev/gurudev-site/](https://hubstry.dev/gurudev-site/)
+* **Site Oficial (inglês):**
+    * [https://hubstry.dev/gurudev-site/en/](https://hubstry.dev/gurudev-site/en/)
 * **Product Hunt:**
     * [https://www.producthunt.com/products/gurudev](https://www.producthunt.com/products/gurudev)
 * **Repositório Oficial na Hubstry Enterprise:**
