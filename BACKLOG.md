@@ -12,7 +12,7 @@ O que falta para a 1.0 final:
 2. Limites de segurança documentados num só lugar (DOC-03) e revisão dos demais documentos antigos (DOC-02): `docs/SINTAXE.md`, gramáticas e roadmap. Esforço: 10 h.
 3. Isolamento no nível do sistema operacional para o Assistente (contêiner sem rede, usuário sem privilégio ou equivalente). Até lá, o serviço público não executa código. Esforço: a estimar.
 4. Arquivos de governança (GOV-02) e publicação no PyPI (REL-02).
-5. Defeitos conhecidos, abaixo, que o autor julgar impeditivos. Os de maior efeito no uso real: saída de erro separada e divisão inteira. Tratamento de erro no programa (`tentar`/`capturar`) e atribuição composta (`+=`, `-=`, `*=`, `/=`) entraram na 1.2.0.
+5. Defeitos conhecidos, abaixo, que o autor julgar impeditivos. Os que mais pesavam no uso real entraram na 1.2.0: tratamento de erro no programa (`tentar`/`capturar`), atribuição composta (`+=`, `-=`, `*=`, `/=`), divisão inteira (`div_inteira`), saída de erro (`escrever_erro`), leitura da entrada até o fim (`ler_entrada_toda`), número com casas fixas (`formatar_numero`) e teste de texto numérico (`eh_numero`).
 
 ## Conceitos do WHITEPAPER fora desta versão
 
@@ -42,7 +42,6 @@ As propostas estão no mesmo documento. As horas são estimativas sem medição 
 - No uso embutido, a recursão vai até o limite do Python do hospedeiro (100 por padrão). Só `gurudev run` e `gurudev.pilha.executar_com_pilha` reservam pilha para mais.
 - Tipo de função sem palavra de caso (`Int f(Int a) { }`) não é aceito pela gramática; com `NOM` ou com `funcao ... -> Int`, sim.
 - Lista de classe de módulo como tipo (`geo.Ponto[] lista`) não é aceita.
-- Não há saída de erro separada (`stderr`) nem leitura da entrada até o fim.
 - `tentar`/`capturar` não tem `finalmente`, e o programa não cria erro próprio. O estouro de recursão não é capturável. Capturar não desfaz o que já foi alterado.
 - A compensação de bloco captura qualquer exceção do Python, inclusive defeito interno do interpretador e pilha esgotada; `tentar` captura só erro da linguagem. As duas regras deveriam ser a mesma.
 - Conta com número inteiro gigante (acima de cerca de 300 algarismos) misturada a `/` ou a `Float`, e juntar texto a inteiro com mais de 4300 algarismos, dão "erro interno do interpretador" em vez de erro da linguagem; por isso, `capturar` não os captura.
@@ -51,7 +50,13 @@ As propostas estão no mesmo documento. As horas são estimativas sem medição 
 - A linha de comando escreve o erro de execução na saída padrão, não na saída de erro.
 - Erro de sintaxe em `nome { ... }` (palavra errada antes de chave, ou `tentar` sem `capturar`) aponta o símbolo que vem depois do bloco, e não a palavra.
 - Atribuição composta: não existem `%=` nem `++`; não aceita prefixo de caso (`ACU.x += 1`); no terceiro campo do `para` só vale para variável simples, como `=`.
-- Faltas contornadas nos programas de `examples/uso_geral/`: divisão inteira (`piso(a / b)`), formatação de número com casas fixas e teste de texto numérico. Esses programas ainda escrevem `x = x + 1`, que continua válido.
+- As funções nativas anteriores à 1.2.0 ainda apresentam falha interna do Python (`TypeError`, `ValueError`) como `argumento invalido`, que `capturar` captura. Só `div_inteira`, `formatar_numero`, `eh_numero`, `escrever_erro` e `ler_entrada_toda` deixam o defeito interno passar sem captura.
+- Na GVM, defeito interno numa função nativa vira o erro da linguagem `falha interna da maquina virtual`; no interpretador, segue como exceção do Python.
+- `ler_entrada()` sem entrada padrão no processo dá erro interno, e não erro da linguagem; `ler_entrada_toda()` devolve texto vazio.
+- `ler_entrada()` aceita byte inválido em UTF-8 sem acusar erro, quando o Python abre a entrada com `surrogateescape` (o comum em Linux); `ler_entrada_toda()` recusa.
+- Não há leitura da entrada em bytes nem escolha de codificação: `ler_entrada_toda()` usa a codificação da entrada padrão do Python e, no Windows, recebe `\r\n` como `\n`.
+- `formatar_numero` não tem separador de milhar nem vírgula decimal, e `eh_numero` não informa se o texto é inteiro ou decimal.
+- Os programas de `examples/` fora de `uso_geral/` não usam as construções e funções da 1.2.0.
 - No modo interativo, `senao` e `capturar` em linha separada, comentário `/*` em várias linhas e blocos `[bloco]` não funcionam.
 - `examples/quantum_demo.guru` não declara o paradigma quântico e, por isso, não aciona a parte quântica (TST-02).
 - Nove programas saíram de `tests/fuzz_regressoes/conformidade.json` e podem voltar como testes de erro esperado.
@@ -70,10 +75,6 @@ As propostas estão no mesmo documento. As horas são estimativas sem medição 
 ## Com prazo
 
 - **Até 18/02/2027:** trocar o formato do campo `license` em `pyproject.toml`. O setuptools avisa que deixará de aceitar o formato atual, e a geração do pacote falharia.
-
-## Decisões do autor
-
-- Operador próprio para divisão inteira.
 
 ## Sem prioridade
 

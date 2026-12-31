@@ -114,6 +114,7 @@ python -m pytest tests/ -v
 - **Types**: Int, Float, String, Bool, Void, Array, Object, Funcao, and user classes. Multimodal types (Formula, Temporal, Imagem, Audio, Video, Tabela, Grafo) are documented but not implemented
 - **Grammatical cases**: NOM, VOC, ACU, DAT, GEN, INS, LOC, ABL
 - **Bilingual aliases**: `se`/`if`, `senao`/`else`, `enquanto`/`while`, `para`/`for`, `retorna`/`return`
+- **1.2.0 library**: `div_inteira()` (exact integer division, `Int` only), `formatar_numero()` (fixed decimal places; not for accounting), `eh_numero()` (numeric text test), `escrever_erro()` (writes to standard error) and `ler_entrada_toda()` (reads standard input to the end)
 - **Compound assignment**: `+=`, `-=`, `*=` and `/=` on variables, list items, object keys and attributes; the target is evaluated once
 - **Error handling**: `tentar { ... } capturar (erro) { ... }` (try/catch) catches language errors and exposes `erro.mensagem`, `erro.linha` and `erro.arquivo`; it does not catch `sair()` or recursion overflow, and it does not undo changes made before the error
 

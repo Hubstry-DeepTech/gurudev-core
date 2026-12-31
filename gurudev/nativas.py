@@ -10,6 +10,8 @@ import functools
 import hashlib
 import json
 import math
+import re
+import sys
 from typing import Any, Dict
 
 from .erros import GuruDevError, eh_defeito_interno, estouro_de_recursao
@@ -17,6 +19,18 @@ from .instancia import EspacoDeClasse, FuncaoValor, Instancia
 
 # Tamanho maximo do texto criado por String.repetir().
 MAX_TEXTO_REPETIDO = 1_000_000
+
+# Limite de ler_entrada_toda(), em bytes UTF-8: o mesmo de ler_arquivo().
+MAX_BYTES_ENTRADA = 64 * 1024 * 1024
+_BLOCO_ENTRADA = 1024 * 1024  # caracteres lidos por vez
+
+# Maximo de casas decimais em formatar_numero().
+MAX_CASAS = 20
+
+# Texto aceito por eh_numero(): sinal opcional, algarismos de 0 a 9 e, se
+# houver ponto, algarismos dos dois lados. E um subconjunto do que
+# converter_float() aceita.
+_TEXTO_NUMERICO = re.compile(r"[+-]?[0-9]+(?:\.[0-9]+)?")
 
 
 def _iguais(a, b) -> bool:
@@ -89,7 +103,9 @@ _TIPOS_ARGUMENTO = {
 }
 
 
-def _assinatura(nome, *tipos, opcionais=0, variavel=False, receptor=False):
+def _assinatura(
+    nome, *tipos, opcionais=0, variavel=False, receptor=False, estrita=False
+):
     """Valida quantidade e tipos dos argumentos antes de executar a nativa.
 
     `opcionais` conta os ultimos parametros que podem faltar; `variavel`
@@ -97,6 +113,10 @@ def _assinatura(nome, *tipos, opcionais=0, variavel=False, receptor=False):
     cujo primeiro valor e o proprio objeto. Falha do Python que ainda ocorra
     na execucao vira GuruDevError. A excecao e o defeito interno ocorrido
     dentro de uma funcao do programa que a nativa chamou: esse segue como esta.
+
+    Com `estrita`, a nativa responde por todos os erros de argumento com
+    GuruDevError propria. Excecao do Python que saia dela e defeito interno
+    e segue como esta: `tentar`/`capturar` nao a captura.
     """
     maximo = len(tipos)
     minimo = maximo - opcionais
@@ -123,7 +143,7 @@ def _assinatura(nome, *tipos, opcionais=0, variavel=False, receptor=False):
             # "from e" guarda a causa no erro (__cause__) para quem investiga,
             # sem mostra-la na mensagem ao usuario.
             except (OverflowError, MemoryError) as e:
-                if eh_defeito_interno(e):
+                if estrita or eh_defeito_interno(e):
                     raise
                 raise GuruDevError(f"{nome}(): valor grande demais") from e
             except RecursionError as e:
@@ -131,7 +151,7 @@ def _assinatura(nome, *tipos, opcionais=0, variavel=False, receptor=False):
                     f"{nome}(): estrutura circular ou profunda demais"
                 ) from e
             except (TypeError, ValueError, ArithmeticError) as e:
-                if eh_defeito_interno(e):
+                if estrita or eh_defeito_interno(e):
                     raise
                 raise GuruDevError(f"{nome}(): argumento invalido") from e
 
@@ -190,6 +210,28 @@ class Builtins:
     def imprimir(*args) -> None:
         """imprimir(...) — o mesmo que escrever: ambas quebram a linha no fim."""
         return Builtins.escrever(*args)
+
+    @staticmethod
+    @_assinatura("escrever_erro", variavel=True, estrita=True)
+    def escrever_erro(*args) -> None:
+        """escrever_erro(...) — como escrever, mas na saida de erro (stderr).
+
+        Esvazia antes a saida padrao: quando as duas vao para o mesmo destino,
+        as linhas aparecem na ordem em que o programa as escreveu.
+        """
+        partes = [Builtins._repr(a) for a in args]
+        fluxo = sys.stderr
+        if fluxo is None:  # processo sem saida de erro: nada a escrever
+            return None
+        if sys.stdout is not None:
+            sys.stdout.flush()
+        try:
+            print(" ".join(partes), file=fluxo, flush=True)
+        except UnicodeEncodeError:
+            raise GuruDevError(
+                "escrever_erro(): a saida de erro nao aceita um caractere do texto"
+            ) from None
+        return None
 
     @staticmethod
     @_assinatura("tipo_de", "qualquer")
@@ -271,6 +313,46 @@ class Builtins:
             raise GuruDevError("ler_entrada(): fim da entrada") from None
 
     @staticmethod
+    @_assinatura("ler_entrada_toda", estrita=True)
+    def ler_entrada_toda() -> str:
+        """ler_entrada_toda() — o que resta da entrada padrao, ate o fim.
+
+        Devolve texto vazio quando a entrada ja acabou (ou nao existe).
+        """
+        entrada = sys.stdin
+        if entrada is None:
+            return ""
+        fora_da_codificacao = (
+            "ler_entrada_toda(): a entrada nao esta na codificacao esperada"
+        )
+        partes, total = [], 0
+        while True:
+            # so a leitura: defeito no resto do laco nao e falha de leitura
+            try:
+                pedaco = entrada.read(_BLOCO_ENTRADA)
+            except UnicodeDecodeError:
+                raise GuruDevError(fora_da_codificacao) from None
+            except (OSError, ValueError):
+                raise GuruDevError(
+                    "ler_entrada_toda(): nao foi possivel ler a entrada"
+                ) from None
+            if not pedaco:
+                break
+            # O Python pode entregar byte invalido como substituto isolado
+            # (surrogateescape), sem acusar erro na leitura; a codificacao
+            # estrita o recusa aqui.
+            try:
+                total += len(pedaco.encode("utf-8"))
+            except UnicodeEncodeError:
+                raise GuruDevError(fora_da_codificacao) from None
+            if total > MAX_BYTES_ENTRADA:
+                raise GuruDevError(
+                    f"ler_entrada_toda(): a entrada passa de {MAX_BYTES_ENTRADA} bytes"
+                )
+            partes.append(pedaco)
+        return "".join(partes)
+
+    @staticmethod
     @_assinatura("para_json", "qualquer")
     def para_json(valor) -> str:
         try:
@@ -350,6 +432,46 @@ class Builtins:
         return math.floor(valor)
 
     @staticmethod
+    @_assinatura("div_inteira", "Int", "Int", estrita=True)
+    def div_inteira(a: int, b: int) -> int:
+        """div_inteira(a, b) — quociente inteiro, arredondado para baixo.
+
+        So aceita Int e faz a conta com inteiros, sem passar por Float: o
+        resultado e exato para qualquer tamanho. -7 por 3 da -3.
+        """
+        if b == 0:
+            raise GuruDevError("div_inteira(): divisao por zero")
+        return a // b
+
+    @staticmethod
+    @_assinatura("formatar_numero", "numero", "Int", estrita=True)
+    def formatar_numero(valor, casas: int) -> str:
+        """formatar_numero(n, casas) — texto com `casas` casas decimais.
+
+        Float segue o arredondamento de format(n, ".2f") do Python, feito
+        sobre o valor binario guardado: 2.675 vira "2.67". Int e escrito
+        exato, sem passar por Float.
+        """
+        if not 0 <= casas <= MAX_CASAS:
+            raise GuruDevError(
+                f"formatar_numero(): as casas devem ficar entre 0 e {MAX_CASAS}"
+            )
+        if isinstance(valor, int):
+            inteiro = Builtins._repr(valor)
+            return inteiro + "." + "0" * casas if casas else inteiro
+        return format(valor, f".{casas}f")
+
+    @staticmethod
+    @_assinatura("eh_numero", "String", estrita=True)
+    def eh_numero(texto: str) -> bool:
+        """eh_numero(texto) — verdadeiro para "12", "-3", "+4" e "2.50".
+
+        Tudo o que e aceito aqui e aceito por converter_float(). Nao aceita
+        espacos, virgula decimal, expoente, "inf", "nan", ".5" nem "5.".
+        """
+        return _TEXTO_NUMERICO.fullmatch(texto) is not None
+
+    @staticmethod
     @_assinatura("seno", "numero")
     def seno(valor) -> float:
         return math.sin(valor)
@@ -417,6 +539,7 @@ class Builtins:
         return {
             "escrever": Builtins.escrever,
             "imprimir": Builtins.imprimir,
+            "escrever_erro": Builtins.escrever_erro,
             "tipo_de": Builtins.tipo_de,
             "hash": Builtins.hash_guru,
             "tamanho": Builtins.tamanho,
@@ -425,6 +548,7 @@ class Builtins:
             "converter_string": Builtins.converter_string,
             "converter_bool": Builtins.converter_bool,
             "ler_entrada": Builtins.ler_entrada,
+            "ler_entrada_toda": Builtins.ler_entrada_toda,
             "para_json": Builtins.para_json,
             "de_json": Builtins.de_json,
             "randint": Builtins.randint,
@@ -433,6 +557,9 @@ class Builtins:
             "arredondar": Builtins.arredondar,
             "teto": Builtins.teto,
             "piso": Builtins.piso,
+            "div_inteira": Builtins.div_inteira,
+            "formatar_numero": Builtins.formatar_numero,
+            "eh_numero": Builtins.eh_numero,
             "seno": Builtins.seno,
             "cosseno": Builtins.cosseno,
             "tangente": Builtins.tangente,

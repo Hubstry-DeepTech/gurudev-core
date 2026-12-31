@@ -28,7 +28,7 @@ funcao palavras_de(String texto) -> Array {
             se (!atual.vazio()) { palavras.adicionar(atual.minusculo()); }
             atual = "";
         } senao {
-            atual = atual + letra;
+            atual += letra;
         }
     }
     se (!atual.vazio()) { palavras.adicionar(atual.minusculo()); }
@@ -38,7 +38,7 @@ funcao palavras_de(String texto) -> Array {
 funcao contar_linhas(String texto) -> Int {
     se (texto.vazio()) { retorna 0; }
     Int linhas = tamanho(texto.dividir("\n"));
-    se (texto.termina_com("\n")) { linhas = linhas - 1; }
+    se (texto.termina_com("\n")) { linhas -= 1; }
     retorna linhas;
 }
 
@@ -75,10 +75,10 @@ enquanto (i < tamanho(entrada)) {
         } senao {
             saida = entrada[i + 1];
         }
-        i = i + 2;
+        i += 2;
     } senao {
         arquivos.adicionar(atual);
-        i = i + 1;
+        i += 1;
     }
 }
 se (arquivos.vazio()) { uso(); }
@@ -98,9 +98,9 @@ para (String caminho : arquivos) {
     Array palavras = palavras_de(texto);
     Int linhas = contar_linhas(texto);
     relatorio.adicionar(linhas + " " + tamanho(palavras) + " " + tamanho(texto) + " " + caminho);
-    total_linhas = total_linhas + linhas;
-    total_palavras = total_palavras + tamanho(palavras);
-    total_caracteres = total_caracteres + tamanho(texto);
+    total_linhas += linhas;
+    total_palavras += tamanho(palavras);
+    total_caracteres += tamanho(texto);
     para (String palavra : palavras) {
         frequencia[palavra] = frequencia.obter(palavra, 0) + 1;
     }

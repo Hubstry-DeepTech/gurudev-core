@@ -33,7 +33,7 @@ funcao total_do_pedido(Object pedido, String onde) -> Float {
         exigir(item, "produto", "String", onde);
         exigir(item, "qtd", "Int", onde);
         exigir(item, "preco", "Numero", onde);
-        total = total + item["qtd"] * item["preco"];
+        total += item["qtd"] * item["preco"];
     }
     retorna arredondar(total, 2);
 }
@@ -53,7 +53,7 @@ Object clientes = {};
 Int cancelados = 0;
 Int numero = 0;
 para (Object pedido : dados) {
-    numero = numero + 1;
+    numero += 1;
     String onde = "pedido " + numero;
     se (tipo_de(pedido) != "Object") { falhar(onde + ": nao e objeto"); }
     exigir(pedido, "id", "Int", onde);
@@ -61,7 +61,7 @@ para (Object pedido : dados) {
     exigir(pedido, "status", "String", onde);
     exigir(pedido, "itens", "Array", onde);
     se (pedido["status"] == "cancelado") {
-        cancelados = cancelados + 1;
+        cancelados += 1;
         continua;
     }
     Float total = total_do_pedido(pedido, onde);
@@ -76,7 +76,7 @@ para (Object pedido : dados) {
         clientes[cliente] = {"pedidos": 0, "total": 0.0};
     }
     Object resumo = clientes[cliente];
-    resumo["pedidos"] = resumo["pedidos"] + 1;
+    resumo["pedidos"] += 1;
     resumo["total"] = arredondar(resumo["total"] + total, 2);
 }
 

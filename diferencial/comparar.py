@@ -4,7 +4,8 @@ Teste diferencial: interpretador (gabarito) x maquina virtual (GVM v0.1).
 
 Cada programa do corpus roda nos dois e compara:
 
-    saida do programa, erro (mensagem e linha) e codigo de saida.
+    saida do programa, saida de erro, erro (mensagem e linha) e codigo de
+    saida.
 
 Veredito de cada programa:
 
@@ -99,13 +100,16 @@ class _Saida(io.StringIO):
 
 
 class Caso:
-    def __init__(self, origem, grupo, codigo, args=(), dados=None, arquivo=None):
+    def __init__(
+        self, origem, grupo, codigo, args=(), dados=None, arquivo=None, entrada=""
+    ):
         self.origem = origem
         self.grupo = grupo
         self.codigo = codigo
         self.args = list(args)
         self.dados = dados  # pasta copiada para a pasta de trabalho
         self.arquivo = arquivo  # caminho real, para importacoes relativas
+        self.entrada = entrada  # texto entregue como entrada padrao
 
 
 # ------------------------------------------------------------------ corpus
@@ -200,38 +204,61 @@ def _limite_de_tempo(segundos):
 
 
 def _executar(funcao, caso):
-    """(estado, saida, codigo de saida, mensagem, linha) de uma execucao.
+    """(estado, saida, codigo de saida, mensagem, linha, saida de erro).
 
     A execucao acontece numa pasta temporaria propria, com os dados do caso
-    copiados; o programa so alcanca arquivos dentro dela.
+    copiados; o programa so alcanca arquivos dentro dela. A entrada padrao e
+    o texto do caso (vazio, se ele nao trouxer nenhum).
     """
     pasta = os.path.realpath(tempfile.mkdtemp(prefix="gurudev-dif-"))
     origem = os.getcwd()
     saida = _Saida()
+    erros = _Saida()
     entrada = sys.stdin
     try:
         if caso.dados:
             shutil.copytree(caso.dados, os.path.join(pasta, "dados"))
         os.chdir(pasta)
-        sys.stdin = io.StringIO("")
+        sys.stdin = io.StringIO(caso.entrada)
         permissoes = Permissoes.todas(raiz=pasta)
         if caso.arquivo:  # importacoes partem da pasta do arquivo de verdade
             permissoes = Permissoes(ler=True, gravar=True, importar=True)
         try:
             with (
                 contextlib.redirect_stdout(saida),
-                contextlib.redirect_stderr(io.StringIO()),
+                contextlib.redirect_stderr(erros),
                 _limite_de_tempo(TEMPO_LIMITE),
             ):
                 maquina = funcao(permissoes)
-            return ("ok", saida.getvalue(), maquina.codigo_saida, None, None)
+            return (
+                "ok",
+                saida.getvalue(),
+                maquina.codigo_saida,
+                None,
+                None,
+                erros.getvalue(),
+            )
         except _Interrompido as limite:
             motivo = limite.args[0] if limite.args else "tempo"
-            return (f"limite:{motivo}", "", None, None, None)
+            return (f"limite:{motivo}", "", None, None, None, "")
         except GuruDevError as erro:
-            return ("erro", saida.getvalue(), None, str(erro), erro.linha)
+            return (
+                "erro",
+                saida.getvalue(),
+                None,
+                str(erro),
+                erro.linha,
+                erros.getvalue(),
+            )
         except Exception as cru:  # excecao do Python que escapou
-            return ("interno", saida.getvalue(), None, type(cru).__name__, None)
+            return (
+                "interno",
+                saida.getvalue(),
+                None,
+                type(cru).__name__,
+                None,
+                erros.getvalue(),
+            )
     finally:
         sys.stdin = entrada
         os.chdir(origem)

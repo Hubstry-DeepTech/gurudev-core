@@ -2,12 +2,10 @@
 
 importar "deposito.guru" como deposito;
 
+// Arredonda para centavos inteiros antes de formatar: 12.5 -> "R$ 12,50"
 funcao reais(Float valor) -> String {
-    Int centavos = converter_int(arredondar(valor * 100));
-    Int resto = centavos % 100;
-    String casas = converter_string(resto);
-    se (resto < 10) { casas = "0" + casas; }
-    retorna "R$ " + piso(centavos / 100) + "," + casas;
+    String texto = formatar_numero(arredondar(valor * 100) / 100, 2);
+    retorna "R$ " + texto.substituir(".", ",");
 }
 
 funcao linhas(deposito.Deposito d) -> Array {
