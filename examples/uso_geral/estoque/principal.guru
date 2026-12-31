@@ -18,7 +18,7 @@ Int falhas = 0;
 funcao conferir(String descricao, Bool obtido, Bool esperado) {
     se (obtido != esperado) {
         escrever("FALHA: " + descricao);
-        falhas = falhas + 1;
+        falhas += 1;
     }
 }
 

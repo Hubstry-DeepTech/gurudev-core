@@ -41,6 +41,26 @@ CONTRATOS = [
     ("arredondar", "escrever(arredondar(3.7));", "", "4\n"),
     ("teto", "escrever(teto(2.1));", "", "3\n"),
     ("piso", "escrever(piso(2.9));", "", "2\n"),
+    ("div_inteira", "escrever(div_inteira(-7, 3));", "", "-3\n"),
+    ("formatar_numero", "escrever(formatar_numero(2.675, 2));", "", "2.67\n"),
+    (
+        "eh_numero",
+        'escrever(eh_numero("2.50"), eh_numero("2,50"));',
+        "",
+        "verdadeiro falso\n",
+    ),
+    (
+        "ler_entrada_toda",
+        "String t = ler_entrada_toda();\nescrever(tamanho(t));",
+        "Ana\nBia\n",
+        "8\n",
+    ),
+    (
+        "escrever_erro",
+        'escrever_erro("aviso");\nescrever("ok");',
+        "",
+        "ok\n",
+    ),
     ("tamanho", 'escrever(tamanho("abc"));', "", "3\n"),
     (
         "String.maiusculo",

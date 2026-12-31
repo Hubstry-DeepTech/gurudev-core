@@ -2,7 +2,7 @@
 
 Roda os exemplos, os programas de uso geral, o corpus de tests/fuzz_regressoes
 e os textos de programa escritos nos arquivos de teste, nos dois, e compara
-saida, mensagem de erro, linha do erro e codigo de saida.
+saida, saida de erro, mensagem de erro, linha do erro e codigo de saida.
 """
 
 import os
@@ -113,6 +113,53 @@ def test_divergencia_seria_detectada(monkeypatch):
     r = comparar.comparar(caso)
     assert r["veredito"] == "divergente"
     assert r["interpretador"][1] == "8\n" and r["gvm"][1] == "2\n"
+
+
+def test_saida_de_erro_e_entrada_padrao_entram_na_comparacao():
+    # montado aqui para nao entrar, ele mesmo, no corpus de textos dos testes
+    programa = "\n".join(
+        [
+            "String texto = ler_entrada_toda();",
+            'escrever_erro("lido:", tamanho(texto));',
+            "escrever(div_inteira(-7, 3), formatar_numero(2.675, 2));",
+            'escrever(eh_numero(texto.trim()), eh_numero("1,5"));',
+            "sair(4);",
+        ]
+    )
+    caso = comparar.Caso("biblioteca", "avulso", programa, entrada="12.5\n")
+    r = comparar.comparar(caso)
+    assert r["veredito"] == "igual", r
+    estado, saida, codigo, mensagem, linha, erros = comparar._executar(
+        lambda permissoes: comparar.Interpreter(permissoes=permissoes).interpretar(
+            comparar.parse_com_erros(programa)[0]
+        ),
+        caso,
+    )
+    assert (estado, codigo, mensagem, linha) == ("ok", 4, None, None)
+    assert saida == "-3 2.67\nverdadeiro falso\n"
+    assert erros == "lido: 5\n"
+
+
+def test_divergencia_so_na_saida_de_erro_seria_detectada(monkeypatch):
+    """Contraprova: texto a mais na saida de erro da GVM e divergencia."""
+
+    class GVMComRuido(comparar.GVM):
+        def executar(self, programa):
+            print("ruido", file=sys.stderr)
+            return super().executar(programa)
+
+    monkeypatch.setattr(comparar, "GVM", GVMComRuido)
+    caso = comparar.Caso("eco", "avulso", "escrever(5 + 3);")
+    r = comparar.comparar(caso)
+    assert r["veredito"] == "divergente"
+    assert r["interpretador"][1] == r["gvm"][1] == "8\n"
+    assert r["interpretador"][5] == "" and r["gvm"][5] == "ruido\n"
+
+
+def test_saida_de_erro_sem_fim_tambem_e_interrompida():
+    laco = "enquanto (verdadeiro)" + ' { escrever_erro("aaaaaaaaaaaaaaaaaaaa"); }'
+    caso = comparar.Caso("laco", "avulso", laco)
+    assert comparar.comparar(caso)["veredito"] == "sem_veredito"
 
 
 def test_tabela_traz_os_numeros(rodada):

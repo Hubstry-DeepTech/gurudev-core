@@ -22,12 +22,12 @@ funcao campos_de(String linha) -> Array {
         String c = linha[i];
         se (entre_aspas) {
             se (c == "\"" && i + 1 < fim && linha[i + 1] == "\"") {
-                atual = atual + "\"";
-                i = i + 1;
+                atual += "\"";
+                i += 1;
             } senao_se (c == "\"") {
                 entre_aspas = falso;
             } senao {
-                atual = atual + c;
+                atual += c;
             }
         } senao_se (c == "\"") {
             entre_aspas = verdadeiro;
@@ -35,9 +35,9 @@ funcao campos_de(String linha) -> Array {
             campos.adicionar(atual);
             atual = "";
         } senao {
-            atual = atual + c;
+            atual += c;
         }
-        i = i + 1;
+        i += 1;
     }
     campos.adicionar(atual);
     retorna campos;
@@ -67,14 +67,10 @@ funcao eh_decimal(String texto) -> Bool {
     retorna falso;
 }
 
-// Duas casas decimais, sempre: 12.5 -> "12.50"
+// Duas casas decimais, sempre: 12.5 -> "12.50". Arredonda para centavos
+// inteiros antes de formatar.
 funcao dinheiro(Float valor) -> String {
-    Int centavos = converter_int(arredondar(valor * 100));
-    Int inteiro = piso(centavos / 100);
-    Int resto = centavos % 100;
-    String casas = converter_string(resto);
-    se (resto < 10) { casas = "0" + casas; }
-    retorna converter_string(inteiro) + "." + casas;
+    retorna formatar_numero(arredondar(valor * 100) / 100, 2);
 }
 
 funcao falhar(String mensagem) {
@@ -106,7 +102,7 @@ Int posicao = cabecalho.indice(coluna);
 Object unidades = {};
 Object valores = {};
 Int lidas = 0;
-para (Int n = 1; n < tamanho(linhas); n = n + 1) {
+para (Int n = 1; n < tamanho(linhas); n += 1) {
     String linha = linhas[n];
     se (linha.trim().vazio()) { continua; }
     Array campos = campos_de(linha);
@@ -124,14 +120,14 @@ para (Int n = 1; n < tamanho(linhas); n = n + 1) {
     String chave = campos[posicao];
     unidades[chave] = unidades.obter(chave, 0) + quantidade;
     valores[chave] = valores.obter(chave, 0.0) + quantidade * preco;
-    lidas = lidas + 1;
+    lidas += 1;
 }
 
 Array saida = [campo_csv(coluna) + ",unidades,total"];
 Float geral = 0.0;
 para (String chave : unidades.chaves().ordenar()) {
     saida.adicionar(campo_csv(chave) + "," + unidades[chave] + "," + dinheiro(valores[chave]));
-    geral = geral + valores[chave];
+    geral += valores[chave];
 }
 escrever_arquivo(destino, saida.juntar("\n") + "\n");
 escrever(lidas + " vendas, " + tamanho(unidades) + " grupos, total " + dinheiro(geral));

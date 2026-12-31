@@ -11,9 +11,9 @@
 funcao particionar(Array a, Int inicio, Int fim) -> Int {
     Int pivo = a[fim];
     Int i = inicio - 1;
-    para (Int j = inicio; j < fim; j = j + 1) {
+    para (Int j = inicio; j < fim; j += 1) {
         se (a[j] <= pivo) {
-            i = i + 1;
+            i += 1;
             Int troca = a[i];
             a[i] = a[j];
             a[j] = troca;
@@ -44,7 +44,7 @@ funcao busca_binaria(Array a, Int alvo) -> Int {
     Int inicio = 0;
     Int fim = tamanho(a) - 1;
     enquanto (inicio <= fim) {
-        Int meio = piso((inicio + fim) / 2);
+        Int meio = div_inteira(inicio + fim, 2);
         se (a[meio] == alvo) { retorna meio; }
         se (a[meio] < alvo) {
             inicio = meio + 1;
@@ -57,7 +57,7 @@ funcao busca_binaria(Array a, Int alvo) -> Int {
 
 // N rainhas: conta as solucoes colocando uma rainha por linha.
 funcao livre(Array colunas, Int linha, Int coluna) -> Bool {
-    para (Int anterior = 0; anterior < linha; anterior = anterior + 1) {
+    para (Int anterior = 0; anterior < linha; anterior += 1) {
         Int outra = colunas[anterior];
         se (outra == coluna || absoluto(outra - coluna) == linha - anterior) {
             retorna falso;
@@ -69,10 +69,10 @@ funcao livre(Array colunas, Int linha, Int coluna) -> Bool {
 funcao contar_rainhas(Int n, Int linha, Array colunas) -> Int {
     se (linha == n) { retorna 1; }
     Int total = 0;
-    para (Int coluna = 0; coluna < n; coluna = coluna + 1) {
+    para (Int coluna = 0; coluna < n; coluna += 1) {
         se (livre(colunas, linha, coluna)) {
             colunas[linha] = coluna;
-            total = total + contar_rainhas(n, linha + 1, colunas);
+            total += contar_rainhas(n, linha + 1, colunas);
         }
     }
     retorna total;
@@ -80,7 +80,7 @@ funcao contar_rainhas(Int n, Int linha, Array colunas) -> Int {
 
 funcao rainhas(Int n) -> Int {
     Array colunas = [];
-    para (Int i = 0; i < n; i = i + 1) { colunas.adicionar(-1); }
+    para (Int i = 0; i < n; i += 1) { colunas.adicionar(-1); }
     retorna contar_rainhas(n, 0, colunas);
 }
 
@@ -113,6 +113,6 @@ escrever("ordenados: " + ordenados.juntar(" "));
 escrever("posicao de " + ordenados[0] + ": " + busca_binaria(ordenados, ordenados[0]));
 escrever("posicao de 12: " + busca_binaria(ordenados, 12));
 escrever("posicao de 1000: " + busca_binaria(ordenados, 1000));
-para (Int n = 4; n <= 6; n = n + 1) {
+para (Int n = 4; n <= 6; n += 1) {
     escrever(n + " rainhas: " + rainhas(n) + " solucoes");
 }

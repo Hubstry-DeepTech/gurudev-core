@@ -9,7 +9,10 @@ docs/REFERENCIA_LINGUAGEM.md):
     ```guru arquivo=nome.guru  arquivo gravado na pasta de trabalho do documento
     ```texto arquivo=nome.txt  arquivo de dados gravado na mesma pasta
     ```console                 "$ gurudev ..." seguido da saida exata;
-                               "[codigo de saida: N]" quando nao e zero
+                               "[codigo de saida: N]" quando nao e zero;
+                               no fim do comando, "< arquivo" entrega o arquivo
+                               como entrada padrao e "2> arquivo" grava nele a
+                               saida de erro; sem "<", a entrada e vazia
     ```python                  programa Python (uso embutido), seguido de ```saida
 
 Nao ha outro tipo de trecho: o que nao pode ser executado fica em texto ou
@@ -103,14 +106,14 @@ PROGRAMAS = [
 
 
 def rodar(funcao):
-    """(saida, mensagem de erro, linha, codigo de saida)."""
-    texto = io.StringIO()
+    """(saida, mensagem de erro, linha, codigo de saida, saida de erro)."""
+    texto, erros = io.StringIO(), io.StringIO()
     try:
-        with contextlib.redirect_stdout(texto):
+        with contextlib.redirect_stdout(texto), contextlib.redirect_stderr(erros):
             maquina = funcao()
     except GuruDevError as erro:
-        return texto.getvalue(), str(erro), erro.linha, None
-    return texto.getvalue(), None, None, maquina.codigo_saida
+        return texto.getvalue(), str(erro), erro.linha, None, erros.getvalue()
+    return texto.getvalue(), None, None, maquina.codigo_saida, erros.getvalue()
 
 
 def no_interpretador(fonte):
@@ -227,15 +230,28 @@ def _executar_comando(comando, pasta):
         with open(os.path.join(pasta, partes[1]), encoding="utf-8") as f:
             return f.read(), 0
     assert partes[0] == "gurudev", f"comando fora do previsto: {comando}"
-    r = subprocess.run(
-        [sys.executable, "-m", "gurudev.cli", *partes[1:]],
-        cwd=pasta,
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        timeout=120,
-        env={**os.environ, "PYTHONPATH": RAIZ, "PYTHONIOENCODING": "utf-8"},
-    )
+    desvios = {}
+    while len(partes) > 2 and partes[-2] in ("<", "2>"):
+        assert os.sep not in partes[-1] and ".." not in partes[-1], comando
+        desvios[partes[-2]] = os.path.join(pasta, partes[-1])
+        partes = partes[:-2]
+    with contextlib.ExitStack() as abertos:
+        entrada, erros = subprocess.DEVNULL, subprocess.PIPE
+        if "<" in desvios:
+            entrada = abertos.enter_context(open(desvios["<"], "rb"))
+        if "2>" in desvios:
+            erros = abertos.enter_context(open(desvios["2>"], "wb"))
+        r = subprocess.run(
+            [sys.executable, "-m", "gurudev.cli", *partes[1:]],
+            cwd=pasta,
+            stdin=entrada,
+            stdout=subprocess.PIPE,
+            stderr=erros,
+            text=True,
+            encoding="utf-8",
+            timeout=120,
+            env={**os.environ, "PYTHONPATH": RAIZ, "PYTHONIOENCODING": "utf-8"},
+        )
     return r.stdout, r.returncode
 
 

@@ -481,6 +481,51 @@ def test_saida_sem_fim_e_interrompida_sem_encher_a_memoria():
     assert r["tempo"] < politica.TEMPO_LIMITE
 
 
+def test_saida_de_erro_sem_fim_e_interrompida_como_a_saida_padrao():
+    linha = "a" * 200
+    r = executor.executar(f'enquanto (verdadeiro) {{ escrever_erro("{linha}"); }}')
+    assert r["executado"] is True and r["ok"] is False
+    assert "limite de saida" in r["erro"]
+    assert len(r["erro"]) < 200 and r["saida"] == ""
+    assert r["tempo"] < politica.TEMPO_LIMITE
+
+
+def test_saida_de_erro_tem_o_mesmo_corte_da_saida_padrao():
+    """Entre MAX_SAIDA caracteres e MAX_BYTES_SAIDA bytes, o texto e cortado."""
+    linha = "b" * 99
+    vezes = politica.MAX_SAIDA // 100 + 50
+    assert politica.MAX_SAIDA < vezes * 100 < politica.MAX_BYTES_SAIDA
+    laco = "para (Int i = 0; i < %d; i += 1) { %s(\"%s\"); }"
+    padrao = executor.executar(laco % (vezes, "escrever", linha))
+    de_erro = executor.executar(laco % (vezes, "escrever_erro", linha))
+    assert padrao["ok"] is True and de_erro["ok"] is True
+    assert padrao["saida"].endswith("[saida truncada]")
+    assert de_erro["erro"].endswith("[saida truncada]")
+    assert len(de_erro["erro"]) == len(padrao["saida"])
+    assert len(de_erro["erro"]) <= politica.MAX_SAIDA + 20
+    assert (padrao["erro"], de_erro["saida"]) == ("", "")
+
+
+def test_saida_de_erro_curta_chega_separada_da_saida_padrao():
+    r = executor.executar('escrever_erro("aviso", 1); escrever("resultado");')
+    assert (r["ok"], r["saida"], r["erro"]) == (True, "resultado\n", "aviso 1")
+
+
+def test_ler_entrada_toda_nao_deixa_o_programa_esperando():
+    """O programa roda sem entrada padrao: a leitura acaba na hora."""
+    r = executor.executar(
+        'String t = ler_entrada_toda();\nescrever("lido", tamanho(t));\n'
+        'escrever(tamanho(ler_entrada_toda()));'
+    )
+    assert (r["ok"], r["saida"], r["erro"]) == (True, "lido 0\n0\n", "")
+    assert r["tempo"] < politica.TEMPO_LIMITE
+
+
+def test_executor_roda_o_programa_sem_entrada_padrao():
+    fonte = Path(executor.__file__).read_text("utf-8")
+    assert "stdin=subprocess.DEVNULL" in fonte
+
+
 def test_coletor_nunca_guarda_mais_que_o_orcamento():
     class _Cano:
         restam = 5000

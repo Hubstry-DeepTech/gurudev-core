@@ -157,7 +157,7 @@ escrever(2 + 3 * 4);
 escrever((2 + 3) * 4);
 escrever(7 / 2);
 escrever(7 % 3);
-escrever(piso(7 / 2));
+escrever(div_inteira(7, 2));
 escrever("a" + 1 + verdadeiro);
 escrever([1, 2] + [3]);
 escrever(1 == 1.0);
@@ -206,7 +206,7 @@ operador '<' nao suportado para Int e String (linha 1)
 linha 1
 ```
 
-Não existem: divisão inteira (use `piso(a / b)`), potência como operador (use `potencia`), resto composto (`%=`) e incremento (`++`). A atribuição composta (`+=`, `-=`, `*=` e `/=`) está na seção seguinte.
+Não existe operador de divisão inteira: use a função `div_inteira(a, b)`, descrita em [Divisão inteira](#divisão-inteira). Também não existem potência como operador (use `potencia`), resto composto (`%=`) e incremento (`++`). A atribuição composta (`+=`, `-=`, `*=` e `/=`) está na seção seguinte.
 
 ## Variáveis, constantes e escopo
 
@@ -671,11 +671,16 @@ linha 2
 | Função | Resultado |
 |---|---|
 | `escrever(...)`, `imprimir(...)` | Escrevem os valores e quebram a linha |
+| `escrever_erro(...)` | Como `escrever`, mas na saída de erro |
 | `ler_entrada()` | Lê uma linha da entrada padrão |
+| `ler_entrada_toda()` | Lê o que resta da entrada padrão, até o fim |
 | `tamanho(v)` | Tamanho de texto, lista ou objeto |
 | `tipo_de(v)` | Nome do tipo |
 | `converter_int(v)`, `converter_float(v)`, `converter_string(v)`, `converter_bool(v)` | Conversões |
 | `absoluto(n)`, `arredondar(n, casas)`, `teto(n)`, `piso(n)` | Arredondamentos |
+| `div_inteira(a, b)` | Divisão inteira de dois `Int`, arredondada para baixo |
+| `formatar_numero(n, casas)` | Texto com número fixo de casas decimais |
+| `eh_numero(texto)` | Verdadeiro se o texto é um número em forma simples |
 | `maximo(...)`, `minimo(...)` | Maior e menor |
 | `potencia(base, expoente)`, `raiz(n, indice)`, `logaritmo(n, base)` | Potência, raiz e logaritmo |
 | `seno(x)`, `cosseno(x)`, `tangente(x)` | Trigonometria, em radianos |
@@ -746,6 +751,208 @@ escrever(tamanho(10));
 ```erro
 tamanho() espera String, Array ou Object no argumento 1, recebeu Int
 linha 1
+```
+
+### Divisão inteira
+
+`div_inteira(a, b)` devolve o quociente inteiro de dois `Int`, arredondado para baixo: `div_inteira(-7, 3)` é `-3`, e não `-2`.
+
+- A conta é feita só com inteiros, sem passar por `Float`, e é exata para números de qualquer tamanho. `piso(a / b)` passa por `Float` e pode errar em números de 16 algarismos ou mais.
+- Só aceita `Int`. `Float` e `Bool` são erro, mesmo quando o valor é inteiro, como `7.0`.
+- Divisão por zero é erro.
+- Vale sempre `div_inteira(a, b) * b + a % b == a`.
+
+```guru
+escrever(div_inteira(7, 2));
+escrever(div_inteira(-7, 3));
+escrever(div_inteira(7, -3));
+escrever(div_inteira(-7, 3) * 3 + -7 % 3);
+Int grande = 90071992547409930;
+escrever(div_inteira(grande, 10));
+escrever(piso(grande / 10));
+```
+
+```saida
+3
+-3
+-3
+-7
+9007199254740993
+9007199254740992
+```
+
+```guru
+escrever(div_inteira(7.0, 2));
+```
+
+```erro
+div_inteira() espera Int no argumento 1, recebeu Float
+linha 1
+```
+
+```guru
+Int partes = 0;
+escrever(div_inteira(10, partes));
+```
+
+```erro
+div_inteira(): divisao por zero
+linha 2
+```
+
+### Número com casas fixas
+
+`formatar_numero(n, casas)` devolve um texto com exatamente `casas` casas decimais, de 0 a 20. O separador é sempre o ponto.
+
+- `Float` segue o arredondamento do formato `.2f` do Python, feito sobre o valor binário guardado. `2.675` é guardado como 2.67499999..., e vira `"2.67"`. Num empate exato, como `0.125`, o último algarismo vai para o par: `"0.12"`.
+- Por isso, `formatar_numero` **não serve para cálculo contábil**. Para dinheiro, faça a conta em centavos, com `Int`, e monte o texto no fim, como no segundo exemplo.
+- `Int` é escrito exato, sem passar por `Float`.
+- Número negativo que arredonda para zero mantém o sinal: `"-0.00"`.
+- O resultado é `String`. Infinito e valor indefinido saem como `inf`, `-inf` e `nan`.
+
+```guru
+escrever(formatar_numero(12.5, 2));
+escrever(formatar_numero(3.14159, 3));
+escrever(formatar_numero(2.675, 2));
+escrever(formatar_numero(0.125, 2));
+escrever(formatar_numero(2.5, 0));
+escrever(formatar_numero(7, 2));
+escrever(formatar_numero(-0.001, 2));
+escrever("R$ " + formatar_numero(1234.5, 2).substituir(".", ","));
+```
+
+```saida
+12.50
+3.142
+2.67
+0.12
+2
+7.00
+-0.00
+R$ 1234,50
+```
+
+```guru
+Int centavos = 3 * 1999;
+String resto = converter_string(centavos % 100);
+se (centavos % 100 < 10) { resto = "0" + resto; }
+escrever(div_inteira(centavos, 100) + "," + resto);
+```
+
+```saida
+59,97
+```
+
+```guru
+escrever(formatar_numero(1.5, 21));
+```
+
+```erro
+formatar_numero(): as casas devem ficar entre 0 e 20
+linha 1
+```
+
+### Texto numérico
+
+`eh_numero(texto)` diz se o texto é um número em forma simples: sinal opcional (`+` ou `-`), algarismos de `0` a `9` e, se houver ponto, algarismos dos dois lados dele.
+
+- Todo texto que `eh_numero` aceita é aceito por `converter_float`. Número grande demais para `Float` (acima de cerca de 1.8e308) é aceito e vira `inf` em `converter_float`.
+- Não aceita espaços, nem no começo nem no fim; vírgula decimal (`"1,5"`); nem notação com expoente (`"1e3"`).
+- Também não aceita `"inf"`, `"nan"`, `".5"`, `"5."`, sublinhado (`"1_000"`) nem algarismos de outros alfabetos. `converter_float` aceita essas formas, espaços nas pontas e expoente; `eh_numero` é mais restrita de propósito.
+- O argumento tem de ser `String`.
+
+```guru
+escrever(eh_numero("12"), eh_numero("-3.50"), eh_numero("+4"));
+escrever(eh_numero(" 12"), eh_numero("1,5"), eh_numero("1e3"));
+escrever(eh_numero(".5"), eh_numero("5."), eh_numero(""));
+String campo = "19.90";
+se (eh_numero(campo)) { escrever(converter_float(campo) * 2); }
+```
+
+```saida
+verdadeiro verdadeiro verdadeiro
+falso falso falso
+falso falso falso
+39.8
+```
+
+```guru
+escrever(eh_numero(12));
+```
+
+```erro
+eh_numero() espera String no argumento 1, recebeu Int
+linha 1
+```
+
+### Saída de erro e entrada até o fim
+
+`escrever_erro(...)` formata os valores como `escrever` e os envia à saída de erro, com quebra de linha no fim. Serve para avisos que não devem se misturar ao resultado do programa.
+
+`ler_entrada_toda()` devolve, num só texto, tudo o que resta da entrada padrão.
+
+- No fim da entrada, ou sem entrada, devolve texto vazio. `ler_entrada()`, na mesma situação, é erro.
+- Depois de `ler_entrada()`, devolve o que vem depois da linha já lida.
+- O limite é de 64 MiB (67108864 bytes em UTF-8). Entrada maior é erro.
+- Em Linux e macOS, as quebras de linha chegam como estão. No Windows, o Python entrega `\r\n` como `\n`.
+- Num terminal, a função espera o sinal de fim de entrada: Ctrl+D, ou Ctrl+Z e Enter no Windows.
+- A ordem das linhas é garantida dentro de cada saída. Quando a saída padrão e a saída de erro vão para o mesmo destino, as linhas de uma podem aparecer antes das da outra.
+
+No console abaixo, `< medidas.txt` entrega o arquivo como entrada padrão, e `2> avisos.txt` grava a saída de erro em outro arquivo.
+
+```texto arquivo=medidas.txt
+12.5
+7
+abc
+3,2
+-0.25
+```
+
+```guru arquivo=somar.guru
+Float soma = 0.0;
+Int ignoradas = 0;
+para (String linha : ler_entrada_toda().dividir("\n")) {
+    se (linha.vazio()) { continua; }
+    se (eh_numero(linha)) {
+        soma += converter_float(linha);
+    } senao {
+        escrever_erro("linha ignorada: " + linha);
+        ignoradas += 1;
+    }
+}
+escrever("soma: " + formatar_numero(soma, 2));
+se (ignoradas > 0) { sair(2); }
+```
+
+```console
+$ gurudev run somar.guru < medidas.txt 2> avisos.txt
+soma: 19.25
+[codigo de saida: 2]
+$ cat avisos.txt
+linha ignorada: abc
+linha ignorada: 3,2
+$ gurudev run somar.guru
+soma: 0.00
+```
+
+Os erros das cinco funções desta seção (`div_inteira`, `formatar_numero`, `eh_numero`, `escrever_erro` e `ler_entrada_toda`) são erros da linguagem: têm linha e podem ser tratados com `tentar` e `capturar`.
+
+Esses nomes não são reservados, como os das outras funções nativas. Função do programa com o mesmo nome substitui a nativa, e variável com o mesmo nome continua sendo variável.
+
+```guru
+funcao eh_numero(Int n) -> Bool { retorna n > 0; }
+Int formatar_numero = 3;
+escrever(eh_numero(5), formatar_numero + 1);
+tentar {
+    escrever(div_inteira(1, 0));
+} capturar (erro) {
+    escrever(erro.mensagem);
+}
+```
+
+```saida
+verdadeiro 4
+div_inteira(): divisao por zero
 ```
 
 ## Arquivos, argumentos e código de saída
@@ -1562,11 +1769,12 @@ ler_arquivo(): '../fora.txt' fica fora da pasta permitida
 
 ## Limites conhecidos
 
-- Não há saída de erro separada, leitura da entrada até o fim, divisão inteira nem formatação de números.
+- Não há operador de divisão inteira: use `div_inteira`. `formatar_numero` não serve para cálculo contábil, e `eh_numero` não aceita espaços, vírgula decimal nem expoente.
+- A mensagem de erro de execução do `gurudev` sai na saída padrão. Só `escrever_erro` usa a saída de erro.
 - `tentar` não tem `finalmente`, o programa não cria erro próprio, e o estouro de recursão não é capturável. Não existem `%=` nem `++`.
 - Tipos compostos não são conferidos, e os tipos multimodais não estão implementados.
 - `constante` e a proteção de módulo valem para o nome, não para o valor alcançado por outro nome.
 - `paralelo` executa em série.
 - A GVM v0.1 não executa classes, `importar`, `tentar`, compensação, `paralelo` nem subescritas.
-- O modo interativo não aceita `senao` nem `capturar` em linha separada, comentário de várias linhas nem blocos.
+- O modo interativo não aceita `senao` nem `capturar` em linha separada, comentário de várias linhas nem blocos. Nele, `ler_entrada_toda()` consome as linhas seguintes da sessão.
 - A lista completa e atualizada está em [BACKLOG.md](../BACKLOG.md).

@@ -11,6 +11,7 @@ Ainda sem número novo em `pyproject.toml`: a versão muda no fechamento.
 - Programas que funcionam continuam com o mesmo resultado. `tentar`, `capturar` e `erro` seguem válidos como nomes de variável e de função: `tentar` e `capturar` só têm papel especial na instrução `tentar { ... } capturar (nome) { ... }`.
 - Os pares `+=`, `-=`, `*=` e `/=` passam a ser um símbolo só. Nenhum programa válido os continha fora de texto e de comentário.
 - Em programa com erro de sintaxe do tipo `nome { ... }`, a mensagem pode apontar outro símbolo. O programa continua recusado.
+- **Nomes de função novos:** `div_inteira`, `escrever_erro`, `ler_entrada_toda`, `formatar_numero` e `eh_numero` passam a ser funções nativas. Função ou variável do programa com um desses nomes continua valendo, com o mesmo resultado. Só muda o programa que chamava um desses nomes sem defini-lo, que antes terminava em erro.
 
 ### Novidades
 
@@ -18,11 +19,25 @@ Ainda sem número novo em `pyproject.toml`: a versão muda no fechamento.
 - **`mapear()` e `filtrar()`:** defeito interno do interpretador dentro da função recebida deixa de ser apresentado como `argumento invalido` ou `valor grande demais`, e `capturar` não o captura. Erro da linguagem dentro dela continua igual.
 - **Atribuição composta:** `+=`, `-=`, `*=` e `/=` em variável, item de lista, chave de objeto e atributo (`total += 1; notas[i] += 1; conta.saldo -= 5; this.total *= 2;`). O alvo é avaliado uma só vez. Em variável, equivale exatamente a `x = x + valor`. Como `/` devolve `Float`, `x /= 2` com `x` declarado `Int` é erro de tipo.
 - **GVM:** a atribuição composta é compilada com as instruções que já existiam, sem opcode novo e sem mudança no formato `.gurub`. `tentar`/`capturar` não é executado pela GVM v0.1: `gurudev compilar` recusa e informa a linha.
+- **`div_inteira(a, b)`:** divisão inteira de dois `Int`, arredondada para baixo (`div_inteira(-7, 3)` é `-3`). A conta não passa por `Float` e é exata para qualquer tamanho: `div_inteira(90071992547409930, 10)` é `9007199254740993`, onde `piso(a / b)` dá `9007199254740992`. Recusa `Float` e `Bool`; divisão por zero é erro.
+- **`formatar_numero(n, casas)`:** texto com casas decimais fixas, de 0 a 20. `Float` segue o arredondamento do `.2f` do Python (`2.675` vira `"2.67"`), e por isso a função não serve para cálculo contábil. `Int` é escrito exato.
+- **`eh_numero(texto)`:** teste de texto numérico. Aceita sinal opcional, algarismos de 0 a 9 e ponto com algarismos dos dois lados. Tudo o que aceita é aceito por `converter_float`. Não aceita espaços, vírgula decimal nem notação com expoente.
+- **`escrever_erro(...)`:** escreve na saída de erro, com a mesma formatação de `escrever`.
+- **`ler_entrada_toda()`:** devolve o que resta da entrada padrão. No fim da entrada, devolve texto vazio. O limite é de 64 MiB; acima disso, erro da linguagem.
+- As cinco funções dão o mesmo resultado no interpretador e na GVM. Os erros delas são erros da linguagem, capturáveis por `tentar`/`capturar`; defeito interno dentro delas não é capturado.
+
+### Exemplos
+
+- Em `examples/uso_geral/`: `piso(a / b)` deu lugar a `div_inteira`; os formatadores `dinheiro` e `reais` passaram a usar `formatar_numero`, mantendo o arredondamento para centavos que já faziam; e 30 atribuições do tipo `x = x + valor` viraram atribuição composta. A saída é a mesma, byte a byte. As funções de teste de dígitos dos exemplos não mudaram.
 
 ### Testes
 
 - `tests/test_tentar_capturar.py`, `tests/test_atribuicao_composta.py` e `tests/test_gramatica.py`. O último fixa o teto de conflitos da gramática (157 shift/reduce e 43 reduce/reduce), que não aumentou.
 - O teste diferencial e os testes dos documentos aceitam `tentar/capturar` como motivo conhecido de recusa pela GVM.
+- `tests/test_biblioteca_1_2_0.py` roda cada caso das cinco funções no interpretador e na GVM e exige o mesmo resultado. `tests/test_contratos_biblioteca.py` ganhou um contrato por função.
+- O comparador diferencial (`diferencial/comparar.py`) passou a comparar também a saída de erro e aceita texto de entrada padrão por caso.
+- Nos testes dos documentos, os comandos de console aceitam `< arquivo` e `2> arquivo`, e rodam sem entrada padrão quando não há `<`.
+- No Assistente, testes novos conferem que a saída de erro tem os mesmos limites da saída padrão e que `ler_entrada_toda()` não deixa o programa esperando.
 
 ## 1.2.0rc1 — candidata a lançamento
 
