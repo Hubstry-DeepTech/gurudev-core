@@ -826,6 +826,34 @@ def test_cli_na_maquina_virtual_da_o_mesmo_resultado(tmp_path):
     assert direto.returncode == na_gvm.returncode == 3
 
 
+@pytest.mark.parametrize("motor", ["run", "executar"])
+def test_cli_mantem_a_ordem_quando_as_duas_saidas_vao_para_o_mesmo_lugar(
+    motor, tmp_path
+):
+    programa = tmp_path / "ordem.guru"
+    programa.write_text(
+        'escrever("a");\nescrever_erro("b");\nescrever("c");\nescrever_erro("d");\n',
+        encoding="utf-8",
+    )
+    if motor == "executar":
+        assert _cli("compilar", str(programa)).returncode == 0
+        programa = tmp_path / "ordem.gurub"
+    # sem PYTHONUNBUFFERED, que esconderia a falta do esvaziamento
+    ambiente = {k: v for k, v in os.environ.items() if k != "PYTHONUNBUFFERED"}
+    r = subprocess.run(
+        [sys.executable, "-m", "gurudev.cli", motor, str(programa)],
+        cwd=RAIZ,
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+        encoding="utf-8",
+        timeout=120,
+        env={**ambiente, "PYTHONPATH": RAIZ, "PYTHONIOENCODING": "utf-8"},
+    )
+    assert (r.returncode, r.stdout) == (0, "a\nb\nc\nd\n")
+
+
 def test_cli_sem_entrada_ler_entrada_toda_devolve_vazio_e_nao_espera(tmp_path):
     programa = tmp_path / "vazio.guru"
     programa.write_text(

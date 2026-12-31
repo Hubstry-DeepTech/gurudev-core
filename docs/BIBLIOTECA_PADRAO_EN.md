@@ -30,7 +30,7 @@ Official documentation of native objects, methods, and functions of the GuruDevÂ
 | `div_inteira(a, b)` | Integer quotient of two `Int` values, rounded down: `div_inteira(-7, 3)` is `-3`. Exact for any size, without going through `Float` | Rejects `Float` and `Bool`. Division by zero is an error |
 | `formatar_numero(n, casas)` | Text with a fixed number of decimal places, from 0 to 20: `formatar_numero(12.5, 2)` is `"12.50"` | Follows the rounding of Python's `.2f`: `2.675` becomes `"2.67"`. Not suitable for accounting |
 | `eh_numero(texto)` | True if the text has an optional sign, digits and, if there is a dot, digits on both sides | Every accepted text is accepted by `converter_float`. Does not accept spaces, decimal comma or exponent notation |
-| `escrever_erro(...)` | Writes to standard error, with the same formatting as `escrever` | Ordering relative to standard output is not guaranteed when both go to the same destination |
+| `escrever_erro(...)` | Writes to standard error, with the same formatting as `escrever` | Flushes standard output first: when both go to the same destination, the program's order is kept |
 | `ler_entrada_toda()` | Returns the rest of standard input; empty text at end of input | 64 MiB limit; above that, an error |
 
 Errors from these functions are language errors and can be handled with `tentar` and `capturar`. These five names are not reserved: a program function or variable with the same name still works.

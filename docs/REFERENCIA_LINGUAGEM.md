@@ -896,7 +896,7 @@ linha 1
 - O limite é de 64 MiB (67108864 bytes em UTF-8). Entrada maior é erro.
 - Em Linux e macOS, as quebras de linha chegam como estão. No Windows, o Python entrega `\r\n` como `\n`.
 - Num terminal, a função espera o sinal de fim de entrada: Ctrl+D, ou Ctrl+Z e Enter no Windows.
-- A ordem das linhas é garantida dentro de cada saída. Quando a saída padrão e a saída de erro vão para o mesmo destino, as linhas de uma podem aparecer antes das da outra.
+- Quando a saída padrão e a saída de erro vão para o mesmo destino, as linhas aparecem na ordem em que o programa as escreveu: `escrever_erro` esvazia antes a saída padrão.
 
 No console abaixo, `< medidas.txt` entrega o arquivo como entrada padrão, e `2> avisos.txt` grava a saída de erro em outro arquivo.
 

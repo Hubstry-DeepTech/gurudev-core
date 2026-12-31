@@ -214,13 +214,19 @@ class Builtins:
     @staticmethod
     @_assinatura("escrever_erro", variavel=True, estrita=True)
     def escrever_erro(*args) -> None:
-        """escrever_erro(...) — como escrever, mas na saida de erro (stderr)."""
+        """escrever_erro(...) — como escrever, mas na saida de erro (stderr).
+
+        Esvazia antes a saida padrao: quando as duas vao para o mesmo destino,
+        as linhas aparecem na ordem em que o programa as escreveu.
+        """
         partes = [Builtins._repr(a) for a in args]
         fluxo = sys.stderr
         if fluxo is None:  # processo sem saida de erro: nada a escrever
             return None
+        if sys.stdout is not None:
+            sys.stdout.flush()
         try:
-            print(" ".join(partes), file=fluxo)
+            print(" ".join(partes), file=fluxo, flush=True)
         except UnicodeEncodeError:
             raise GuruDevError(
                 "escrever_erro(): a saida de erro nao aceita um caractere do texto"
