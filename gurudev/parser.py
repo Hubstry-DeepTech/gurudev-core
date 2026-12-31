@@ -21,6 +21,7 @@ from .ast_nodes import (
     AnotacaoSemantica,
     ArrayLiteral,
     Atribuicao,
+    AtribuicaoComposta,
     AtribuicaoIndice,
     Bloco,
     BlocoAlternativa,
@@ -54,6 +55,7 @@ from .ast_nodes import (
     Se,
     Sobrescrita,
     SubescritaLinguagem,
+    Tentar,
 )
 
 # ============================================================
@@ -566,6 +568,24 @@ def p_oracao_importacao(p):
     p[0] = Importacao(caminho=p[2], nome=p[4], lineno=p.lineno(1))
 
 
+# --- Erros: tentar { ... } capturar (erro) { ... } ---
+# `tentar` e `capturar` tambem sao palavras de contexto, como `importar`.
+
+
+def p_oracao_tentar(p):
+    """oracao_de_codigo : ID bloco_corpo ID LPAREN ID RPAREN bloco_corpo"""
+    if p[1] != "tentar" or p[3] != "capturar":
+        _erro_sintatico(
+            p.lineno(1),
+            p[1],
+            "ID",
+            "esperado: tentar { ... } capturar (erro) { ... }",
+        )
+    p[0] = Tentar(
+        corpo=p[2] or [], variavel=p[5], captura=p[7] or [], lineno=p.lineno(1)
+    )
+
+
 # --- Oração simples (termina com ;) ---
 
 
@@ -1026,6 +1046,20 @@ def p_atribuicao(p):
     p[0] = Atribuicao(alvo=p[1], valor=p[3], lineno=p.lineno(1))
 
 
+# x += v equivale a x = x + v (o mesmo para -=, *= e /=). O operador e o
+# primeiro caractere do token.
+
+
+def p_atribuicao_composta(p):
+    """atribuicao : ID COMPOUND_ASSIGN producao_de_valor"""
+    linha = p.lineno(2)
+    atual = Identificador(nome=p[1], lineno=p.lineno(1))
+    conta = OperacaoBinaria(
+        esquerda=atual, operador=p[2][0], direita=p[3], lineno=linha
+    )
+    p[0] = Atribuicao(alvo=p[1], valor=conta, lineno=p.lineno(1))
+
+
 def p_atribuicao_com_caso(p):
     """atribuicao : caso_gramatical DOT ID ASSIGN producao_de_valor"""
     p[0] = Atribuicao(alvo=p[3], valor=p[5], caso_gramatical=p[1], lineno=p.lineno(2))
@@ -1037,6 +1071,14 @@ def p_atribuicao_com_caso(p):
 def p_prop_atribuicao(p):
     """prop_atribuicao : ID DOT ID ASSIGN producao_de_valor"""
     p[0] = PropAtribuicao(objeto=p[1], propriedade=p[3], valor=p[5], lineno=p.lineno(1))
+
+
+def p_prop_atribuicao_composta(p):
+    """prop_atribuicao : ID DOT ID COMPOUND_ASSIGN producao_de_valor"""
+    alvo = AcessoPropriedade(objeto=p[1], propriedade=p[3], lineno=p.lineno(1))
+    p[0] = AtribuicaoComposta(
+        alvo=alvo, operador=p[4][0], valor=p[5], lineno=p.lineno(4)
+    )
 
 
 def p_prop_atribuicao_caso(p):
@@ -1070,6 +1112,13 @@ def _atribuicao_em(destino, valor, lineno):
 def p_atribuicao_caminho(p):
     """atribuicao_caminho : caminho ASSIGN producao_de_valor"""
     p[0] = _atribuicao_em(p[1], p[3], p.lineno(2))
+
+
+def p_atribuicao_caminho_composta(p):
+    """atribuicao_caminho : caminho COMPOUND_ASSIGN producao_de_valor"""
+    p[0] = AtribuicaoComposta(
+        alvo=p[1], operador=p[2][0], valor=p[3], lineno=p.lineno(2)
+    )
 
 
 # Um caminho comeca em variavel ou chamada e segue por .nome e [indice].

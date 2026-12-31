@@ -36,6 +36,7 @@ As palavras da linguagem têm forma em português e, em parte, em inglês. As du
 | `isto` | `this` | A instância, dentro de um método |
 | | `extends`, `implements`, `super` | Herança e interfaces |
 | `importar`, `como` | | Módulos; só são palavras especiais na instrução `importar` |
+| `tentar`, `capturar` | | Erros; só são palavras especiais na instrução `tentar` |
 | `serie`, `paralelo`, `em` | | Blocos de execução |
 
 ```guru
@@ -205,7 +206,7 @@ operador '<' nao suportado para Int e String (linha 1)
 linha 1
 ```
 
-Não existem: divisão inteira (use `piso(a / b)`), potência como operador (use `potencia`), atribuição composta (`+=`) e incremento (`++`).
+Não existem: divisão inteira (use `piso(a / b)`), potência como operador (use `potencia`), resto composto (`%=`) e incremento (`++`). A atribuição composta (`+=`, `-=`, `*=` e `/=`) está na seção seguinte.
 
 ## Variáveis, constantes e escopo
 
@@ -248,6 +249,65 @@ linha 3
 ```
 
 Limite conhecido: a proteção é do nome. Outra variável que aponte para a mesma lista ainda a altera.
+
+### Atribuição composta
+
+`alvo += valor;` equivale a `alvo = alvo + valor;`. O mesmo vale para `-=`, `*=` e `/=`. O alvo pode ser uma variável, um item de lista, uma chave de objeto ou um atributo, e é avaliado uma só vez: em `notas[proximo()] += 10`, a função `proximo` é chamada uma vez.
+
+```guru
+Int total = 10;
+total += 5;
+total -= 3;
+total *= 2;
+escrever(total);
+Float media = total;
+media /= 5;
+escrever(media);
+String nome = "Guru";
+nome += "Dev";
+escrever(nome);
+Array notas = [7, 8];
+notas[0] += 1;
+Object conta = {"saldo": 100};
+conta.saldo -= 30;
+conta["saldo"] *= 2;
+escrever(notas, conta);
+funcao proximo() -> Int {
+    escrever("chamou proximo");
+    retorna 1;
+}
+notas[proximo()] += 10;
+escrever(notas);
+para (Int i = 0; i < 6; i += 2) { escrever(i); }
+```
+
+```saida
+24
+4.8
+GuruDev
+[8, 8] {'saldo': 140}
+chamou proximo
+[8, 18]
+0
+2
+4
+```
+
+- As regras de tipo são as da forma por extenso. Como `/` sempre devolve `Float`, `x /= 2` é erro de tipo quando `x` é `Int`; declare a variável como `Float`.
+- A ordem é: o alvo e o índice, o valor atual, o lado direito, a conta e a gravação. Se o lado direito alterar a variável do alvo, a conta usa o valor lido antes.
+- `lista += [item]` cria uma lista nova e a guarda na variável. `lista.adicionar(item)` altera a lista que já existe.
+- Alvo que parte de `constante` ou de módulo é erro, como em qualquer alteração.
+- A atribuição composta é uma instrução, não um valor: `Int y = x += 1;` não existe. Não aceita prefixo de caso (`ACU.x += 1`). No terceiro campo do `para`, só vale para variável simples, como já ocorre com `=`.
+
+```guru
+Int x = 10;
+x /= 2;
+```
+
+```erro
+tipo incompativel: variavel 'x' e Int, recebeu Float
+linha 2
+```
 
 ## Decisão e laços
 
@@ -964,7 +1024,111 @@ gurudev check: 1 problema(s) em 1 arquivo(s).
 [codigo de saida: 1]
 ```
 
-Não há tratamento de erro dentro do programa (tentar e capturar): um erro encerra a execução.
+Sem `tentar`, um erro encerra a execução.
+
+### tentar e capturar
+
+`tentar { ... } capturar (erro) { ... }` executa o primeiro bloco. Se nele ocorrer um erro da linguagem, a execução passa para o segundo bloco e o programa continua depois dele. O nome entre parênteses é livre. Essa variável só existe dentro do `capturar` e recebe um `Object` com três chaves:
+
+| Chave | Tipo | Conteúdo |
+|---|---|---|
+| `mensagem` | `String` | A mensagem do erro, a mesma que a linha de comando mostraria |
+| `linha` | `Int` ou `nulo` | A linha em que o erro ocorreu |
+| `arquivo` | `String` ou `nulo` | O arquivo `.guru` em que o erro ocorreu; `nulo` quando o programa não veio de um arquivo |
+
+```guru
+funcao dividir(Int a, Int b) -> Float {
+    retorna a / b;
+}
+Array feitos = [];
+tentar {
+    feitos.adicionar("inicio");
+    escrever(dividir(10, 4));
+    escrever(dividir(1, 0));
+    feitos.adicionar("fim");
+} capturar (erro) {
+    escrever("falhou: " + erro.mensagem);
+    escrever(erro.linha);
+}
+escrever(feitos);
+```
+
+```saida
+2.5
+falhou: divisao por zero (linha 2)
+2
+['inicio']
+```
+
+- **O que captura:** todo erro da linguagem, ou seja, os que sem `tentar` encerrariam o programa com mensagem e linha.
+- **O que não captura:** `sair()`, que encerra o programa com o código pedido; `retorna`, `quebra` e `continua`, que seguem o caminho normal para fora do `tentar`; o estouro de recursão (`profundidade maxima de recursao excedida` e pilha esgotada dentro de função nativa); e defeito interno do interpretador.
+- **Nada é desfeito:** capturar um erro não desfaz o que já foi alterado antes dele. Variáveis, listas, objetos, atributos e arquivos ficam como estavam no momento do erro. No exemplo acima, `feitos` guarda `"inicio"`.
+- **Escopo:** cada um dos dois blocos tem escopo próprio, como os blocos de `se`.
+- **Aninhamento:** o `tentar` mais interno trata primeiro. Um erro dentro do `capturar` não é tratado pelo mesmo `tentar`: sobe para o `tentar` de fora, se houver, ou encerra o programa.
+- **Compensação de bloco:** a compensação continua como era. Erro tratado por um `tentar` dentro do bloco não a aciona; erro fora de `tentar`, ou dentro de um `capturar`, a aciona.
+- `importar` não pode ficar dentro de `tentar`: só vale no nível do arquivo.
+- Não há bloco `finalmente` nem instrução para o programa criar um erro próprio.
+- A máquina virtual não executa `tentar`: `gurudev compilar` recusa o programa e informa a linha.
+
+```guru
+tentar {
+    tentar {
+        escrever([1, 2][5]);
+    } capturar (erro) {
+        escrever("interno: " + erro.mensagem);
+        escrever(nao_existe);
+    }
+    escrever("nao chega aqui");
+} capturar (erro) {
+    escrever("externo: " + erro.mensagem);
+}
+```
+
+```saida
+interno: indice 5 fora dos limites: Array de tamanho 2 (linha 3)
+externo: variavel 'nao_existe' nao definida
+```
+
+```guru
+funcao desce(Int n) -> Int {
+    retorna desce(n + 1);
+}
+tentar {
+    desce(0);
+} capturar (erro) {
+    escrever("nao captura");
+}
+```
+
+```erro
+profundidade maxima de recursao excedida
+linha 2
+```
+
+Dentro de um bloco com compensação, o `tentar` trata o primeiro erro e a compensação trata o segundo:
+
+```guru
+$$bloco$$
+¡codigo!
+tentar {
+    escrever(1 / 0);
+} capturar (erro) {
+    escrever("tratado pelo tentar");
+}
+escrever(nao_existe);
+!/codigo!
+$$compensacao$$
+$$erro]
+escrever("tratado pela compensacao");
+$$/erro$$
+$$/compensacao$$
+$$/bloco$$
+```
+
+```saida
+tratado pelo tentar
+tratado pela compensacao
+```
 
 ## Blocos e GuruMatrix
 
@@ -1215,7 +1379,7 @@ O vetor de significância mostrado por `gurudev run --significancia` é calculad
 
 - `serie { ... }` executa as instruções em ordem, no mesmo escopo.
 - `paralelo { ... }` hoje executa em série, na ordem escrita. Não há paralelismo.
-- Um bloco pode ter compensação: se o código falha, o bloco de erro é executado. `sair()` não é capturado.
+- Um bloco pode ter compensação: se o código falha, o bloco de erro é executado. `sair()` não é capturado. O convívio com `tentar` está em [Erros](#erros).
 - Subescritas em outra linguagem só executam Python, e só com `--allow-python-subescrita`.
 
 ```guru
@@ -1318,6 +1482,7 @@ As opcoes do gurudev vem antes do arquivo; veja 'gurudev help'.
 | Suportado | Recusado na compilação |
 |---|---|
 | Literais, variáveis, `constante`, operadores | Classes e `super` |
+| Atribuição composta (`+=`, `-=`, `*=`, `/=`) | `tentar` e `capturar` |
 | `se`, `enquanto`, `para`, para-cada, `break`, `continue` | `importar` |
 | Funções, `retorna`, funções como valor | Compensação (`COMPENSATE` reservado) |
 | Listas, objetos, textos e seus métodos | `paralelo` (`PARALLELIZE` reservado) |
@@ -1397,10 +1562,11 @@ ler_arquivo(): '../fora.txt' fica fora da pasta permitida
 
 ## Limites conhecidos
 
-- Não há tratamento de erro no programa, saída de erro separada, leitura da entrada até o fim, divisão inteira, atribuição composta nem formatação de números.
+- Não há saída de erro separada, leitura da entrada até o fim, divisão inteira nem formatação de números.
+- `tentar` não tem `finalmente`, o programa não cria erro próprio, e o estouro de recursão não é capturável. Não existem `%=` nem `++`.
 - Tipos compostos não são conferidos, e os tipos multimodais não estão implementados.
 - `constante` e a proteção de módulo valem para o nome, não para o valor alcançado por outro nome.
 - `paralelo` executa em série.
-- A GVM v0.1 não executa classes, `importar`, compensação, `paralelo` nem subescritas.
-- O modo interativo não aceita `senao` em linha separada, comentário de várias linhas nem blocos.
+- A GVM v0.1 não executa classes, `importar`, `tentar`, compensação, `paralelo` nem subescritas.
+- O modo interativo não aceita `senao` nem `capturar` em linha separada, comentário de várias linhas nem blocos.
 - A lista completa e atualizada está em [BACKLOG.md](../BACKLOG.md).

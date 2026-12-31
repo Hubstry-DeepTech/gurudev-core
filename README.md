@@ -167,13 +167,15 @@ A `1.2.0rc1` é candidata a lançamento (*release candidate*): está completa pa
 - **Programas em vários arquivos** — `importar "caminho.guru" como nome;`, com nomes isolados por módulo
 - **Arquivos, argumentos e saída** — `ler_arquivo()`, `escrever_arquivo()`, `anexar_arquivo()`, `arquivo_existe()`, `args()` e `sair()`
 - **GuruMatrix** — módulo próprio com cinco eixos (relação, categoria, nível, tempo e linguagem), consulta por célula e por plano. Classifica o código e não altera o resultado do programa
-- **Compilador e GVM v0.1** — `gurudev compilar` gera um arquivo `.gurub`, e a máquina virtual o executa. Cobre um subconjunto da linguagem: classes, `importar`, compensação e subescritas ainda só rodam no interpretador
+- **Compilador e GVM v0.1** — `gurudev compilar` gera um arquivo `.gurub`, e a máquina virtual o executa. Cobre um subconjunto da linguagem: classes, `importar`, `tentar`/`capturar`, compensação e subescritas ainda só rodam no interpretador
 - **Funções nativas** — `escrever()`, `imprimir()`, `tipo_de()`, `hash()`, `tamanho()`, `converter_int()`, `converter_float()`, `converter_string()`, `converter_bool()`, `ler_entrada()`, `para_json()`, `de_json()`, `randint()`, `raiz()`, `absoluto()`, `arredondar()`, `teto()`, `piso()`, `seno()`, `cosseno()`, `tangente()`, `logaritmo()`, `potencia()`, `maximo()`, `minimo()`
 - **Métodos String** — `tamanho()`, `maiusculo()`, `minusculo()`, `dividir()`, `substring()`, `trim()`, `contem()`, `substituir()`, `indice()`, `repetir()`, `vazio()`, `maiusculo_primeiro()`, `minusculo_primeiro()`, `inverter()`, `comeca_com()`, `termina_com()`, `ultimo_indice()`
 - **Métodos Array** — `tamanho()`, `adicionar()`, `remover_ultimo()`, `contem()`, `ordenar()`, `juntar()`, `remover()`, `inserir()`, `inverter()`, `vazio()`, `fatia()`, `primeiro()`, `ultimo()`, `indice()`, `limpar()`, `copiar()`, `mapear()`, `filtrar()`
 - **Métodos Object** — `chaves()`, `valores()`, `itens()`, `tem_chave()`, `obter()`, `remover()`, `tamanho()`, `vazio()`, `limpar()`, `copiar()`
 - **Listas e objetos** — leitura e alteração por posição ou chave (`a[0]`, `a[0] = 5`, `o["nome"]`), literal de objeto (`{"nome": "Ana"}`), leitura de letra em texto (`t[0]`)
 - **Constantes** — `constante Int x = 1;` impede reatribuir a variável ou alterar o conteúdo pelo nome dela; `ACU.x = valor` apenas atribui
+- **Atribuição composta** — `+=`, `-=`, `*=` e `/=` em variável, item de lista, chave de objeto e atributo (`total += 1`, `notas[i] += 1`, `conta.saldo -= 5`); o alvo é avaliado uma só vez
+- **Tratamento de erro** — `tentar { ... } capturar (erro) { ... }` captura erros da linguagem e entrega `erro.mensagem`, `erro.linha` e `erro.arquivo`; não captura `sair()` nem estouro de recursão, e não desfaz o que já foi alterado
 - **Encadeamento** — métodos, atributos e índices em sequência (`texto.trim().maiusculo()`, `a[0].nome`, `a[0].nome = "Ana"`)
 - **Funções como valor** — guardar em variável (`Funcao f = dobro;`), passar para outra função, devolver, e usar em `mapear()` e `filtrar()`; a função devolvida continua enxergando as variáveis de onde foi definida
 - **Classes** — instanciação, construtor `iniciar()`, `this`/`isto`, leitura e atribuição de propriedades, contrato de tipos dos atributos (`String`, `Int`, `Float`, `Bool`, `Array`)

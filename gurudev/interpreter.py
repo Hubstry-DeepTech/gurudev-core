@@ -12,7 +12,7 @@ from .ast_nodes import Bloco  # noqa: F401
 from .ast_nodes import AcessoIndice, AcessoPropriedade
 from .ast_nodes import DeclaracaoVariavel, DefinicaoFuncao
 from .ast_nodes import Identificador, Importacao, Literal, Node, Se
-from .erros import GuruDevError, SaidaPrograma
+from .erros import GuruDevError, SaidaPrograma, estouro_de_recursao
 from .nativas import ArrayMethods, Builtins, ObjectMethods, StringMethods
 from .instancia import EspacoDeClasse, FuncaoValor, Instancia, Modulo
 from .sistema import Sistema
@@ -340,7 +340,7 @@ class Interpreter:
         except SaidaPrograma as saida:
             self.codigo_saida = saida.codigo
         except RecursionError:
-            raise GuruDevError("profundidade maxima de recursao excedida") from None
+            raise estouro_de_recursao() from None
         except ReturnSignal as sinal:
             raise self._erro_de_sinal("return fora de funcao", sinal) from None
         except (BreakSignal, ContinueSignal) as sinal:
@@ -753,7 +753,7 @@ class Interpreter:
     def _executar_funcao(self, fn, call_env, args, amb_def, caso=None):
         """Valida aridade/tipos, controla recursao e executa corpo de funcao."""
         if self._profundidade_chamada >= self.max_recursao:
-            raise GuruDevError("profundidade maxima de recursao excedida")
+            raise estouro_de_recursao()
         if caso == "INS":
             # ambiente isolado: guarda so o arquivo, para as mensagens de erro
             call_env.arquivo = amb_def.raiz().arquivo
@@ -1109,7 +1109,7 @@ class Interpreter:
                 return self._invocar(valor, list(args))
             except RecursionError:
                 # sem isto, mapear() acusaria uma lista circular
-                raise GuruDevError("profundidade maxima de recursao excedida")
+                raise estouro_de_recursao()
 
         return chamar
 
@@ -1203,6 +1203,36 @@ class Interpreter:
 
     def _x_Continue(self, n):
         raise ContinueSignal(n.lineno)
+
+    def _x_Tentar(self, n):
+        """tentar { ... } capturar (erro) { ... }
+
+        Captura so erro da linguagem (GuruDevError). Passam direto: sair(),
+        return, break e continue, o estouro de recursao e qualquer excecao
+        do Python que nao seja erro da linguagem (defeito do interpretador).
+        O que o corpo ja alterou antes do erro continua alterado.
+        """
+        try:
+            self._executar_em_escopo(n.corpo)
+            return
+        except GuruDevError as erro:
+            if not erro.capturavel:
+                raise
+            capturado = {
+                "mensagem": str(erro),
+                "linha": erro.linha,
+                "arquivo": None if erro.arquivo is None else str(erro.arquivo),
+            }
+        # Fora do `except`: um erro dentro de `capturar` sobe sem levar junto
+        # o erro ja tratado.
+        old = self.env
+        self.env = Ambiente(pai=old)
+        try:
+            self.env.decl(n.variavel, capturado)
+            for s in n.captura:
+                self._x(s)
+        finally:
+            self.env = old
 
     # ================================================================
     # EXECUCAO SERIE / PARALELO / EM
@@ -1350,6 +1380,67 @@ class Interpreter:
         _op.validar_indice(alvo, indice, lineno)
         _op.recusar_texto_por_indice(alvo, lineno)
         _op.atribuir_indice(alvo, indice, self._e(n.valor), lineno)
+
+    def _x_AtribuicaoComposta(self, n):
+        """a[i] += v; o["k"] -= v; obj.attr *= v — o alvo e avaliado uma vez.
+
+        Le com as regras da leitura e grava com as regras da atribuicao,
+        nesta ordem: constante, alvo, indice, valor atual, lado direito,
+        operacao, gravacao.
+        """
+        destino = n.alvo
+        self._recusar_imutavel(destino, n)
+        lineno = getattr(n, "lineno", 0)
+        if isinstance(destino, AcessoIndice):
+            alvo = self._e(destino.alvo)
+            indice = self._e(destino.indice)
+            _op.validar_indice(alvo, indice, lineno)
+            _op.recusar_texto_por_indice(alvo, lineno)
+            atual = _op.obter_indice(alvo, indice, lineno)
+            novo = _op.binario(n.operador, atual, self._e(n.valor), lineno)
+            _op.atribuir_indice(alvo, indice, novo, lineno)
+            return
+        nome = destino.propriedade
+        _recusar_nome_interno(nome)
+        if self._eh_super(destino.objeto):
+            raise GuruDevError(
+                f"'super' so chama metodos: use this.{nome} para o atributo"
+            )
+        if isinstance(destino.objeto, Node):
+            obj = self._e(destino.objeto)
+        else:
+            obj = self.env.get(destino.objeto)
+        if isinstance(obj, Instancia):
+            if nome not in obj.atributos:
+                raise GuruDevError(f"atributo '{nome}' nao existe em '{obj.classe}'")
+            atual = obj.atributos[nome]
+        elif isinstance(obj, Modulo):
+            atual = self._membro_de_modulo(obj, nome)
+        elif isinstance(obj, dict):
+            atual = _membro(obj, nome)
+        elif self.tipos_interop and isinstance(obj, self.tipos_interop):
+            atual = getattr(obj, nome, None)
+        else:
+            atual = None
+        novo = _op.binario(n.operador, atual, self._e(n.valor), lineno)
+        if isinstance(obj, Instancia):
+            decl, dona = obj.definicao.atributos().get(nome, (None, None))
+            if decl is not None:
+                self._verificar_tipo(
+                    decl.tipo,
+                    novo,
+                    f"{obj.classe}.{nome}",
+                    permitir_nulo=True,
+                    ambiente=dona["__ambiente__"],
+                )
+            obj.atributos[nome] = novo
+            return
+        if isinstance(obj, dict):
+            obj[nome] = novo
+            return
+        raise GuruDevError(
+            f"nao e possivel atribuir '{nome}' em {_descrever(destino.objeto, obj)}"
+        )
 
     def _x_Identificador(self, n):
         if self.env.has(n.nome) or self.env.get_func(n.nome):

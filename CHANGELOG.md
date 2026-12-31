@@ -2,6 +2,27 @@
 
 A versão é definida em `pyproject.toml`.
 
+## 1.2.0 — em preparação
+
+Ainda sem número novo em `pyproject.toml`: a versão muda no fechamento.
+
+### Atenção: o que muda em programas existentes
+
+- Programas que funcionam continuam com o mesmo resultado. `tentar`, `capturar` e `erro` seguem válidos como nomes de variável e de função: `tentar` e `capturar` só têm papel especial na instrução `tentar { ... } capturar (nome) { ... }`.
+- Os pares `+=`, `-=`, `*=` e `/=` passam a ser um símbolo só. Nenhum programa válido os continha fora de texto e de comentário.
+- Em programa com erro de sintaxe do tipo `nome { ... }`, a mensagem pode apontar outro símbolo. O programa continua recusado.
+
+### Novidades
+
+- **`tentar { ... } capturar (erro) { ... }`** trata erros dentro do programa. A variável do `capturar` é um `Object` com `mensagem`, `linha` e `arquivo`. Captura só erro da linguagem: não captura `sair()`, `retorna`, `quebra`, `continua`, estouro de recursão nem defeito interno do interpretador. Capturar não desfaz o que já foi alterado antes do erro. O `tentar` mais interno trata primeiro; erro dentro do `capturar` sobe para o `tentar` de fora e, depois, para a compensação do bloco, que não mudou.
+- **Atribuição composta:** `+=`, `-=`, `*=` e `/=` em variável, item de lista, chave de objeto e atributo (`total += 1; notas[i] += 1; conta.saldo -= 5; this.total *= 2;`). O alvo é avaliado uma só vez. Em variável, equivale exatamente a `x = x + valor`. Como `/` devolve `Float`, `x /= 2` com `x` declarado `Int` é erro de tipo.
+- **GVM:** a atribuição composta é compilada com as instruções que já existiam, sem opcode novo e sem mudança no formato `.gurub`. `tentar`/`capturar` não é executado pela GVM v0.1: `gurudev compilar` recusa e informa a linha.
+
+### Testes
+
+- `tests/test_tentar_capturar.py`, `tests/test_atribuicao_composta.py` e `tests/test_gramatica.py`. O último fixa o teto de conflitos da gramática (157 shift/reduce e 43 reduce/reduce), que não aumentou.
+- O teste diferencial e os testes dos documentos aceitam `tentar/capturar` como motivo conhecido de recusa pela GVM.
+
 ## 1.2.0rc1 — candidata a lançamento
 
 Ainda não publicada em repositório de pacotes. A GVM v0.1 e o formato GuruByte (`.gurub`) têm numeração própria: mudar a versão da linguagem não muda a deles.

@@ -12,7 +12,7 @@ import json
 import math
 from typing import Any, Dict
 
-from .erros import GuruDevError
+from .erros import GuruDevError, estouro_de_recursao
 from .instancia import EspacoDeClasse, FuncaoValor, Instancia
 
 # Tamanho maximo do texto criado por String.repetir().
@@ -124,7 +124,7 @@ def _assinatura(nome, *tipos, opcionais=0, variavel=False, receptor=False):
             except (OverflowError, MemoryError) as e:
                 raise GuruDevError(f"{nome}(): valor grande demais") from e
             except RecursionError as e:
-                raise GuruDevError(
+                raise estouro_de_recursao(
                     f"{nome}(): estrutura circular ou profunda demais"
                 ) from e
             except (TypeError, ValueError, ArithmeticError) as e:

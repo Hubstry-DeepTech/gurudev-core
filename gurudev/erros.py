@@ -10,6 +10,8 @@ class GuruDevError(Exception):
 
     linha = None
     arquivo = None
+    # Falso so no estouro de recursao, que `tentar`/`capturar` nao capturam.
+    capturavel = True
 
     def onde(self) -> str:
         """Texto como "prog.guru, linha 3", ou vazio se nao ha localizacao."""
@@ -24,6 +26,14 @@ class GuruDevError(Exception):
         """Mensagem precedida de arquivo e linha, quando conhecidos."""
         onde = self.onde()
         return f"{onde}: {self}" if onde else str(self)
+
+
+def estouro_de_recursao(mensagem="profundidade maxima de recursao excedida"):
+    """Erro de recursao ou de pilha esgotada: encerra o programa mesmo dentro
+    de `tentar`, porque o estado do interpretador nao e mais confiavel."""
+    erro = GuruDevError(mensagem)
+    erro.capturavel = False
+    return erro
 
 
 class SaidaPrograma(BaseException):

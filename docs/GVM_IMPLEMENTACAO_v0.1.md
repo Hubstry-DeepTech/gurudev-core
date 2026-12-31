@@ -29,7 +29,7 @@ gurudev executar [--sem-arquivos] [--raiz-arquivos=PASTA] [--max-recursao=N]
 
 ## O que a GVM v0.1 executa
 
-Literais, variáveis e `constante`, operadores, `se`/`senao_se`/`senao`, `enquanto`, `para`, para-cada, `break`, `continue`, funções (com valor padrão, funções como valor e funções aninhadas), `retorna`, listas, objetos, métodos nativos de texto, lista e objeto, funções nativas (inclusive arquivos, `args()` e `sair()`), blocos `[bloco]` com coordenada e `serie`.
+Literais, variáveis e `constante`, operadores, atribuição composta (`+=`, `-=`, `*=`, `/=`), `se`/`senao_se`/`senao`, `enquanto`, `para`, para-cada, `break`, `continue`, funções (com valor padrão, funções como valor e funções aninhadas), `retorna`, listas, objetos, métodos nativos de texto, lista e objeto, funções nativas (inclusive arquivos, `args()` e `sair()`), blocos `[bloco]` com coordenada e `serie`.
 
 ## O que o compilador recusa
 
@@ -37,6 +37,7 @@ Literais, variáveis e `constante`, operadores, `se`/`senao_se`/`senao`, `enquan
 |---|---|---|
 | `classe`, `super` | `classe nao e suportado pela maquina virtual v0.1` | Fora do escopo da v0.1 |
 | `importar` | `importar nao e suportado pela maquina virtual v0.1` | Decisão 13 do autor |
+| `tentar`/`capturar` | `tentar/capturar nao e suportado pela maquina virtual v0.1` | Tratar erro na GVM depende do mesmo mecanismo da compensação, ainda reservado |
 | Bloco de compensação | `COMPENSATE esta reservado` | Decisão 5 do autor |
 | `paralelo` | `PARALLELIZE esta reservado` | O interpretador executa em série; a GVM não fixa essa semântica |
 | Subescrita, `em`, bloco plástico, modulação | `... nao e suportado pela maquina virtual v0.1` | Fora do escopo da v0.1 |
@@ -145,6 +146,20 @@ Máquina de pilha. Da especificação `GuruInstructionSet v0.1.1`, a GVM v0.1 us
 | `TAG` | coordenada | | Registra a entrada num `[bloco]` com essa coordenada |
 
 `TAG` só conta visitas (`gurudev executar --rastro`). A coordenada nunca muda o resultado do programa.
+
+### Atribuição composta sem opcode novo
+
+`x += v` em variável é compilado exatamente como `x = x + v`. Em item e em atributo, o alvo é usado duas vezes (na leitura e na gravação) e precisa ser avaliado uma só. Como não há instrução para duplicar o topo da pilha, o compilador guarda o alvo e o índice em variáveis temporárias de um escopo aberto só para a instrução:
+
+```text
+a[i] += v      CHECK_CONST a; PUSH_SCOPE; <a>; DECLARE @alvo; <i>; DECLARE @indice;
+               LOAD_VAR @alvo; LOAD_VAR @indice; CHECK_INDEX;
+               LOAD_VAR @alvo; LOAD_VAR @indice; GET_INDEX; <v>; ADD; SET_INDEX; POP_SCOPE
+o.nome += v    CHECK_CONST o; PUSH_SCOPE; <o>; DECLARE @alvo;
+               LOAD_VAR @alvo; LOAD_VAR @alvo; GET_PROP nome; <v>; ADD; SET_PROP nome; POP_SCOPE
+```
+
+`@` não existe em nomes da linguagem: o programa não consegue escrever nem ler `@alvo` e `@indice`. O formato `.gurub` e a máquina virtual não mudaram.
 
 ## Comportamento em relação ao interpretador
 
