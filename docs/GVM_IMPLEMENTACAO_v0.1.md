@@ -1,6 +1,6 @@
 # GVM v0.1: compilador, arquivo `.gurub` e máquina virtual
 
-Este documento descreve o que está **implementado** na versão 1.0 candidata. As especificações `GURU_COMPILER_SPECIFICATION.md`, `GURUBYTE_v0.1.1.md`, `GURU_INSTRUCTION_SETv01.md` e `GVM_v.0.1.1.md` continuam como desenho de referência; onde a implementação acrescenta ou deixa de fora algo, está dito aqui.
+Este documento descreve o que está **implementado** na versão 1.2.0 da linguagem. A GVM v0.1 e o formato GuruByte têm numeração própria. O interpretador (`gurudev run`) é o runtime completo; a GVM executa o subconjunto descrito abaixo. As especificações `GURU_COMPILER_SPECIFICATION.md`, `GURUBYTE_v0.1.1.md`, `GURU_INSTRUCTION_SETv01.md` e `GVM_v.0.1.1.md` continuam como desenho de referência; onde a implementação acrescenta ou deixa de fora algo, está dito aqui.
 
 ## Caminho de um programa
 
@@ -40,10 +40,14 @@ Literais, variáveis e `constante`, operadores, atribuição composta (`+=`, `-=
 | `tentar`/`capturar` | `tentar/capturar nao e suportado pela maquina virtual v0.1` | Tratar erro na GVM depende do mesmo mecanismo da compensação, ainda reservado |
 | Bloco de compensação | `COMPENSATE esta reservado` | Decisão 5 do autor |
 | `paralelo` | `PARALLELIZE esta reservado` | O interpretador executa em série; a GVM não fixa essa semântica |
-| Subescrita, `em`, bloco plástico, modulação | `... nao e suportado pela maquina virtual v0.1` | Fora do escopo da v0.1 |
+| Subescrita em outra linguagem, `em linguagem { ... }` | `... nao e suportado pela maquina virtual v0.1` | Fora do escopo da v0.1 |
+| Chamada com mais de 255 argumentos, função com mais de 255 parâmetros, lista literal com mais de 65535 itens, texto literal com mais de 1000000 de caracteres | `... nao e suportado pela maquina virtual v0.1` | Limites do formato |
 | Coordenada fora dos eixos | `clave="banana" esta fora do eixo j ...` | Decisão 3 do autor |
 
-Toda recusa cita `linha N`. Nenhuma construção recusada é traduzida para algo de resultado diferente.
+As recusas da tabela citam `linha N`. Nenhuma construção recusada é traduzida para algo de resultado diferente.
+
+- Programa grande demais para o formato é recusado sem a linha, com `programa compilado invalido: ...`, `programa aninhado demais para o compilador` ou `compilar: ...`: mais de 20000 blocos, mais de 100000 constantes, mais de 2000000 de instruções, mais de 256 para-cada aninhados, expressão aninhada demais, ou `.gurub` acima de 16 MiB.
+- `gurudev/compilador.py` também tem recusa para bloco plástico e para modulação. A gramática desta versão não tem sintaxe para eles, e nenhum programa chega a essa recusa.
 
 ## Arquivo `.gurub`
 

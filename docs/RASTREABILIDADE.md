@@ -1,6 +1,6 @@
 # Rastreabilidade: do WHITEPAPER e da GuruMatrix ao código
 
-Este documento diz, para cada conceito do [WHITEPAPER](WHITEPAPER.md) e da [GuruMatrix 5D](GURU_MATRIX5D.md), o que existe no código da versão 1.0 candidata.
+Este documento diz, para cada conceito do [WHITEPAPER](WHITEPAPER.md) e da [GuruMatrix 5D](GURU_MATRIX5D.md), o que existe no código da versão 1.2.0.
 
 - **IMPLEMENTADO:** há código e teste. A coluna "Onde" traz arquivo e linha; a coluna "Teste" traz o teste que exercita.
 - **PARCIAL:** existe uma parte; a observação diz qual parte falta.

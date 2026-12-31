@@ -2,9 +2,9 @@
 
 A versão é definida em `pyproject.toml`.
 
-## 1.2.0 — em preparação
+## 1.2.0
 
-Ainda sem número novo em `pyproject.toml`: a versão muda no fechamento.
+A GVM v0.1 e o formato GuruByte (`.gurub`) continuam com numeração própria.
 
 ### Atenção: o que muda em programas existentes
 
@@ -26,6 +26,19 @@ Ainda sem número novo em `pyproject.toml`: a versão muda no fechamento.
 - **`ler_entrada_toda()`:** devolve o que resta da entrada padrão. No fim da entrada, devolve texto vazio. O limite é de 64 MiB; acima disso, ou com byte inválido na codificação da entrada, erro da linguagem.
 - As cinco funções dão o mesmo resultado no interpretador e na GVM. Os erros delas são erros da linguagem, capturáveis por `tentar`/`capturar`; defeito interno dentro delas não é capturado.
 
+### Pacote
+
+- A versão em `pyproject.toml` passa a `1.2.0`. O classificador continua `Development Status :: 4 - Beta`.
+- A licença é declarada no formato novo: `license = "BUSL-1.1"` e `license-files = ["LICENSE"]`, com `setuptools>=77.0.3`. O arquivo `LICENSE` não mudou e entra no wheel e no pacote de código-fonte. O aviso de formato antigo do setuptools deixa de aparecer.
+
+### Documentação
+
+- `docs/SINTAXE.md` e `docs/SINTAXE_EN.md` foram reescritos a partir do que o código faz. Saíram `VOC.ler()`, `Math.abs()`, `Texto.tamanho()`, `func` e `var`, que não existem, e a afirmação de que `escrever` e `Math` são nomes reservados. Os exemplos novos são executados por `tests/test_documentos.py`.
+- A referência ganhou a seção [Limites de segurança](docs/REFERENCIA_LINGUAGEM.md#limites-de-segurança), conferida no código: o interpretador não isola o programa do computador; que arquivos o programa alcança em cada forma de execução; o que a subescrita Python permite; e os limites de tamanho.
+- `#sem:` está descrito como é: só anotação, sem verificação e sem garantia de pureza.
+- A referência, o guia, o README e o documento da GVM dizem que o interpretador é o runtime completo e que a GVM executa um subconjunto, com a lista do que o compilador recusa.
+- Os documentos deixam de chamar a versão de candidata.
+
 ### Exemplos
 
 - Em `examples/uso_geral/`: `piso(a / b)` deu lugar a `div_inteira`; os formatadores `dinheiro` e `reais` passaram a usar `formatar_numero`, mantendo o arredondamento para centavos que já faziam; e 30 atribuições do tipo `x = x + valor` viraram atribuição composta. A saída é a mesma, byte a byte. As funções de teste de dígitos dos exemplos não mudaram.
@@ -38,6 +51,7 @@ Ainda sem número novo em `pyproject.toml`: a versão muda no fechamento.
 - O comparador diferencial (`diferencial/comparar.py`) passou a comparar também a saída de erro e aceita texto de entrada padrão por caso.
 - Nos testes dos documentos, os comandos de console aceitam `< arquivo` e `2> arquivo`, e rodam sem entrada padrão quando não há `<`.
 - No Assistente, testes novos conferem que a saída de erro tem os mesmos limites da saída padrão e que `ler_entrada_toda()` não deixa o programa esperando.
+- `tests/test_documentos.py` passa a executar também os exemplos de `docs/SINTAXE.md` e de `docs/SINTAXE_EN.md`, e confere que a versão em inglês traz os mesmos programas e comandos.
 
 ## 1.2.0rc1 — candidata a lançamento
 

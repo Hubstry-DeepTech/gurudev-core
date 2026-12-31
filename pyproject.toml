@@ -1,13 +1,14 @@
 [build-system]
-requires = ["setuptools>=68.0", "wheel"]
+requires = ["setuptools>=77.0.3", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "gurudev-core"
-version = "1.2.0rc1"
+version = "1.2.0"
 description = "GuruDev — Linguagem Ontológica de Programação"
 readme = "README.md"
-license = {text = "Business Source License 1.1"}
+license = "BUSL-1.1"
+license-files = ["LICENSE"]
 authors = [
     {name = "Guilherme Gonçalves Machado", email = "guilhermemachado.ceo@hubstry.dev"}
 ]

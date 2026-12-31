@@ -151,9 +151,9 @@ GuruDev foi projetada com foco em quatro verticais estratégicas:
 
 ---
 
-## Estado Atual do Projeto (versão 1.2.0rc1, dezembro de 2026)
+## Estado Atual do Projeto (versão 1.2.0, dezembro de 2026)
 
-A `1.2.0rc1` é candidata a lançamento (*release candidate*): está completa para esta versão e em teste. A GVM v0.1 e o formato GuruByte têm numeração própria. As mudanças que podem afetar programas existentes estão na [lista de mudanças](CHANGELOG.md).
+Esta é a versão `1.2.0` da linguagem. A GVM v0.1 e o formato GuruByte têm numeração própria. As mudanças que podem afetar programas existentes estão na [lista de mudanças](CHANGELOG.md).
 
 **Para aprender e consultar:** [guia de início](docs/GUIA_INICIO.md) · [referência da linguagem](docs/REFERENCIA_LINGUAGEM.md) · [rastreabilidade](docs/RASTREABILIDADE.md), que mostra o que está implementado, parcial ou só documentado · [GVM v0.1](docs/GVM_IMPLEMENTACAO_v0.1.md)
 
@@ -162,12 +162,12 @@ A `1.2.0rc1` é candidata a lançamento (*release candidate*): está completa pa
 - **Testes automatizados** (pytest) — unitários e de execução de todos os exemplos (`tests/test_examples.py`)
 - **Lexer (PLY)** — máquina de estados com 9+ estados léxicos dedicados
 - **Parser (PLY)** — gramática completa incluindo blocos ontológicos
-- **Interpretador** — tree-walker com motor ontológico ativo
+- **Interpretador** — tree-walker com motor ontológico ativo. É o runtime completo: executa a linguagem inteira
 - **Linha de comando** — `gurudev run`, `check` (confere sem executar), `matriz` (mostra a classificação), `compilar`, `executar`, `repl` e `test`
 - **Programas em vários arquivos** — `importar "caminho.guru" como nome;`, com nomes isolados por módulo
 - **Arquivos, argumentos e saída** — `ler_arquivo()`, `escrever_arquivo()`, `anexar_arquivo()`, `arquivo_existe()`, `args()` e `sair()`
 - **GuruMatrix** — módulo próprio com cinco eixos (relação, categoria, nível, tempo e linguagem), consulta por célula e por plano. Classifica o código e não altera o resultado do programa
-- **Compilador e GVM v0.1** — `gurudev compilar` gera um arquivo `.gurub`, e a máquina virtual o executa. Cobre um subconjunto da linguagem: classes, `importar`, `tentar`/`capturar`, compensação e subescritas ainda só rodam no interpretador
+- **Compilador e GVM v0.1** — `gurudev compilar` gera um arquivo `.gurub`, e a máquina virtual o executa. A GVM executa um subconjunto da linguagem: classes, `super`, `importar`, `tentar`/`capturar`, compensação, `paralelo`, subescritas e `em` só rodam no interpretador, e o compilador os recusa com a linha
 - **Funções nativas** — `escrever()`, `imprimir()`, `tipo_de()`, `hash()`, `tamanho()`, `converter_int()`, `converter_float()`, `converter_string()`, `converter_bool()`, `ler_entrada()`, `para_json()`, `de_json()`, `randint()`, `raiz()`, `absoluto()`, `arredondar()`, `teto()`, `piso()`, `seno()`, `cosseno()`, `tangente()`, `logaritmo()`, `potencia()`, `maximo()`, `minimo()`
 - **Biblioteca da 1.2.0** — `div_inteira()` (divisão inteira exata, só com `Int`), `formatar_numero()` (casas decimais fixas; não serve para cálculo contábil), `eh_numero()` (teste de texto numérico), `escrever_erro()` (saída de erro) e `ler_entrada_toda()` (entrada até o fim)
 - **Métodos String** — `tamanho()`, `maiusculo()`, `minusculo()`, `dividir()`, `substring()`, `trim()`, `contem()`, `substituir()`, `indice()`, `repetir()`, `vazio()`, `maiusculo_primeiro()`, `minusculo_primeiro()`, `inverter()`, `comeca_com()`, `termina_com()`, `ultimo_indice()`
@@ -235,6 +235,8 @@ funcao registrar_log(String msg) {
 }
 ```
 
+`#sem:` é só uma anotação para quem lê o código. Ela não é verificada e não garante pureza: uma função anotada com `#sem: puro` pode ter efeitos, sem erro e sem aviso. Veja a [referência](docs/REFERENCIA_LINGUAGEM.md#anotação-sem).
+
 ### Casos Gramaticais como Natureza da Relação (Wilmet)
 
 ```gurudev
@@ -264,6 +266,8 @@ gurudev compilar examples/fluxo.guru
 gurudev executar examples/fluxo.gurub
 python -m pytest tests/ -v
 ```
+
+O interpretador não isola o programa do computador: um programa executado por `gurudev run` pode ler e gravar os arquivos que o usuário pode ler e gravar, e a subescrita Python, quando ligada, executa Python sem restrição. Os limites estão reunidos em [Limites de segurança](docs/REFERENCIA_LINGUAGEM.md#limites-de-segurança).
 
 ---
 

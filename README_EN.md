@@ -99,16 +99,17 @@ python -m pytest tests/ -v
 
 ---
 
-## Features (v1.2.0rc1)
+## Features (v1.2.0)
 
-`1.2.0rc1` is a release candidate. GVM v0.1 and the GuruByte format are versioned separately. Changes that may affect existing programs are listed in the [changelog](CHANGELOG.md) (in Portuguese), as are the [getting-started guide](docs/GUIA_INICIO.md), the [language reference](docs/REFERENCIA_LINGUAGEM.md) and the [traceability table](docs/RASTREABILIDADE.md), which shows what is implemented, partial or only documented.
+This is version `1.2.0` of the language. GVM v0.1 and the GuruByte format are versioned separately. Changes that may affect existing programs are listed in the [changelog](CHANGELOG.md) (in Portuguese), as are the [getting-started guide](docs/GUIA_INICIO.md), the [language reference](docs/REFERENCIA_LINGUAGEM.md) and the [traceability table](docs/RASTREABILIDADE.md), which shows what is implemented, partial or only documented.
 
 ### Tools
 - **Command line**: `gurudev run`, `check` (checks without running), `matriz` (shows the GuruMatrix classification), `compilar`, `executar`, `repl`, `test`
 - **Modules**: `importar "path.guru" como name;`
 - **Files, arguments and exit code**: `ler_arquivo()`, `escrever_arquivo()`, `anexar_arquivo()`, `arquivo_existe()`, `args()`, `sair()`
 - **GuruMatrix**: five axes that classify code without changing program results
-- **Compiler and GVM v0.1**: `compilar` produces a `.gurub` file and `executar` runs it on the virtual machine. It covers a subset of the language: classes, modules, `tentar`/`capturar`, error compensation and subscripts still run only in the interpreter
+- **Interpreter**: `gurudev run` is the complete runtime and executes the whole language. It does not isolate the program from the computer: see [security limits](docs/REFERENCIA_LINGUAGEM.md#limites-de-segurança) (in Portuguese)
+- **Compiler and GVM v0.1**: `compilar` produces a `.gurub` file and `executar` runs it on the virtual machine. The GVM runs a subset of the language: classes, `super`, modules (`importar`), `tentar`/`capturar`, error compensation, `paralelo`, subscripts and `em` run only in the interpreter, and the compiler rejects them with the line number
 
 ### Language
 - **Types**: Int, Float, String, Bool, Void, Array, Object, Funcao, and user classes. Multimodal types (Formula, Temporal, Imagem, Audio, Video, Tabela, Grafo) are documented but not implemented
@@ -129,7 +130,7 @@ python -m pytest tests/ -v
 - Required and optional parameters with default values (Tesniere's valence)
 - Return type with arrow: `-> Int`, `-> String`, etc.
 - Return: `return` / `retorna`
-- Semantic annotation (Buhler): `#sem: puro`, `#sem: efeito`, `#sem: expressao`
+- Semantic annotation (Buhler): `#sem: puro`, `#sem: efeito`, `#sem: expressao`. It is an annotation only: it is not checked and does not guarantee purity
 - Built-in functions: `escrever()`, `tipo_de()`, `tamanho()`, `hash_guru()`, `converter_int()`, etc.
 
 ### Classes and Objects

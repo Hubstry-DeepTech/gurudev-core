@@ -1,6 +1,6 @@
 # Guia de início da GuruDev
 
-Este guia leva do primeiro programa até os recursos da versão 1.0 candidata: funções, listas, objetos, classes, módulos, arquivos, argumentos, código de saída, GuruMatrix e a máquina virtual.
+Este guia leva do primeiro programa até os recursos da versão 1.2.0: funções, listas, objetos, classes, módulos, arquivos, argumentos, código de saída, GuruMatrix e a máquina virtual.
 
 Todos os programas e comandos deste guia são executados por `tests/test_documentos.py`. A saída mostrada é a saída real. O que não é executado pelo teste aparece em texto corrido, não em bloco de código.
 
@@ -474,7 +474,7 @@ Rastro da GuruMatrix (indices a partir de 1; '-' e ausente):
   C0001 GuruMatrix[4][2][7][3][2] linha 1: 1 visita(s)
 ```
 
-A GVM v0.1 não executa classes nem `importar`. O compilador recusa esses programas com a linha, em vez de gerar algo de resultado diferente:
+O interpretador (`gurudev run`) executa a linguagem inteira. A GVM v0.1 executa um subconjunto: não executa classes, `importar`, `tentar`/`capturar`, compensação, `paralelo` nem subescritas. A lista completa está na [referência](REFERENCIA_LINGUAGEM.md#máquina-virtual-gvm-v01). O compilador recusa esses programas com a linha, em vez de gerar algo de resultado diferente:
 
 ```console
 $ gurudev compilar areas.guru
