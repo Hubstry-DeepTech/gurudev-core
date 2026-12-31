@@ -53,6 +53,7 @@ As propostas estão no mesmo documento. As horas são estimativas sem medição 
 - As funções nativas anteriores à 1.2.0 ainda apresentam falha interna do Python (`TypeError`, `ValueError`) como `argumento invalido`, que `capturar` captura. Só `div_inteira`, `formatar_numero`, `eh_numero`, `escrever_erro` e `ler_entrada_toda` deixam o defeito interno passar sem captura.
 - Na GVM, defeito interno numa função nativa vira o erro da linguagem `falha interna da maquina virtual`; no interpretador, segue como exceção do Python.
 - `ler_entrada()` sem entrada padrão no processo dá erro interno, e não erro da linguagem; `ler_entrada_toda()` devolve texto vazio.
+- `ler_entrada()` aceita byte inválido em UTF-8 sem acusar erro, quando o Python abre a entrada com `surrogateescape` (o comum em Linux); `ler_entrada_toda()` recusa.
 - Não há leitura da entrada em bytes nem escolha de codificação: `ler_entrada_toda()` usa a codificação da entrada padrão do Python e, no Windows, recebe `\r\n` como `\n`.
 - `formatar_numero` não tem separador de milhar nem vírgula decimal, e `eh_numero` não informa se o texto é inteiro ou decimal.
 - Os programas de `examples/` fora de `uso_geral/` não usam as construções e funções da 1.2.0.

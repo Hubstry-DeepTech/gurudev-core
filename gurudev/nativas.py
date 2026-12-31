@@ -322,27 +322,34 @@ class Builtins:
         entrada = sys.stdin
         if entrada is None:
             return ""
+        fora_da_codificacao = (
+            "ler_entrada_toda(): a entrada nao esta na codificacao esperada"
+        )
         partes, total = [], 0
-        try:
-            while True:
+        while True:
+            # so a leitura: defeito no resto do laco nao e falha de leitura
+            try:
                 pedaco = entrada.read(_BLOCO_ENTRADA)
-                if not pedaco:
-                    break
-                total += len(pedaco.encode("utf-8", "replace"))
-                if total > MAX_BYTES_ENTRADA:
-                    raise GuruDevError(
-                        f"ler_entrada_toda(): a entrada passa de "
-                        f"{MAX_BYTES_ENTRADA} bytes"
-                    )
-                partes.append(pedaco)
-        except UnicodeDecodeError:
-            raise GuruDevError(
-                "ler_entrada_toda(): a entrada nao esta na codificacao esperada"
-            ) from None
-        except (OSError, ValueError):
-            raise GuruDevError(
-                "ler_entrada_toda(): nao foi possivel ler a entrada"
-            ) from None
+            except UnicodeDecodeError:
+                raise GuruDevError(fora_da_codificacao) from None
+            except (OSError, ValueError):
+                raise GuruDevError(
+                    "ler_entrada_toda(): nao foi possivel ler a entrada"
+                ) from None
+            if not pedaco:
+                break
+            # O Python pode entregar byte invalido como substituto isolado
+            # (surrogateescape), sem acusar erro na leitura; a codificacao
+            # estrita o recusa aqui.
+            try:
+                total += len(pedaco.encode("utf-8"))
+            except UnicodeEncodeError:
+                raise GuruDevError(fora_da_codificacao) from None
+            if total > MAX_BYTES_ENTRADA:
+                raise GuruDevError(
+                    f"ler_entrada_toda(): a entrada passa de {MAX_BYTES_ENTRADA} bytes"
+                )
+            partes.append(pedaco)
         return "".join(partes)
 
     @staticmethod

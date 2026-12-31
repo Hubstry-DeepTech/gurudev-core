@@ -29,7 +29,7 @@ Documentação oficial dos objetos, métodos e funções nativas da linguagem Gu
 | `formatar_numero(n, casas)` | Texto com casas decimais fixas, de 0 a 20: `formatar_numero(12.5, 2)` é `"12.50"` | Segue o arredondamento do `.2f` do Python: `2.675` vira `"2.67"`. Não serve para cálculo contábil |
 | `eh_numero(texto)` | Verdadeiro se o texto tem sinal opcional, algarismos e, se houver ponto, algarismos dos dois lados | Todo texto aceito é aceito por `converter_float`. Não aceita espaços, vírgula decimal nem notação com expoente |
 | `escrever_erro(...)` | Escreve na saída de erro, com a mesma formatação de `escrever` | Esvazia antes a saída padrão: quando as duas vão para o mesmo destino, a ordem do programa é mantida |
-| `ler_entrada_toda()` | Devolve o que resta da entrada padrão; texto vazio no fim da entrada | Limite de 64 MiB; acima disso, erro |
+| `ler_entrada_toda()` | Devolve o que resta da entrada padrão; texto vazio no fim da entrada | Limite de 64 MiB; acima disso, ou com byte inválido na codificação da entrada, erro |
 
 Os erros dessas funções são erros da linguagem e podem ser tratados com `tentar` e `capturar`. Esses cinco nomes não são reservados: função ou variável do programa com o mesmo nome continua valendo.
 

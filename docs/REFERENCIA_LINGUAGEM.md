@@ -894,6 +894,7 @@ linha 1
 - No fim da entrada, ou sem entrada, devolve texto vazio. `ler_entrada()`, na mesma situação, é erro.
 - Depois de `ler_entrada()`, devolve o que vem depois da linha já lida.
 - O limite é de 64 MiB (67108864 bytes em UTF-8). Entrada maior é erro.
+- Byte inválido na codificação da entrada padrão é erro. Em Linux e macOS, a codificação costuma ser UTF-8; no Windows, com a entrada vinda de arquivo ou de outro programa, pode ser a do sistema.
 - Em Linux e macOS, as quebras de linha chegam como estão. No Windows, o Python entrega `\r\n` como `\n`.
 - Num terminal, a função espera o sinal de fim de entrada: Ctrl+D, ou Ctrl+Z e Enter no Windows.
 - Quando a saída padrão e a saída de erro vão para o mesmo destino, as linhas aparecem na ordem em que o programa as escreveu: `escrever_erro` esvazia antes a saída padrão.

@@ -365,6 +365,30 @@ def test_falha_de_leitura_da_entrada_e_erro_da_linguagem(falha, mensagem, monkey
         Interpreter().interpretar(parse("ler_entrada_toda();"))
 
 
+class _TextoComDefeito(str):
+    def encode(self, *args, **kwargs):
+        raise ValueError("defeito simulado")
+
+
+class _EntradaDeTextoComDefeito:
+    def read(self, quantidade=-1):
+        return _TextoComDefeito("abc")
+
+
+def test_defeito_depois_da_leitura_nao_vira_falha_de_leitura(monkeypatch):
+    monkeypatch.setattr(sys, "stdin", _EntradaDeTextoComDefeito())
+    programa = (
+        "tentar { ler_entrada_toda(); }\n"
+        'capturar (erro) { escrever("capturou", erro.mensagem); }\n'
+    )
+    saida = io.StringIO()
+    with contextlib.redirect_stdout(saida):
+        with pytest.raises(ValueError, match="defeito simulado") as falha:
+            Interpreter().interpretar(parse(programa))
+    assert not isinstance(falha.value, GuruDevError)
+    assert saida.getvalue() == ""
+
+
 # ---------------------------------------------------------------- formatar_numero
 
 
@@ -878,6 +902,79 @@ def test_cli_entrega_a_entrada_inteira_em_utf8(tmp_path):
     r = _cli("run", str(programa), entrada=texto, cwd=str(tmp_path))
     assert (r.returncode, r.stdout) == (0, f"{len(texto)}\n")
     assert (tmp_path / "copia.txt").read_bytes() == texto.encode("utf-8")
+
+
+def _cli_em_bytes(motor, programa, entrada, modo):
+    """Roda com bytes reais na entrada; modo e a variavel que a configura."""
+    if motor == "executar":
+        assert _cli("compilar", str(programa)).returncode == 0
+        programa = programa.with_suffix(".gurub")
+    ambiente = {
+        k: v
+        for k, v in os.environ.items()
+        if k not in ("PYTHONIOENCODING", "PYTHONUTF8")
+    }
+    r = subprocess.run(
+        [sys.executable, "-m", "gurudev.cli", motor, str(programa)],
+        cwd=RAIZ,
+        input=entrada,
+        capture_output=True,
+        timeout=120,
+        env={**ambiente, "PYTHONPATH": RAIZ, **modo},
+    )
+    return r.returncode, r.stdout.decode("utf-8").replace("\r\n", "\n")
+
+
+MODOS_DA_ENTRADA = [
+    {"PYTHONUTF8": "1"},  # surrogateescape, como o padrao no Linux
+    {"PYTHONIOENCODING": "utf-8:surrogateescape"},
+    {"PYTHONIOENCODING": "utf-8:strict"},
+]
+
+
+@pytest.mark.parametrize("motor", ["run", "executar"])
+@pytest.mark.parametrize("modo", MODOS_DA_ENTRADA)
+@pytest.mark.parametrize(
+    "entrada",
+    [b"\xff", b"abc\xffdef", "ação".encode("latin-1"), b"fim cortado \xc3"],
+)
+def test_cli_recusa_entrada_invalida_em_utf8(entrada, modo, motor, tmp_path):
+    programa = tmp_path / "bytes.guru"
+    programa.write_text(
+        "String t = ler_entrada_toda();\nescrever(tamanho(t));\n", encoding="utf-8"
+    )
+    codigo, saida = _cli_em_bytes(motor, programa, entrada, modo)
+    assert codigo == 1
+    assert "ler_entrada_toda(): a entrada nao esta na codificacao esperada" in saida
+    assert "linha 1" in saida
+
+
+@pytest.mark.parametrize("modo", MODOS_DA_ENTRADA)
+def test_cli_entrada_invalida_e_erro_capturavel(modo, tmp_path):
+    programa = tmp_path / "bytes.guru"
+    programa.write_text(
+        "tentar { ler_entrada_toda(); }\n"
+        'capturar (erro) { escrever("capturou:", erro.mensagem); }\n',
+        encoding="utf-8",
+    )
+    assert _cli_em_bytes("run", programa, b"a\xffb", modo) == (
+        0,
+        "capturou: ler_entrada_toda(): a entrada nao esta na codificacao esperada\n",
+    )
+
+
+@pytest.mark.parametrize("motor", ["run", "executar"])
+@pytest.mark.parametrize("modo", MODOS_DA_ENTRADA)
+def test_cli_entrada_valida_em_bytes_depois_de_ler_entrada(modo, motor, tmp_path):
+    programa = tmp_path / "bytes.guru"
+    programa.write_text(
+        "String a = ler_entrada();\n"
+        "String t = ler_entrada_toda();\n"
+        "escrever(tamanho(a), tamanho(t));\n",
+        encoding="utf-8",
+    )
+    entrada = "ação\n日本 😀 fim".encode("utf-8")
+    assert _cli_em_bytes(motor, programa, entrada, modo) == (0, "4 8\n")
 
 
 def test_cli_erro_de_div_inteira_traz_arquivo_e_linha(tmp_path):

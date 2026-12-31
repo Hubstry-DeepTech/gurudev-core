@@ -23,7 +23,7 @@ Ainda sem número novo em `pyproject.toml`: a versão muda no fechamento.
 - **`formatar_numero(n, casas)`:** texto com casas decimais fixas, de 0 a 20. `Float` segue o arredondamento do `.2f` do Python (`2.675` vira `"2.67"`), e por isso a função não serve para cálculo contábil. `Int` é escrito exato.
 - **`eh_numero(texto)`:** teste de texto numérico. Aceita sinal opcional, algarismos de 0 a 9 e ponto com algarismos dos dois lados. Tudo o que aceita é aceito por `converter_float`. Não aceita espaços, vírgula decimal nem notação com expoente.
 - **`escrever_erro(...)`:** escreve na saída de erro, com a mesma formatação de `escrever`. Quando as duas saídas vão para o mesmo destino, a ordem do programa é mantida.
-- **`ler_entrada_toda()`:** devolve o que resta da entrada padrão. No fim da entrada, devolve texto vazio. O limite é de 64 MiB; acima disso, erro da linguagem.
+- **`ler_entrada_toda()`:** devolve o que resta da entrada padrão. No fim da entrada, devolve texto vazio. O limite é de 64 MiB; acima disso, ou com byte inválido na codificação da entrada, erro da linguagem.
 - As cinco funções dão o mesmo resultado no interpretador e na GVM. Os erros delas são erros da linguagem, capturáveis por `tentar`/`capturar`; defeito interno dentro delas não é capturado.
 
 ### Exemplos
