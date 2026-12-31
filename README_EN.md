@@ -108,12 +108,14 @@ python -m pytest tests/ -v
 - **Modules**: `importar "path.guru" como name;`
 - **Files, arguments and exit code**: `ler_arquivo()`, `escrever_arquivo()`, `anexar_arquivo()`, `arquivo_existe()`, `args()`, `sair()`
 - **GuruMatrix**: five axes that classify code without changing program results
-- **Compiler and GVM v0.1**: `compilar` produces a `.gurub` file and `executar` runs it on the virtual machine. It covers a subset of the language: classes, modules, error compensation and subscripts still run only in the interpreter
+- **Compiler and GVM v0.1**: `compilar` produces a `.gurub` file and `executar` runs it on the virtual machine. It covers a subset of the language: classes, modules, `tentar`/`capturar`, error compensation and subscripts still run only in the interpreter
 
 ### Language
 - **Types**: Int, Float, String, Bool, Void, Array, Object, Funcao, and user classes. Multimodal types (Formula, Temporal, Imagem, Audio, Video, Tabela, Grafo) are documented but not implemented
 - **Grammatical cases**: NOM, VOC, ACU, DAT, GEN, INS, LOC, ABL
 - **Bilingual aliases**: `se`/`if`, `senao`/`else`, `enquanto`/`while`, `para`/`for`, `retorna`/`return`
+- **Compound assignment**: `+=`, `-=`, `*=` and `/=` on variables, list items, object keys and attributes; the target is evaluated once
+- **Error handling**: `tentar { ... } capturar (erro) { ... }` (try/catch) catches language errors and exposes `erro.mensagem`, `erro.linha` and `erro.arquivo`; it does not catch `sair()` or recursion overflow, and it does not undo changes made before the error
 
 ### Control Flow
 - **se / senao_se / senao** (if / elif / else) with unlimited elif chaining

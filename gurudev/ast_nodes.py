@@ -228,6 +228,20 @@ class AtribuicaoIndice(Node):
 
 
 @dataclass
+class AtribuicaoComposta(Node):
+    """Ex: a[0] += valor; obj["chave"] -= valor; this.total *= valor;
+
+    alvo e um AcessoIndice ou um AcessoPropriedade, avaliado uma so vez.
+    Em variavel simples (x += valor) o parser gera a Atribuicao equivalente
+    a x = x + valor, e este no nao e usado.
+    """
+
+    alvo: Optional[Node] = None
+    operador: str = ""
+    valor: Optional[Node] = None
+
+
+@dataclass
 class Retorno(Node):
     """Ex: return valor; / retorna valor;"""
 
@@ -296,6 +310,15 @@ class Enquanto(Node):
 
     condicao: Optional[Node] = None
     corpo: List[Node] = field(default_factory=list)
+
+
+@dataclass
+class Tentar(Node):
+    """tentar { ... } capturar (erro) { ... }"""
+
+    corpo: List[Node] = field(default_factory=list)
+    variavel: str = ""
+    captura: List[Node] = field(default_factory=list)
 
 
 # ============================================================

@@ -19,6 +19,7 @@ MOTIVOS_CONHECIDOS = {
     "classe",
     "importar",
     "super",
+    "tentar/capturar",
     "compensacao (COMPENSATE reservado)",
     "paralelo (PARALLELIZE reservado)",
     "subescrita em outra linguagem",

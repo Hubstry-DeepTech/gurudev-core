@@ -153,6 +153,7 @@ tokens = (
     "AND",
     "OR",
     "ARROW",
+    "COMPOUND_ASSIGN",
     "ASSIGN",
     "PLUS",
     "MINUS",
@@ -592,6 +593,12 @@ def t_ARROW(t):
     return t
 
 
+# Atribuicao composta: +=, -=, *= e /=.
+def t_COMPOUND_ASSIGN(t):
+    r"\+=|-=|\*=|/="
+    return t
+
+
 # --- Operadores uni-caractere ---
 t_ASSIGN = r"="
 t_PLUS = r"\+"
@@ -829,6 +836,11 @@ def t_gurudevcode_OR(t):
 
 def t_gurudevcode_ARROW(t):
     r"->"
+    return t
+
+
+def t_gurudevcode_COMPOUND_ASSIGN(t):
+    r"\+=|-=|\*=|/="
     return t
 
 
@@ -1181,6 +1193,11 @@ t_compensacao_PLUS = t_gurudevcode_PLUS
 t_compensacao_MINUS = t_gurudevcode_MINUS
 t_compensacao_MULTIPLY = t_gurudevcode_MULTIPLY
 t_compensacao_DIVIDE = t_gurudevcode_DIVIDE
+
+
+def t_compensacao_COMPOUND_ASSIGN(t):
+    r"\+=|-=|\*=|/="
+    return t
 
 
 def t_compensacao_STRING_LITERAL(t):

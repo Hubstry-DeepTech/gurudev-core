@@ -9,9 +9,9 @@ break, continue, funcoes, retorno, listas, objetos, metodos nativos, blocos
 `[bloco]` (com a coordenada da GuruMatrix) e `serie`.
 
 O que fica fora e recusado aqui, com a linha, e nunca traduzido para algo
-de resultado diferente: classes e `super`, `importar`, compensacao
-(COMPENSATE esta reservado), `paralelo` (PARALLELIZE esta reservado),
-subescritas, `em`, plasticidade e modulacao.
+de resultado diferente: classes e `super`, `importar`, `tentar`/`capturar`,
+compensacao (COMPENSATE esta reservado), `paralelo` (PARALLELIZE esta
+reservado), subescritas, `em`, plasticidade e modulacao.
 
 A ordem de avaliacao e as mensagens de erro seguem o interpretador
 (gurudev/interpreter.py), que e o gabarito.
@@ -54,6 +54,12 @@ def _nao_suportado(o_que, no, detalhe=""):
         f"{o_que} nao e suportado pela maquina virtual v0.1{extra}",
         getattr(no, "lineno", 0),
     )
+
+
+# Variaveis temporarias da atribuicao composta em item e atributo. "@" nao
+# existe em nomes da linguagem: o programa nao consegue escreve-las nem le-las.
+_TEMP_ALVO = "@alvo"
+_TEMP_INDICE = "@indice"
 
 
 def _interno(nome):
@@ -266,6 +272,9 @@ class Compilador:
     def _o_Importacao(self, no):
         raise _nao_suportado("importar", no)
 
+    def _o_Tentar(self, no):
+        raise _nao_suportado("tentar/capturar", no)
+
     def _o_DefinicaoClasse(self, no):
         raise _nao_suportado("classe", no, str(no.nome))
 
@@ -307,6 +316,60 @@ class Compilador:
         self._emitir("CHECK_INDEX")
         self._expressao(no.valor)
         self._emitir("SET_INDEX")
+
+    def _o_AtribuicaoComposta(self, no):
+        """a[i] += v e obj.attr += v com as instrucoes ja existentes.
+
+        O alvo (e o indice) e avaliado uma vez e guardado em variavel
+        temporaria de um escopo proprio, porque e usado duas vezes: na
+        leitura e na gravacao. A ordem e a do interpretador.
+        """
+        destino = no.alvo
+        raiz = _raiz_do_caminho(destino)
+        if raiz is not None:
+            self._emitir("CHECK_CONST", self._k(raiz))
+        operacao = ir.OPCODE_DO_OPERADOR[no.operador]
+        alvo = self._k(_TEMP_ALVO)
+        u = self._u
+        if isinstance(destino, A.AcessoIndice):
+            indice = self._k(_TEMP_INDICE)
+            self._emitir("PUSH_SCOPE")
+            u.escopos += 1
+            self._expressao(destino.alvo)
+            self._emitir("DECLARE", alvo, None, 1, None)
+            self._expressao(destino.indice)
+            self._emitir("DECLARE", indice, None, 1, None)
+            self._emitir("LOAD_VAR", alvo)
+            self._emitir("LOAD_VAR", indice)
+            self._emitir("CHECK_INDEX")
+            self._emitir("LOAD_VAR", alvo)
+            self._emitir("LOAD_VAR", indice)
+            self._emitir("GET_INDEX")
+            self._expressao(no.valor)
+            self._emitir(operacao)
+            self._emitir("SET_INDEX")
+            u.escopos -= 1
+            self._emitir("POP_SCOPE")
+            return
+        nome = destino.propriedade
+        if _interno(nome):
+            self._emitir("RAISE", self._k(_mensagem_nome_interno(nome)))
+            return
+        if _eh_super(destino.objeto):
+            raise _nao_suportado("super", no)
+        self._emitir("PUSH_SCOPE")
+        u.escopos += 1
+        self._objeto(destino.objeto)
+        self._emitir("DECLARE", alvo, None, 1, None)
+        self._emitir("LOAD_VAR", alvo)
+        self._emitir("LOAD_VAR", alvo)
+        self._emitir("GET_PROP", self._k(nome))
+        self._expressao(no.valor)
+        self._emitir(operacao)
+        origem = destino.objeto if isinstance(destino.objeto, str) else None
+        self._emitir("SET_PROP", self._k(nome), self._ks(origem))
+        u.escopos -= 1
+        self._emitir("POP_SCOPE")
 
     def _o_DefinicaoFuncao(self, no):
         unidade = _Unidade(ir.TIPO_FUNCAO)

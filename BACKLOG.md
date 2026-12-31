@@ -12,7 +12,7 @@ O que falta para a 1.0 final:
 2. Limites de segurança documentados num só lugar (DOC-03) e revisão dos demais documentos antigos (DOC-02): `docs/SINTAXE.md`, gramáticas e roadmap. Esforço: 10 h.
 3. Isolamento no nível do sistema operacional para o Assistente (contêiner sem rede, usuário sem privilégio ou equivalente). Até lá, o serviço público não executa código. Esforço: a estimar.
 4. Arquivos de governança (GOV-02) e publicação no PyPI (REL-02).
-5. Defeitos conhecidos, abaixo, que o autor julgar impeditivos. Os de maior efeito no uso real: tratamento de erro no programa, saída de erro separada, divisão inteira e atribuição composta.
+5. Defeitos conhecidos, abaixo, que o autor julgar impeditivos. Os de maior efeito no uso real: saída de erro separada e divisão inteira. Tratamento de erro no programa (`tentar`/`capturar`) e atribuição composta (`+=`, `-=`, `*=`, `/=`) entraram na 1.2.0.
 
 ## Conceitos do WHITEPAPER fora desta versão
 
@@ -23,13 +23,13 @@ A [tabela de rastreabilidade](docs/RASTREABILIDADE.md) traz a situação de cada
 | R1. Relações semânticas operacionais | Só rótulos do eixo j | 40 h + 40 h |
 | R2. Casos NOM, GEN e LOC | Aceitos, sem efeito | 16 h |
 | R3. `paralelo` de verdade | Executa em série | 60 h |
-| R4. Compensação na GVM e tratamento de erro na linguagem | Só no interpretador; `COMPENSATE` reservado | 24 h + 30 h |
+| R4. Compensação e `tentar` na GVM | Só no interpretador; `COMPENSATE` reservado | 24 h; `tentar` sem estimativa |
 | R5. Interoperabilidade com outras linguagens | Só Python, com opção explícita | 40 h por linguagem |
 | R6. Uso do eixo t | Só classificação | 24 h |
 | R7. Tipos multimodais | Só documentados; o nome é recusado com erro | 24 h por tipo; 16 h para mídia |
 | R8. Signo como entidade (axiomas de Peirce) | Só documentado | 80 h |
 | R9. Vetor de significância | Hash dos rótulos; não mede significado | 8 h |
-| R10. GVM além da v0.1 | Sem classes e sem `importar` | 40 h + 24 h |
+| R10. GVM além da v0.1 | Sem classes, sem `importar` e sem `tentar` | 40 h + 24 h |
 
 As propostas estão no mesmo documento. As horas são estimativas sem medição anterior.
 
@@ -42,18 +42,29 @@ As propostas estão no mesmo documento. As horas são estimativas sem medição 
 - No uso embutido, a recursão vai até o limite do Python do hospedeiro (100 por padrão). Só `gurudev run` e `gurudev.pilha.executar_com_pilha` reservam pilha para mais.
 - Tipo de função sem palavra de caso (`Int f(Int a) { }`) não é aceito pela gramática; com `NOM` ou com `funcao ... -> Int`, sim.
 - Lista de classe de módulo como tipo (`geo.Ponto[] lista`) não é aceita.
-- Não há tratamento de erro no programa (tentar/capturar), saída de erro separada (`stderr`) nem leitura da entrada até o fim.
-- Faltas contornadas nos programas de `examples/uso_geral/`: divisão inteira (`piso(a / b)`), atribuição composta (`+=`), formatação de número com casas fixas e teste de texto numérico.
-- No modo interativo, `senao` em linha separada, comentário `/*` em várias linhas e blocos `[bloco]` não funcionam.
+- Não há saída de erro separada (`stderr`) nem leitura da entrada até o fim.
+- `tentar`/`capturar` não tem `finalmente`, e o programa não cria erro próprio. O estouro de recursão não é capturável. Capturar não desfaz o que já foi alterado.
+- A compensação de bloco captura qualquer exceção do Python, inclusive defeito interno do interpretador e pilha esgotada; `tentar` captura só erro da linguagem. As duas regras deveriam ser a mesma.
+- Conta com número inteiro gigante (acima de cerca de 300 algarismos) misturada a `/` ou a `Float`, e juntar texto a inteiro com mais de 4300 algarismos, dão "erro interno do interpretador" em vez de erro da linguagem; por isso, `capturar` não os captura.
+- Dentro dos blocos de compensação, o analisador léxico não reconhece `==`, `!=`, `<`, `>`, `<=`, `>=`, `&&`, `||`, `%`, `!`, `->` nem comentário `/* */`.
+- Parte das mensagens de erro traz `(linha N)` no texto e parte não. `erro.mensagem`, em `capturar`, herda a diferença; `erro.linha` é sempre o número.
+- A linha de comando escreve o erro de execução na saída padrão, não na saída de erro.
+- Erro de sintaxe em `nome { ... }` (palavra errada antes de chave, ou `tentar` sem `capturar`) aponta o símbolo que vem depois do bloco, e não a palavra.
+- Atribuição composta: não existem `%=` nem `++`; não aceita prefixo de caso (`ACU.x += 1`); no terceiro campo do `para` só vale para variável simples, como `=`.
+- Faltas contornadas nos programas de `examples/uso_geral/`: divisão inteira (`piso(a / b)`), formatação de número com casas fixas e teste de texto numérico. Esses programas ainda escrevem `x = x + 1`, que continua válido.
+- No modo interativo, `senao` e `capturar` em linha separada, comentário `/*` em várias linhas e blocos `[bloco]` não funcionam.
 - `examples/quantum_demo.guru` não declara o paradigma quântico e, por isso, não aciona a parte quântica (TST-02).
 - Nove programas saíram de `tests/fuzz_regressoes/conformidade.json` e podem voltar como testes de erro esperado.
 
 - Valor de módulo alcançado por outro nome (`Array l = m.lista; l.adicionar(1);`) ainda é alterado: a proteção é do nome do módulo, como em `constante`.
 - `importar` dentro de função que nunca é chamada só é acusado por `gurudev check`; em `gurudev run`, o erro aparece quando a linha é executada.
-- GVM v0.1 não executa classes, `super`, `importar`, compensação, `paralelo`, subescritas, `em`, bloco plástico nem modulação: o compilador recusa. O projeto em vários arquivos de `examples/uso_geral/estoque/` só roda no interpretador.
+- GVM v0.1 não executa classes, `super`, `importar`, `tentar`/`capturar`, compensação, `paralelo`, subescritas, `em`, bloco plástico nem modulação: o compilador recusa. O projeto em vários arquivos de `examples/uso_geral/estoque/` só roda no interpretador.
 - `gurudev executar` não calcula o vetor de significância nem o registro hermenêutico (`gurudev run --significancia`).
 - No Windows, dois testes continuam pulados por serem próprios de POSIX: permissão de pasta e comparação com o executor de fork. As regressões de fuzzing rodam lá por `fuzz/executor_portatil.py`. O fuzzing em massa ainda exige Linux ou macOS.
 - O `SHA-256` do `.gurub` não é assinatura: não há chave nem verificação de autoria.
+- O gerador de programas do fuzzing (`fuzz/gramatica.py`) não gera `tentar`/`capturar` nem atribuição composta.
+- Os documentos antigos de gramática e sintaxe (`docs/SINTAXE.md`, `docs/GRAMMAR_V1_0_0_ALPHA.md`, `docs/GRAMATICA_EBNF_GURUDEV.md`) não descrevem `tentar`/`capturar` nem a atribuição composta. A fonte conferida por teste é `docs/REFERENCIA_LINGUAGEM.md`.
+- O pacote de código-fonte (sdist) não leva `examples/` nem `docs/`.
 - A AST ainda preenche `gm_tempo="compilacao"` e `gm_paradigma="imperativo"` quando a sobrescrita não os declara (testes antigos fixam isso). A GuruMatrix ignora esses padrões e lê só o que foi declarado.
 
 ## Com prazo

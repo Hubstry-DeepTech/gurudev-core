@@ -189,7 +189,15 @@ def test_programas_dos_documentos_rodam_iguais_na_gvm():
         iguais += 1
     assert iguais + len(recusados) == len(PROGRAMAS)
     assert iguais >= 35, (iguais, len(recusados))
-    motivos = ("classe", "importar", "super", "compensacao", "paralelo", "subescrita")
+    motivos = (
+        "classe",
+        "importar",
+        "super",
+        "tentar/capturar",
+        "compensacao",
+        "paralelo",
+        "subescrita",
+    )
     for nome, mensagem in recusados:
         assert any(m in mensagem for m in motivos), (nome, mensagem)
 

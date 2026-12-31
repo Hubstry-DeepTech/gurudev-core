@@ -246,6 +246,7 @@ def _motivo(erro):
     for trecho, motivo in (
         ("classe ", "classe"),
         ("importar ", "importar"),
+        ("tentar/capturar ", "tentar/capturar"),
         ("bloco de compensacao", "compensacao (COMPENSATE reservado)"),
         ("paralelo", "paralelo (PARALLELIZE reservado)"),
         ("subescrita", "subescrita em outra linguagem"),
