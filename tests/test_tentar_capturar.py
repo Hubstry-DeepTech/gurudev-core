@@ -405,6 +405,61 @@ def test_defeito_interno_do_interpretador_nao_e_capturado(excecao, monkeypatch, 
     assert capsys.readouterr().out == ""
 
 
+@pytest.mark.parametrize("metodo", ["mapear", "filtrar"])
+@pytest.mark.parametrize(
+    "excecao",
+    [
+        TypeError,
+        ValueError,
+        ArithmeticError,
+        OverflowError,
+        MemoryError,
+        KeyError,
+        RuntimeError,
+    ],
+)
+def test_defeito_interno_dentro_de_mapear_e_filtrar_nao_e_capturado(
+    metodo, excecao, monkeypatch, capsys
+):
+    def defeito(*a, **k):
+        raise excecao("defeito interno simulado")
+
+    monkeypatch.setattr(operadores, "binario", defeito)
+    direto = f"Array r = [1].{metodo}(soma);"
+    aninhado = (
+        f"funcao fora(Int n) {{ retorna [n].{metodo}(soma); }}"
+        f" Array r = [1].{metodo}(fora);"
+    )
+    for corpo in (direto, aninhado):
+        with pytest.raises(excecao, match="defeito interno simulado"):
+            interpretar(
+                "funcao soma(Int n) { retorna n + 1; }\n"
+                f'tentar {{ {corpo} }} capturar (e) {{ escrever("capturou"); }}'
+            )
+    assert capsys.readouterr().out == ""
+
+
+@pytest.mark.parametrize("metodo", ["mapear", "filtrar"])
+def test_erro_da_linguagem_dentro_de_mapear_e_filtrar_e_capturado(metodo, capsys):
+    codigo = f"""
+funcao divide(Int n) {{ retorna 10 / n; }}
+funcao converte(String s) {{ retorna converter_int(s); }}
+funcao sai(Int n) {{ sair(5); }}
+tentar {{ Array r = [0].{metodo}(divide); }} capturar (e) {{ escrever(e.mensagem); }}
+Array x = ["x"];
+tentar {{ Array r = x.{metodo}(converte); }} capturar (e) {{ escrever(e.mensagem); }}
+tentar {{ Array r = [1].{metodo}(5); }} capturar (e) {{ escrever(e.mensagem); }}
+tentar {{ Array r = [1].{metodo}(sai); }} capturar (e) {{ escrever("capturou"); }}
+"""
+    linhas, interp = _saida(codigo, capsys)
+    assert linhas == [
+        "divisao por zero (linha 2)",
+        "converter_int(): 'x' nao pode virar Int",
+        f"{metodo}() espera funcao no argumento 1, recebeu Int",
+    ]
+    assert interp.codigo_saida == 5
+
+
 # ---------------------------------------------------------------- compensacao
 
 

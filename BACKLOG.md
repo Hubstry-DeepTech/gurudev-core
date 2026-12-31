@@ -45,6 +45,7 @@ As propostas estão no mesmo documento. As horas são estimativas sem medição 
 - Não há saída de erro separada (`stderr`) nem leitura da entrada até o fim.
 - `tentar`/`capturar` não tem `finalmente`, e o programa não cria erro próprio. O estouro de recursão não é capturável. Capturar não desfaz o que já foi alterado.
 - A compensação de bloco captura qualquer exceção do Python, inclusive defeito interno do interpretador e pilha esgotada; `tentar` captura só erro da linguagem. As duas regras deveriam ser a mesma.
+- Conta com número inteiro gigante (acima de cerca de 300 algarismos) misturada a `/` ou a `Float`, e juntar texto a inteiro com mais de 4300 algarismos, dão "erro interno do interpretador" em vez de erro da linguagem; por isso, `capturar` não os captura.
 - Dentro dos blocos de compensação, o analisador léxico não reconhece `==`, `!=`, `<`, `>`, `<=`, `>=`, `&&`, `||`, `%`, `!`, `->` nem comentário `/* */`.
 - Parte das mensagens de erro traz `(linha N)` no texto e parte não. `erro.mensagem`, em `capturar`, herda a diferença; `erro.linha` é sempre o número.
 - A linha de comando escreve o erro de execução na saída padrão, não na saída de erro.

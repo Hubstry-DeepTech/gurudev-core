@@ -12,7 +12,7 @@ import json
 import math
 from typing import Any, Dict
 
-from .erros import GuruDevError, estouro_de_recursao
+from .erros import GuruDevError, eh_defeito_interno, estouro_de_recursao
 from .instancia import EspacoDeClasse, FuncaoValor, Instancia
 
 # Tamanho maximo do texto criado por String.repetir().
@@ -95,7 +95,8 @@ def _assinatura(nome, *tipos, opcionais=0, variavel=False, receptor=False):
     `opcionais` conta os ultimos parametros que podem faltar; `variavel`
     aceita qualquer quantidade; `receptor` indica metodo de String/Array,
     cujo primeiro valor e o proprio objeto. Falha do Python que ainda ocorra
-    na execucao vira GuruDevError: nenhuma excecao interna chega ao programa.
+    na execucao vira GuruDevError. A excecao e o defeito interno ocorrido
+    dentro de uma funcao do programa que a nativa chamou: esse segue como esta.
     """
     maximo = len(tipos)
     minimo = maximo - opcionais
@@ -122,12 +123,16 @@ def _assinatura(nome, *tipos, opcionais=0, variavel=False, receptor=False):
             # "from e" guarda a causa no erro (__cause__) para quem investiga,
             # sem mostra-la na mensagem ao usuario.
             except (OverflowError, MemoryError) as e:
+                if eh_defeito_interno(e):
+                    raise
                 raise GuruDevError(f"{nome}(): valor grande demais") from e
             except RecursionError as e:
                 raise estouro_de_recursao(
                     f"{nome}(): estrutura circular ou profunda demais"
                 ) from e
             except (TypeError, ValueError, ArithmeticError) as e:
+                if eh_defeito_interno(e):
+                    raise
                 raise GuruDevError(f"{nome}(): argumento invalido") from e
 
         return nativa

@@ -15,6 +15,7 @@ Ainda sem número novo em `pyproject.toml`: a versão muda no fechamento.
 ### Novidades
 
 - **`tentar { ... } capturar (erro) { ... }`** trata erros dentro do programa. A variável do `capturar` é um `Object` com `mensagem`, `linha` e `arquivo`. Captura só erro da linguagem: não captura `sair()`, `retorna`, `quebra`, `continua`, estouro de recursão nem defeito interno do interpretador. Capturar não desfaz o que já foi alterado antes do erro. O `tentar` mais interno trata primeiro; erro dentro do `capturar` sobe para o `tentar` de fora e, depois, para a compensação do bloco, que não mudou.
+- **`mapear()` e `filtrar()`:** defeito interno do interpretador dentro da função recebida deixa de ser apresentado como `argumento invalido` ou `valor grande demais`, e `capturar` não o captura. Erro da linguagem dentro dela continua igual.
 - **Atribuição composta:** `+=`, `-=`, `*=` e `/=` em variável, item de lista, chave de objeto e atributo (`total += 1; notas[i] += 1; conta.saldo -= 5; this.total *= 2;`). O alvo é avaliado uma só vez. Em variável, equivale exatamente a `x = x + valor`. Como `/` devolve `Float`, `x /= 2` com `x` declarado `Int` é erro de tipo.
 - **GVM:** a atribuição composta é compilada com as instruções que já existiam, sem opcode novo e sem mudança no formato `.gurub`. `tentar`/`capturar` não é executado pela GVM v0.1: `gurudev compilar` recusa e informa a linha.
 

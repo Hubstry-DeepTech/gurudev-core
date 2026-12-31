@@ -36,6 +36,19 @@ def estouro_de_recursao(mensagem="profundidade maxima de recursao excedida"):
     return erro
 
 
+def marcar_defeito_interno(erro):
+    """Marca uma excecao do Python que saiu de uma funcao do programa chamada
+    pela biblioteca (mapear, filtrar). Ver `eh_defeito_interno`."""
+    erro.defeito_interno = True
+    return erro
+
+
+def eh_defeito_interno(erro):
+    """A excecao veio do interpretador, e nao dos argumentos da nativa: deve
+    seguir como esta, sem virar erro da linguagem."""
+    return getattr(erro, "defeito_interno", False)
+
+
 class SaidaPrograma(BaseException):
     """O programa chamou sair(codigo). Nao e erro: encerra a execucao.
 

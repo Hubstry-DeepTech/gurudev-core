@@ -12,7 +12,8 @@ from .ast_nodes import Bloco  # noqa: F401
 from .ast_nodes import AcessoIndice, AcessoPropriedade
 from .ast_nodes import DeclaracaoVariavel, DefinicaoFuncao
 from .ast_nodes import Identificador, Importacao, Literal, Node, Se
-from .erros import GuruDevError, SaidaPrograma, estouro_de_recursao
+from .erros import GuruDevError, SaidaPrograma
+from .erros import estouro_de_recursao, marcar_defeito_interno
 from .nativas import ArrayMethods, Builtins, ObjectMethods, StringMethods
 from .instancia import EspacoDeClasse, FuncaoValor, Instancia, Modulo
 from .sistema import Sistema
@@ -1110,6 +1111,10 @@ class Interpreter:
             except RecursionError:
                 # sem isto, mapear() acusaria uma lista circular
                 raise estouro_de_recursao()
+            except (TypeError, ValueError, ArithmeticError, MemoryError) as e:
+                # defeito interno dentro da funcao do programa: a nativa que a
+                # chamou nao pode apresenta-lo como erro de argumento
+                raise marcar_defeito_interno(e)
 
         return chamar
 
