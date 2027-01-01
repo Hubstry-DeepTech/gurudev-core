@@ -50,7 +50,9 @@ The field is organized in four dimensions:
 
 Its instruments are the Theory of Analogy as a Trans-Systemic Operator (TATS), the Grammar of Programming Language Interfaces (GILP) and the Alexandria corpus, under development. GuruDev is an experimental realization of the creation dimension.
 
-The comparison of programming languages has antecedents, such as Joseph Goguen's essay [Comparative Programming Linguistics](https://cseweb.ucsd.edu/~goguen/papers/compl.html). The contribution proposed here lies in bringing together TATS, GILP, the corpus and the creation of languages. The scientific autonomy of the field is a proposition by the author, open to criticism, empirical validation and development by the scientific community.
+The comparative study of programming languages has a documented tradition going back to at least the 1960s. Its antecedents include [*A Comparative Study of Programming Languages*](https://archive.org/details/comparativestudy0000higm) (1967), by Bryan Higman, [*The Comparison of Programming Languages: A Linguistic Approach*](https://doi.org/10.1145/800186.810641) (1968), by John B. Goodenough, and [*An Essay on Comparative Programming Linguistics*](https://cseweb.ucsd.edu/~goguen/papers/compl.html), by Joseph Goguen.
+
+The contribution proposed by Comparative Programming (ProCP) is the systematic articulation of the comparative traditions of Literature, Grammar, Linguistics and Law with TATS, GILP, the Alexandria corpus and the experimental creation of languages. The epistemological and methodological autonomy of this field is a scientific proposition by the author, open to criticism, investigation and empirical validation by the scientific community.
 
 ## Why now
 

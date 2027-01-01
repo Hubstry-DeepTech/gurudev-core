@@ -49,7 +49,9 @@ O campo se organiza em quatro dimensões:
 
 Seus instrumentos são a Teoria da Analogia como Operador Trans-Sistêmico (TATS), a Gramática das Interfaces de Linguagens de Programação (GILP) e o corpus Alexandria, em desenvolvimento. A GuruDev é uma realização experimental da dimensão de criação.
 
-A comparação entre linguagens de programação tem antecedentes, como o ensaio [Comparative Programming Linguistics](https://cseweb.ucsd.edu/~goguen/papers/compl.html), de Joseph Goguen. A contribuição proposta aqui está na articulação entre a TATS, a GILP, o corpus e a criação de linguagens. A autonomia científica do campo é uma proposição do autor, aberta à crítica, à validação empírica e ao desenvolvimento pela comunidade científica.
+O estudo comparativo das linguagens de programação possui uma tradição documentada desde pelo menos a década de 1960. Entre seus antecedentes estão [*A Comparative Study of Programming Languages*](https://archive.org/details/comparativestudy0000higm) (1967), de Bryan Higman, [*The Comparison of Programming Languages: A Linguistic Approach*](https://doi.org/10.1145/800186.810641) (1968), de John B. Goodenough, e [*An Essay on Comparative Programming Linguistics*](https://cseweb.ucsd.edu/~goguen/papers/compl.html), de Joseph Goguen.
+
+A contribuição proposta pela Programação Comparada (ProCP) consiste na articulação sistemática das tradições comparatistas da Literatura, da Gramática, da Linguística e do Direito com a TATS, a GILP, o corpus Alexandria e a criação experimental de linguagens. A autonomia epistemológica e metodológica desse campo constitui uma proposição científica do autor, aberta à crítica, à investigação e à validação empírica pela comunidade científica.
 
 ## Por que agora
 
