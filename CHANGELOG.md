@@ -29,7 +29,7 @@ A GVM v0.1 e o formato GuruByte (`.gurub`) continuam com numeração própria.
 ### Pacote
 
 - A versão em `pyproject.toml` passa a `1.2.0`. O classificador continua `Development Status :: 4 - Beta`.
-- A licença é declarada no formato novo: `license = "BUSL-1.1"` e `license-files = ["LICENSE"]`, com `setuptools>=77.0.3`. O arquivo `LICENSE` não mudou e entra no wheel e no pacote de código-fonte. O aviso de formato antigo do setuptools deixa de aparecer.
+- A licença é declarada no formato novo: `license = "LicenseRef-Hubstry-GuruDev"` (licença própria; vale o texto de `LICENSE`) e `license-files = ["LICENSE"]`, com `setuptools>=77.0.3`. O arquivo `LICENSE` não mudou e entra no wheel e no pacote de código-fonte. O aviso de formato antigo do setuptools deixa de aparecer.
 
 ### Documentação
 
