@@ -77,7 +77,7 @@ As propostas estão no mesmo documento. As horas são estimativas sem medição 
 - `docs/BIBLIOTECA_PADRAO.md`, `docs/EXEMPLOS_VALIDACAO.md` e `docs/ARQUITETURA_NAMESPACES.md` (e as versões em inglês) ainda mostram `VOC.ler()`, `NOM.versao()`, `Math` e `Texto`, que não existem, e dizem que nomes como `escrever` são reservados. `docs/BIBLIOTECA_PADRAO.md` traz ainda comandos de shell colados por engano, com uma cópia do texto antigo de `docs/SINTAXE.md`. Os três entram na base do Assistente.
 - A Licença GuruDev 1.0 ainda não teve revisão jurídica. O contrato comercial que ela menciona também não está escrito.
 - Falta um acordo de contribuição (CLA, Contributor License Agreement, autorização escrita do contribuidor). A cláusula 6 da licença exige essa autorização. Ele deve tratar de exploração comercial, sublicenciamento, relicenciamento e legitimidade do contribuinte para conceder esses direitos. Até ele existir, nenhuma contribuição externa de código deve ser incorporada sem autorização escrita própria.
-- Falta interpretação jurídica definitiva sobre o material publicado sob a licença anterior, que previa conversão em 2029, e sobre a transição para a Licença GuruDev 1.0.
+- Falta interpretação jurídica definitiva sobre o material publicado sob a licença anterior, que previa conversão em 2029, e sobre a transição para a Licença GuruDev 1.0. A cláusula 11 declara que a licença nova é autônoma, mas isso não decide o alcance das cláusulas 7 e 8 da licença anterior.
 - O pacote de código-fonte (sdist) não leva `examples/` nem `docs/`.
 - A AST ainda preenche `gm_tempo="compilacao"` e `gm_paradigma="imperativo"` quando a sobrescrita não os declara (testes antigos fixam isso). A GuruMatrix ignora esses padrões e lê só o que foi declarado.
 
