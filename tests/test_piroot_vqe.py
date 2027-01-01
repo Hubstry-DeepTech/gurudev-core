@@ -9,7 +9,7 @@ Cobre:
   5. Integracao com Alexandria (perfis, constantes)
 
 Autor: Guilherme Goncalves Machado (Hubstry-DeepTech)
-Versao: 0.1.0 | Licenca: BSL 1.1 (ver LICENSE)
+Versao: 0.1.0 | Licenca: GuruDev 1.0 (ver LICENSE)
 """
 
 import math

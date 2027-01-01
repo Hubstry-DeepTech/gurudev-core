@@ -1,0 +1,122 @@
+GURUDEV LICENSE 1.0
+
+Copyright (c) 2024-2026 Guilherme Gonçalves Machado (Hubstry Deep Tech).
+All rights reserved, except those granted below.
+
+This translation is for information only. The Portuguese text in LICENSE
+prevails.
+
+
+1. RIGHTS HOLDER
+
+GuruDev belongs to Guilherme Gonçalves Machado ("rights holder") and is
+protected by Brazilian Laws 9.609/1998 and 9.610/1998. "GuruDev" means the
+contents of the gurudev-core repository: code, documentation, examples and
+tools. Parts written by third parties belong to their authors and follow the
+terms under which they were assigned or licensed. This license does not transfer
+ownership.
+
+2. USE PERMITTED AT NO COST
+
+You may use, copy and modify GuruDev for non-commercial purposes: study,
+teaching, academic research and personal projects with no commercial purpose.
+
+A private company may evaluate GuruDev for up to 60 calendar days from its first
+use, in a test environment, with no production use and without serving
+customers.
+
+3. COMMERCIAL USE
+
+Commercial use requires a written agreement with the rights holder. Commercial
+use includes, among others:
+
+a) internal use by a company in production or in its activity, even if nothing
+   is charged;
+b) integration into a commercial product or service;
+c) offering it as a service, including over the internet;
+d) sale, rental, licensing and commercial redistribution.
+
+4. PUBLIC SECTOR
+
+Use by a public body or entity requires a written agreement with the rights
+holder. Teaching and academic research at a public institution follow clause 2.
+
+5. COMPETITION
+
+Without a written agreement, you may not offer third parties a programming
+language, interpreter, compiler, virtual machine or code execution service that
+incorporates or derives from GuruDev code and serves as a substitute for it.
+
+The following are not prohibited competition: study, criticism, comparison,
+academic publication and independent creation without the use of GuruDev code.
+
+6. DISTRIBUTION
+
+You may distribute copies and modified versions, for non-commercial purposes,
+provided they include:
+
+a) this license, complete and unchanged;
+b) the authorship and rights notices;
+c) a clear statement of what was modified and by whom.
+
+Whoever receives the copy receives the rights in this license, and no others.
+
+7. PROGRAMS WRITTEN IN GURUDEV
+
+Using GuruDev to develop programs does not give the rights holder of GuruDev any
+rights over the user's programs. Ownership of those programs follows the
+applicable law and contracts, without prejudice to the rights over GuruDev and
+third-party components incorporated in them. Running GuruDev to use those
+programs commercially follows clause 3.
+
+8. RESERVATION OF RIGHTS
+
+All rights not expressly granted are reserved, including those over code,
+documentation, name, trademarks and visual identity. This license grants no
+patent rights and does not authorize the use of the name or trademarks, except
+to identify the origin of GuruDev. It claims no exclusivity over ideas,
+mathematical concepts or methods as such.
+
+9. WARRANTY, SUPPORT AND LIABILITY
+
+For use at no cost, GuruDev is provided as is, without warranty and without
+support, and the rights holder is not liable for damages arising from its use.
+This clause applies to the extent permitted by law.
+
+For commercial use, the agreement defines the technical validity period of the
+version, the technical services and the responsibilities, under articles 7 and 8
+of Law 9.609/1998.
+
+10. BREACH
+
+Anyone who breaches this license has 30 days from written notice to cure the
+breach. If it is not cured, the license ends.
+
+The license ends upon notice, with no cure period, in the case of: offering or
+selling GuruDev without an agreement; intentional removal of authorship notices;
+or repetition of a breach already notified.
+
+Termination does not affect the rights holder's rights over earlier events.
+
+11. VERSIONS AND PREVIOUS LICENSES
+
+This license applies to version 1.2.0 and to later versions that carry it. It
+provides for no automatic conversion to another license.
+
+Versions published earlier follow the licenses that accompanied them, and the
+rights already granted by those licenses remain. Material first published under
+this license is not offered under the previous licenses.
+
+Third-party components follow their own licenses.
+
+12. LAW AND JURISDICTION
+
+Brazilian law applies. Matters concerning this license are resolved in the
+courts of the Judicial District of Rio de Janeiro, where the rights holder is
+domiciled, except where the law does not allow jurisdiction to be set aside, as
+for consumers.
+
+If a clause is invalid, the others remain in force.
+
+
+Contact for a commercial agreement: guilhermemachado.ceo@hubstry.dev

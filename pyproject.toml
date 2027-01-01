@@ -8,7 +8,7 @@ version = "1.2.0"
 description = "GuruDev — Linguagem Ontológica de Programação"
 readme = "README.md"
 license = "LicenseRef-Hubstry-GuruDev"
-license-files = ["LICENSE"]
+license-files = ["LICENSE", "LICENSE_EN"]
 authors = [
     {name = "Guilherme Gonçalves Machado", email = "guilhermemachado.ceo@hubstry.dev"}
 ]

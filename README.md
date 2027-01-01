@@ -17,7 +17,7 @@ O Brasil tem uma tradição de contribuição ao desenvolvimento de linguagens d
 | Linguagem | Início | Autoria | Onde nasceu | Contribuição |
 |---|---|---|---|---|
 | [Lua](https://www.lua.org/about.html) | 1993 | [Roberto Ierusalimschy, Luiz Henrique de Figueiredo e Waldemar Celes](https://www.lua.org/authors.html) | Brasil, no Tecgraf da PUC-Rio | Linguagem extensível, feita para ser embutida em aplicações |
-| [Elixir](https://elixir-lang.org/) | [2011](https://elixir-lang.org/blog/2012/05/25/elixir-v0-5-0-released/) | José Valim | Brasil, como projeto de pesquisa e desenvolvimento da [Plataformatec](https://elixir-lang.org/development/) | Programação funcional, concorrência e sistemas distribuídos |
+| [Elixir](https://elixir-lang.org/) | [2011](https://elixir-lang.org/blog/2012/05/25/elixir-v0-5-0-released/) | José Valim | Trabalho iniciado em 2011 pelo autor, brasileiro, com apoio da empresa brasileira [Plataformatec](https://elixir-lang.org/development/) a partir de 2012 | Programação funcional, concorrência e sistemas distribuídos |
 | [Lean](https://lean-lang.org/) | [2013](https://lean-lang.org/doc/reference/latest/Introduction/) | Leonardo de Moura | Microsoft Research, instituição internacional; o autor é brasileiro | Verificação formal e demonstração de teoremas |
 
 Essas iniciativas mostram a diversidade das contribuições brasileiras à computação, das linguagens extensíveis e dos sistemas distribuídos à formalização matemática.
@@ -60,7 +60,7 @@ Maturidade medida em TRL (Technology Readiness Level, escala de 1 a 9) **por cam
 
 ## Modelo de negócio
 
-- **Licença:** licença própria da Hubstry. Uso não comercial permitido nas condições estabelecidas no arquivo [LICENSE](LICENSE). Uso comercial sujeito a acordo escrito com o titular.
+- **Licença:** Licença GuruDev 1.0, própria da Hubstry. Uso não comercial permitido nas condições estabelecidas no arquivo [LICENSE](LICENSE). Uso comercial sujeito a contrato escrito com o titular.
 - **Pacotes de regras por domínio** (previsto), mantidos e atualizados por assinatura.
 - **Validador como serviço** (previsto), por API, e instalação no ambiente do cliente.
 - **Implantação e consultoria** em domínios regulados.
@@ -359,7 +359,8 @@ gurudev-core/
   pyproject.toml             - Configuração do pacote
   README.md                  - Este arquivo (PT-BR)
   README_EN.md               - Versão em inglês
-  LICENSE                    - Licença própria da Hubstry
+  LICENSE                    - Licença GuruDev 1.0
+  LICENSE_EN                 - Tradução da licença para o inglês
 ```
 
 ---
@@ -524,8 +525,12 @@ Este projeto é mantido sob a infraestrutura GitHub Enterprise da Hubstry-DeepTe
 
 ## Licença
 
-Licença própria da Hubstry. Uso não comercial permitido nas condições estabelecidas no arquivo [LICENSE](LICENSE). Uso comercial sujeito a acordo escrito com o titular.
+Licença GuruDev 1.0, própria da Hubstry. Uso não comercial permitido nas condições estabelecidas no arquivo [LICENSE](LICENSE). Uso comercial sujeito a contrato escrito com o titular.
 
-Pesquisa acadêmica, educação, projetos pessoais, avaliação e testes são exemplos de uso não comercial. Venda, licenciamento, oferta como serviço (SaaS) e integração em produtos comerciais são exemplos de uso comercial.
+- **Sem custo:** estudo, ensino, pesquisa acadêmica, inclusive em universidade pública, e projeto pessoal não comercial.
+- **Avaliação por empresa privada:** sem custo por até 60 dias, em ambiente de teste.
+- **Com contrato:** uso interno por empresa em produção, integração em produto ou serviço, oferta como serviço (SaaS), redistribuição comercial e uso pelo poder público.
+
+A licença vale a partir da versão 1.2.0. As versões anteriores seguem as licenças com que foram publicadas.
 
 © 2024-2026 Guilherme Gonçalves Machado · Hubstry-DeepTech. Todos os direitos reservados.

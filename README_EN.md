@@ -18,7 +18,7 @@ Brazil has a tradition of contributing to the development of programming languag
 | Language | Started | Authors | Where it began | Contribution |
 |---|---|---|---|---|
 | [Lua](https://www.lua.org/about.html) | 1993 | [Roberto Ierusalimschy, Luiz Henrique de Figueiredo and Waldemar Celes](https://www.lua.org/authors.html) | Brazil, at Tecgraf, PUC-Rio | Extensible language, made to be embedded in applications |
-| [Elixir](https://elixir-lang.org/) | [2011](https://elixir-lang.org/blog/2012/05/25/elixir-v0-5-0-released/) | José Valim | Brazil, as a research and development project at [Plataformatec](https://elixir-lang.org/development/) | Functional programming, concurrency and distributed systems |
+| [Elixir](https://elixir-lang.org/) | [2011](https://elixir-lang.org/blog/2012/05/25/elixir-v0-5-0-released/) | José Valim | Work started in 2011 by the author, a Brazilian, with the support of the Brazilian company [Plataformatec](https://elixir-lang.org/development/) from 2012 | Functional programming, concurrency and distributed systems |
 | [Lean](https://lean-lang.org/) | [2013](https://lean-lang.org/doc/reference/latest/Introduction/) | Leonardo de Moura | Microsoft Research, an international institution; the author is Brazilian | Formal verification and theorem proving |
 
 These initiatives show the diversity of Brazilian contributions to computing, from extensible languages and distributed systems to the formalization of mathematics.
@@ -61,7 +61,7 @@ Maturity is measured in TRL (Technology Readiness Level, a 1–9 scale) **per la
 
 ## Business model
 
-- **License:** Hubstry's own license. Non-commercial use is permitted under the conditions set out in the [LICENSE](LICENSE) file. Commercial use is subject to a written agreement with the rights holder.
+- **License:** GuruDev License 1.0, Hubstry's own license. Non-commercial use is permitted under the conditions set out in the [LICENSE](LICENSE) file ([English translation](LICENSE_EN), for information only). Commercial use is subject to a written agreement with the rights holder.
 - **Rule packages per domain** (planned), maintained and updated by subscription.
 - **Validator as a service** (planned), through an API, and installation in the client's environment.
 - **Deployment and consulting** in regulated domains.
@@ -271,7 +271,8 @@ gurudev-core/
   fuzz/                      - Mass testing
   docs/                      - Guide, reference, grammar and whitepapers
   pyproject.toml             - Package configuration
-  LICENSE                    - Hubstry's own license
+  LICENSE                    - GuruDev License 1.0
+  LICENSE_EN                 - English translation of the license
 ```
 
 ---
@@ -382,9 +383,13 @@ print(pair['rho_dominante'])  # rho6
 
 ## License
 
-Hubstry's own license. Non-commercial use is permitted under the conditions set out in the [LICENSE](LICENSE) file. Commercial use is subject to a written agreement with the rights holder.
+GuruDev License 1.0, Hubstry's own license. Non-commercial use is permitted under the conditions set out in the [LICENSE](LICENSE) file ([English translation](LICENSE_EN), for information only). Commercial use is subject to a written agreement with the rights holder.
 
-Academic research, education, personal projects, evaluation and testing are examples of non-commercial use. Selling, licensing, offering as a service (SaaS) and integration into commercial products are examples of commercial use.
+- **At no cost:** study, teaching, academic research, including at public universities, and non-commercial personal projects.
+- **Evaluation by a private company:** at no cost for up to 60 days, in a test environment.
+- **With an agreement:** internal use by a company in production, integration into a product or service, offering as a service (SaaS), commercial redistribution and use by the public sector.
+
+The license applies from version 1.2.0. Earlier versions follow the licenses under which they were published.
 
 ---
 

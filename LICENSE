@@ -1,114 +1,118 @@
-Business Source License 1.1
+LICENÇA GURUDEV 1.0
 
-Parameters
+Copyright (c) 2024-2026 Guilherme Gonçalves Machado (Hubstry Deep Tech).
+Todos os direitos reservados, exceto os concedidos abaixo.
 
-Licensor:             Guilherme Goncalves Machado (Hubstry-DeepTech)
+Este texto em português é o que vale. A tradução em LICENSE_EN é informativa.
 
-Licensed Work:       GuruDev Core (gurudev-core)
-                     The GuruDev programming language, including its lexer,
-                     parser, interpreter, ontological engine, GuruMatrix
-                     architecture, grammar, syntax, and all associated
-                     documentation, examples, and tooling.
 
-Additional Use Grant: You may use the Licensed Work for academic research,
-                     education, personal projects, and non-commercial
-                     evaluation purposes without a separate commercial
-                     license.
+1. TITULAR
 
-Change Date:          2029-05-07
+A GuruDev pertence a Guilherme Gonçalves Machado ("titular") e é protegida
+pelas Leis 9.609/1998 e 9.610/1998. "GuruDev" é o conteúdo do repositório
+gurudev-core: código, documentação, exemplos e ferramentas. Partes escritas por
+terceiros pertencem aos seus autores e seguem os termos em que foram cedidas ou
+licenciadas. Esta licença não transfere propriedade.
 
-Change License:       GNU General Public License v3.0 (GPL-3.0)
+2. USO PERMITIDO SEM CUSTO
 
-Notice
+É permitido usar, copiar e modificar a GuruDev para fim não comercial: estudo,
+ensino, pesquisa acadêmica e projeto pessoal sem finalidade comercial.
 
-The Business Source License (this document, or the "License") is not an Open
-Source license. However, the Licensed Work will eventually be made available
-under an Open Source License, as stated below.
+Empresa privada pode avaliar a GuruDev por até 60 dias corridos, contados do
+primeiro uso, em ambiente de teste, sem uso em produção e sem atender clientes.
 
-Licensor Copyright Notice:
+3. USO COMERCIAL
 
-    Copyright (c) 2024-2026 Guilherme Goncalves Machado
-    All rights reserved.
+O uso comercial depende de contrato escrito com o titular. É comercial, entre
+outros:
 
-License Terms
+a) o uso interno por empresa em produção ou em sua atividade, mesmo sem
+   cobrança;
+b) a integração em produto ou serviço comercial;
+c) a oferta como serviço, inclusive pela internet;
+d) a venda, o aluguel, o licenciamento e a redistribuição comercial.
 
-1. Grant of License
+4. PODER PÚBLICO
 
-   Subject to the terms and conditions of this License, Licensor hereby grants
-   to you a non-exclusive, worldwide, non-sublicensable, non-transferable,
-   limited license to use, reproduce, modify, and prepare Derivative Works of
-   the Licensed Work, solely for non-commercial purposes. Commercial use of
-   the Licensed Work, including but not limited to selling, licensing, renting,
-   leasing, or offering the Licensed Work as a service (SaaS), is expressly
-   prohibited without a separate written agreement with Licensor.
+O uso por órgão ou entidade pública depende de contrato escrito com o titular.
+Ensino e pesquisa acadêmica em instituição pública seguem a cláusula 2.
 
-   For the avoidance of doubt, "non-commercial purposes" includes:
-   - Academic research and publication
-   - Educational use and teaching
-   - Personal projects and experimentation
-   - Open-source contribution (non-commercial)
-   - Evaluation and testing
+5. CONCORRÊNCIA
 
-   "Commercial purposes" includes, but is not limited to:
-   - Selling or licensing the Licensed Work or Derivative Works
-   - Using the Licensed Work in a commercial product or service
-   - Offering the Licensed Work as a managed service
-   - Integrating the Licensed Work into commercial software
+Sem contrato escrito, é proibido oferecer a terceiros linguagem de programação,
+interpretador, compilador, máquina virtual ou serviço de execução de código que
+incorpore ou derive de código da GuruDev e sirva de substituto para ela.
 
-2. Restrictions
+Não são concorrência proibida: o estudo, a crítica, a comparação, a publicação
+acadêmica e a criação independente, sem uso de código da GuruDev.
 
-   a. You may not sell, lease, or rent the Licensed Work.
-   b. You may not offer the Licensed Work as a managed service.
-   c. You may not use the Licensed Work for competitive purposes.
-   d. You may not remove or alter any proprietary notices.
-   e. You must retain all copyright, patent, trademark, and attribution
-      notices present in the Licensed Work.
-   f. You must include a copy of this License with any distribution.
+6. DISTRIBUIÇÃO
 
-3. Ownership
+É permitido distribuir cópias e versões modificadas, sem fim comercial, desde
+que acompanhem:
 
-   The Licensed Work and all intellectual property rights therein are and shall
-   remain the exclusive property of Licensor. This License does not grant you
-   any ownership rights in the Licensed Work.
+a) esta licença, integral e sem alteração;
+b) os avisos de autoria e de direitos;
+c) a indicação clara do que foi modificado e por quem.
 
-4. Patent Grant
+Quem recebe a cópia recebe os direitos desta licença, e não outros.
 
-   Subject to the terms and conditions of this License, Licensor hereby grants
-   to you a non-exclusive, worldwide, non-sublicensable, non-transferable,
-   limited license under any patent claims licensable by Licensor that are
-   necessarily infringed by the use or sale of the Licensed Work, solely for
-   non-commercial purposes.
+7. PROGRAMAS ESCRITOS EM GURUDEV
 
-5. Limitation of Liability
+Usar a GuruDev para desenvolver programas não dá ao titular da GuruDev direitos
+sobre os programas do usuário. A titularidade desses programas segue a lei e os
+contratos aplicáveis, preservados os direitos sobre componentes da GuruDev e de
+terceiros neles incorporados. Executar a GuruDev para usar esses programas
+comercialmente segue a cláusula 3.
 
-   IN NO EVENT SHALL LICENSOR BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
-   SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING BUT NOT LIMITED
-   TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA,
-   PROFITS OR BUSINESS INTERRUPTION HOWEVER CAUSED AND ON ANY THEORY OF
-   LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR IN
-   TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING OUT OF THE
-   LICENSED WORK, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+8. RESERVA DE DIREITOS
 
-6. Termination
+Ficam reservados todos os direitos não concedidos expressamente, inclusive sobre
+código, documentação, nome, marcas e identidade visual. Esta licença não concede
+direito de patente nem autoriza o uso de nome ou marca, salvo para identificar a
+origem da GuruDev. Ela não reivindica exclusividade sobre ideias, conceitos
+matemáticos ou métodos em si.
 
-   This License and the rights granted hereunder will terminate automatically
-   upon any breach by you of the terms of this License. Upon termination, you
-   must cease all use, modification, and distribution of the Licensed Work.
+9. GARANTIA, SUPORTE E RESPONSABILIDADE
 
-7. Change License
+No uso sem custo, a GuruDev é entregue como está, sem garantia e sem suporte, e
+o titular não responde por danos decorrentes do uso. Esta cláusula vale no
+limite permitido pela lei.
 
-   As stated in the Notice, on the Change Date (2029-05-07), the Licensed Work
-   will be made available under the Change License (GPL-3.0). Until that date,
-   the terms of this License apply.
+No uso comercial, o contrato define o prazo de validade técnica da versão, os
+serviços técnicos e as responsabilidades, conforme os artigos 7º e 8º da Lei
+9.609/1998.
 
-8. Versions of the License
+10. DESCUMPRIMENTO
 
-   Licensor may publish revised versions of this License. You may use the
-   Licensed Work under the terms of any version published by Licensor.
+Quem descumprir esta licença tem 30 dias, contados do aviso escrito, para
+corrigir. Sem correção, a licença termina.
 
-9. Miscellaneous
+A licença termina com o aviso, sem prazo de correção, em caso de: oferta ou
+venda da GuruDev sem contrato; remoção intencional de avisos de autoria; ou
+repetição de descumprimento já avisado.
 
-   This License represents the complete agreement concerning the subject matter
-   hereof. If any provision of this License is held to be unenforceable, such
-   provision shall be reformed only to the extent necessary to make it
-   enforceable.
+O término não afasta os direitos do titular por fatos anteriores.
+
+11. VERSÕES E LICENÇAS ANTERIORES
+
+Esta licença vale para a versão 1.2.0 e para as posteriores que a tragam. Ela
+não prevê conversão automática para outra licença.
+
+As versões publicadas antes seguem as licenças que as acompanharam, e os
+direitos já concedidos por elas permanecem. O material publicado pela primeira
+vez sob esta licença não é oferecido sob as licenças anteriores.
+
+Componentes de terceiros seguem as próprias licenças.
+
+12. LEI E FORO
+
+Aplica-se a lei brasileira. As questões sobre esta licença são resolvidas no
+foro da Comarca do Rio de Janeiro, domicílio do titular, ressalvadas as
+competências que a lei não permite afastar, como a do consumidor.
+
+Se uma cláusula for inválida, as demais continuam valendo.
+
+
+Contato para contrato comercial: guilhermemachado.ceo@hubstry.dev
