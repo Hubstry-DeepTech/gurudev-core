@@ -11,6 +11,22 @@ This repository contains the language core, including its grammar, interpreter, 
 
 **GuruDev is a programming language in Portuguese, ontological in conception, created by Guilherme Gonçalves Machado. It has an interpreter, a compiler, a virtual machine and its own system for the semantic classification of code, the GuruMatrix.**
 
+## Origins and the Brazilian Programming Language Tradition
+
+Brazil has a tradition of contributing to the development of programming languages with international reach. Three examples:
+
+| Language | Started | Authors | Where it began | Contribution |
+|---|---|---|---|---|
+| [Lua](https://www.lua.org/about.html) | 1993 | [Roberto Ierusalimschy, Luiz Henrique de Figueiredo and Waldemar Celes](https://www.lua.org/authors.html) | Brazil, at Tecgraf, PUC-Rio | Extensible language, made to be embedded in applications |
+| [Elixir](https://elixir-lang.org/) | [2011](https://elixir-lang.org/blog/2012/05/25/elixir-v0-5-0-released/) | José Valim | Brazil, as a research and development project at [Plataformatec](https://elixir-lang.org/development/) | Functional programming, concurrency and distributed systems |
+| [Lean](https://lean-lang.org/) | [2013](https://lean-lang.org/doc/reference/latest/Introduction/) | Leonardo de Moura | Microsoft Research, an international institution; the author is Brazilian | Formal verification and theorem proving |
+
+These initiatives show the diversity of Brazilian contributions to computing, from extensible languages and distributed systems to the formalization of mathematics.
+
+GuruDev belongs to this historical context. It was conceived by Guilherme Gonçalves Machado, founder of Hubstry Deep Tech, as an independent research and development initiative in programming languages, with no affiliation with the projects above or their authors.
+
+Its proposal investigates how ontological, hermeneutic and semantic dimensions can be incorporated into the representation and classification of code, with the GuruMatrix as the central element of its architecture. In the current version, the GuruMatrix classifies blocks of code by labels declared on five axes and does not change the result of the program.
+
 ## Why now
 
 AI systems and agents are starting to operate with greater autonomy in workflows that require justification, control and traceability. In regulated contexts, a model's answer is not enough: it must be possible to state which rule was applied, to which facts, and with what result. The goal of GuruDev is to produce that record deterministically, with AI acting as an observer of the verdict rather than its authority.

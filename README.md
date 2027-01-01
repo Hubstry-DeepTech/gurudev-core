@@ -10,6 +10,22 @@
 
 **GuruDev é uma linguagem de programação em português, de concepção ontológica, criada por Guilherme Gonçalves Machado. Possui interpretador, compilador, máquina virtual e um sistema próprio de classificação semântica do código, a GuruMatrix.**
 
+## Origem e tradição brasileira
+
+O Brasil tem uma tradição de contribuição ao desenvolvimento de linguagens de programação de alcance internacional. Três exemplos:
+
+| Linguagem | Início | Autoria | Onde nasceu | Contribuição |
+|---|---|---|---|---|
+| [Lua](https://www.lua.org/about.html) | 1993 | [Roberto Ierusalimschy, Luiz Henrique de Figueiredo e Waldemar Celes](https://www.lua.org/authors.html) | Brasil, no Tecgraf da PUC-Rio | Linguagem extensível, feita para ser embutida em aplicações |
+| [Elixir](https://elixir-lang.org/) | [2011](https://elixir-lang.org/blog/2012/05/25/elixir-v0-5-0-released/) | José Valim | Brasil, como projeto de pesquisa e desenvolvimento da [Plataformatec](https://elixir-lang.org/development/) | Programação funcional, concorrência e sistemas distribuídos |
+| [Lean](https://lean-lang.org/) | [2013](https://lean-lang.org/doc/reference/latest/Introduction/) | Leonardo de Moura | Microsoft Research, instituição internacional; o autor é brasileiro | Verificação formal e demonstração de teoremas |
+
+Essas iniciativas mostram a diversidade das contribuições brasileiras à computação, das linguagens extensíveis e dos sistemas distribuídos à formalização matemática.
+
+É nesse contexto histórico que se insere a GuruDev, concebida por Guilherme Gonçalves Machado, fundador da Hubstry Deep Tech, como uma iniciativa independente de pesquisa e desenvolvimento em linguagens de programação, sem vínculo com os projetos citados nem com seus autores.
+
+Sua proposta investiga a incorporação de dimensões ontológicas, hermenêuticas e semânticas à representação e à classificação do código, tendo a GuruMatrix como elemento central de sua arquitetura. Na versão atual, a GuruMatrix classifica os blocos de código por rótulos declarados em cinco eixos e não altera o resultado do programa.
+
 ## Por que agora
 
 Sistemas de IA e agentes estão passando a operar com maior autonomia em fluxos que exigem justificativa, controle e rastreabilidade. Em contextos regulados, a resposta de um modelo não basta: é preciso indicar qual regra foi aplicada, sobre quais fatos e com que resultado. O objetivo da GuruDev é produzir esse registro de forma determinística, com a IA atuando como observadora do veredito, e não como sua autoridade.
