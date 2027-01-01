@@ -27,6 +27,33 @@ GuruDev belongs to this historical context. It was conceived by Guilherme Gonça
 
 Its proposal investigates how ontological, hermeneutic and semantic dimensions can be incorporated into the representation and classification of code, with the GuruMatrix as the central element of its architecture. In the current version, the GuruMatrix classifies blocks of code by labels declared on five axes and does not change the result of the program.
 
+## Comparative Programming: a proposed field of knowledge
+
+GuruDev is part of a program of study, research, teaching and creation called **Comparative Programming (ProCP, from the Portuguese *Programação Comparada*)**, proposed by Guilherme Gonçalves Machado in 2025 at Hubstry Deep Tech. The proposal was [published in July 2025](https://www.dio.me/articles/programacao-comparada-um-novo-campo-de-estudos-29bd84ac711b) and systematized in a [May 2026 working paper](https://doi.org/10.5281/zenodo.20028887) (both in Portuguese).
+
+Comparative Programming claims autonomy as an interface science. Its object is programming languages in their full complexity: technical, semiotic, historical, economic, cognitive and cultural. It complements Computer Science and programming language theory and does not replace them.
+
+Its method draws on three comparative traditions:
+
+- **Comparative Literature:** in Henry Remak's definition, it studies literature beyond the borders of one country, and its relations with other areas of knowledge. From it comes the reading of code in its context and in dialogue with other texts.
+- **Comparative Grammar and Linguistics:** they offer the systematic comparison of structures, and genealogy as historical explanation.
+- **Comparative Law:** it offers the notion of families and the question of how different systems solve the same problems.
+
+The field is organized in four dimensions:
+
+| Dimension | Purpose |
+|---|---|
+| Study | Describe and compare languages, paradigms and genealogies |
+| Research | Produce new comparative knowledge |
+| Teaching | Educate programmers on the basis of that knowledge |
+| Creation | Design languages and instruments informed by comparison |
+
+Its instruments are the Theory of Analogy as a Trans-Systemic Operator (TATS), the Grammar of Programming Language Interfaces (GILP) and the Alexandria corpus, under development. GuruDev is an experimental realization of the creation dimension.
+
+The comparative study of programming languages has a documented tradition going back to at least the 1960s. Its antecedents include [*A Comparative Study of Programming Languages*](https://archive.org/details/comparativestudy0000higm) (1967), by Bryan Higman, [*The Comparison of Programming Languages: A Linguistic Approach*](https://doi.org/10.1145/800186.810641) (1968), by John B. Goodenough, and [*An Essay on Comparative Programming Linguistics*](https://cseweb.ucsd.edu/~goguen/papers/compl.html), by Joseph Goguen.
+
+The contribution proposed by Comparative Programming (ProCP) is the systematic articulation of the comparative traditions of Literature, Grammar, Linguistics and Law with TATS, GILP, the Alexandria corpus and the experimental creation of languages. The epistemological and methodological autonomy of this field is a scientific proposition by the author, open to criticism, investigation and empirical validation by the scientific community.
+
 ## Why now
 
 AI systems and agents are starting to operate with greater autonomy in workflows that require justification, control and traceability. In regulated contexts, a model's answer is not enough: it must be possible to state which rule was applied, to which facts, and with what result. The goal of GuruDev is to produce that record deterministically, with AI acting as an observer of the verdict rather than its authority.
