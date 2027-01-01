@@ -21,9 +21,14 @@ ownership.
 You may use, copy and modify GuruDev for non-commercial purposes: study,
 teaching, academic research and personal projects with no commercial purpose.
 
-A private company may evaluate GuruDev for up to 60 calendar days from its first
-use, in a test environment, with no production use and without serving
-customers.
+This permission applies worldwide and for the full legal term of protection of
+GuruDev, as long as these terms are met. It is not exclusive.
+
+A private company may evaluate GuruDev for up to 60 calendar days, in a test
+environment, with no production use and without serving customers. Evaluation
+requires written confirmation from the rights holder, which may be given by
+e-mail, in reply to a request that identifies the company. The period starts on
+the date of that confirmation.
 
 3. COMMERCIAL USE
 
@@ -50,7 +55,7 @@ incorporates or derives from GuruDev code and serves as a substitute for it.
 The following are not prohibited competition: study, criticism, comparison,
 academic publication and independent creation without the use of GuruDev code.
 
-6. DISTRIBUTION
+6. DISTRIBUTION AND MODIFICATIONS
 
 You may distribute copies and modified versions, for non-commercial purposes,
 provided they include:
@@ -60,6 +65,18 @@ b) the authorship and rights notices;
 c) a clear statement of what was modified and by whom.
 
 Whoever receives the copy receives the rights in this license, and no others.
+
+Whoever modifies GuruDev keeps the rights over what they wrote, and this gives
+them no rights over the original code. By distributing the modified version, the
+author of the modification licenses their part under these same terms. Because it
+contains GuruDev code, the modified version may only be used and distributed
+under this license, and its commercial use requires a written agreement with the
+rights holder.
+
+A third-party contribution enters the official repository only with written
+authorization from its author, allowing the rights holder to use, modify,
+distribute and license it, including commercially, worldwide and for the full
+legal term of protection.
 
 7. PROGRAMS WRITTEN IN GURUDEV
 
@@ -104,8 +121,13 @@ This license applies to version 1.2.0 and to later versions that carry it. It
 provides for no automatic conversion to another license.
 
 Versions published earlier follow the licenses that accompanied them, and the
-rights already granted by those licenses remain. Material first published under
-this license is not offered under the previous licenses.
+rights already granted by those licenses remain. The same applies to material
+published in the repository before this license was adopted, including the
+development of version 1.2.0. This license does not revoke or reduce those
+rights.
+
+Material first published under this license is not offered under the previous
+licenses.
 
 Third-party components follow their own licenses.
 

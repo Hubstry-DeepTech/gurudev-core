@@ -386,10 +386,10 @@ print(pair['rho_dominante'])  # rho6
 GuruDev License 1.0, Hubstry's own license. Non-commercial use is permitted under the conditions set out in the [LICENSE](LICENSE) file ([English translation](LICENSE_EN), for information only). Commercial use is subject to a written agreement with the rights holder.
 
 - **At no cost:** study, teaching, academic research, including at public universities, and non-commercial personal projects.
-- **Evaluation by a private company:** at no cost for up to 60 days, in a test environment.
+- **Evaluation by a private company:** at no cost for up to 60 days, in a test environment, with written confirmation from the rights holder.
 - **With an agreement:** internal use by a company in production, integration into a product or service, offering as a service (SaaS), commercial redistribution and use by the public sector.
 
-The license applies from version 1.2.0. Earlier versions follow the licenses under which they were published.
+The license applies from version 1.2.0. Earlier versions, and material published in the repository before it, follow the licenses under which they were published.
 
 ---
 

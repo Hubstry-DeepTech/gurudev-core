@@ -528,9 +528,9 @@ Este projeto é mantido sob a infraestrutura GitHub Enterprise da Hubstry-DeepTe
 Licença GuruDev 1.0, própria da Hubstry. Uso não comercial permitido nas condições estabelecidas no arquivo [LICENSE](LICENSE). Uso comercial sujeito a contrato escrito com o titular.
 
 - **Sem custo:** estudo, ensino, pesquisa acadêmica, inclusive em universidade pública, e projeto pessoal não comercial.
-- **Avaliação por empresa privada:** sem custo por até 60 dias, em ambiente de teste.
+- **Avaliação por empresa privada:** sem custo por até 60 dias, em ambiente de teste, mediante confirmação escrita do titular.
 - **Com contrato:** uso interno por empresa em produção, integração em produto ou serviço, oferta como serviço (SaaS), redistribuição comercial e uso pelo poder público.
 
-A licença vale a partir da versão 1.2.0. As versões anteriores seguem as licenças com que foram publicadas.
+A licença vale a partir da versão 1.2.0. As versões anteriores, e o material publicado no repositório antes dela, seguem as licenças com que foram publicados.
 
 © 2024-2026 Guilherme Gonçalves Machado · Hubstry-DeepTech. Todos os direitos reservados.

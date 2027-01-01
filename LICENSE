@@ -19,8 +19,13 @@ licenciadas. Esta licença não transfere propriedade.
 É permitido usar, copiar e modificar a GuruDev para fim não comercial: estudo,
 ensino, pesquisa acadêmica e projeto pessoal sem finalidade comercial.
 
-Empresa privada pode avaliar a GuruDev por até 60 dias corridos, contados do
-primeiro uso, em ambiente de teste, sem uso em produção e sem atender clientes.
+Esta permissão vale em todo o mundo e durante todo o prazo legal de proteção da
+GuruDev, enquanto estes termos forem cumpridos. Ela não é exclusiva.
+
+Empresa privada pode avaliar a GuruDev por até 60 dias corridos, em ambiente de
+teste, sem uso em produção e sem atender clientes. A avaliação depende de
+confirmação escrita do titular, que pode ser dada por e-mail, em resposta a
+pedido que identifique a empresa. O prazo começa na data dessa confirmação.
 
 3. USO COMERCIAL
 
@@ -47,7 +52,7 @@ incorpore ou derive de código da GuruDev e sirva de substituto para ela.
 Não são concorrência proibida: o estudo, a crítica, a comparação, a publicação
 acadêmica e a criação independente, sem uso de código da GuruDev.
 
-6. DISTRIBUIÇÃO
+6. DISTRIBUIÇÃO E MODIFICAÇÕES
 
 É permitido distribuir cópias e versões modificadas, sem fim comercial, desde
 que acompanhem:
@@ -57,6 +62,17 @@ b) os avisos de autoria e de direitos;
 c) a indicação clara do que foi modificado e por quem.
 
 Quem recebe a cópia recebe os direitos desta licença, e não outros.
+
+Quem modifica a GuruDev conserva os direitos sobre o que escreveu, e isso não
+lhe dá direitos sobre o código original. Ao distribuir a versão modificada, o
+autor da modificação licencia a sua parte nestes mesmos termos. Como contém
+código da GuruDev, a versão modificada só pode ser usada e distribuída conforme
+esta licença, e o seu uso comercial depende de contrato escrito com o titular.
+
+Contribuição de terceiro só entra no repositório oficial com autorização escrita
+do seu autor, que permita ao titular usá-la, modificá-la, distribuí-la e
+licenciá-la, inclusive comercialmente, em todo o mundo e durante todo o prazo
+legal de proteção.
 
 7. PROGRAMAS ESCRITOS EM GURUDEV
 
@@ -101,8 +117,13 @@ Esta licença vale para a versão 1.2.0 e para as posteriores que a tragam. Ela
 não prevê conversão automática para outra licença.
 
 As versões publicadas antes seguem as licenças que as acompanharam, e os
-direitos já concedidos por elas permanecem. O material publicado pela primeira
-vez sob esta licença não é oferecido sob as licenças anteriores.
+direitos já concedidos por elas permanecem. O mesmo vale para o material
+publicado no repositório antes da entrada desta licença, inclusive o de
+desenvolvimento da versão 1.2.0. Esta licença não revoga nem reduz esses
+direitos.
+
+O material publicado pela primeira vez sob esta licença não é oferecido sob as
+licenças anteriores.
 
 Componentes de terceiros seguem as próprias licenças.
 
