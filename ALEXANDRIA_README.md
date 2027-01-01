@@ -159,7 +159,7 @@ Contribuições são bem-vindas! Por favor, leia o [CONTRIBUTING.md](CONTRIBUTIN
 
 ## 📄 Licença
 
-Licença própria da Hubstry. Uso não comercial permitido nas condições estabelecidas no arquivo [LICENSE](LICENSE). Uso comercial sujeito a acordo escrito com o titular.
+Licença GuruDev 1.0, própria da Hubstry. Uso não comercial permitido nas condições estabelecidas no arquivo [LICENSE](LICENSE). Uso comercial sujeito a contrato escrito com o titular.
 
 ## 🙏 Agradecimentos
 

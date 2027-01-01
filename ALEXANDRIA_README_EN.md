@@ -159,7 +159,7 @@ Contributions are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) before
 
 ## 📄 License
 
-Hubstry's own license. Non-commercial use is permitted under the conditions set out in the [LICENSE](LICENSE) file. Commercial use is subject to a written agreement with the rights holder.
+GuruDev License 1.0, Hubstry's own license. Non-commercial use is permitted under the conditions set out in the [LICENSE](LICENSE) file ([English translation](LICENSE_EN), for information only). Commercial use is subject to a written agreement with the rights holder.
 
 ## 🙏 Acknowledgments
 

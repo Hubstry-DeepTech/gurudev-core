@@ -26,10 +26,15 @@ A GVM v0.1 e o formato GuruByte (`.gurub`) continuam com numeração própria.
 - **`ler_entrada_toda()`:** devolve o que resta da entrada padrão. No fim da entrada, devolve texto vazio. O limite é de 64 MiB; acima disso, ou com byte inválido na codificação da entrada, erro da linguagem.
 - As cinco funções dão o mesmo resultado no interpretador e na GVM. Os erros delas são erros da linguagem, capturáveis por `tentar`/`capturar`; defeito interno dentro delas não é capturado.
 
+### Licença
+
+- Esta versão é disponibilizada sob a **Licença GuruDev 1.0** (`LICENSE`, com tradução informativa em `LICENSE_EN`), que se aplica às cópias e versões oferecidas sob seus termos. O uso não comercial continua permitido, e o comercial depende de contrato escrito. Não há conversão automática para outra licença.
+- As versões anteriores, e o material publicado no repositório antes da nova licença, seguem as licenças com que foram publicados. Nenhum direito já concedido é revogado.
+
 ### Pacote
 
 - A versão em `pyproject.toml` passa a `1.2.0`. O classificador continua `Development Status :: 4 - Beta`.
-- A licença é declarada no formato novo: `license = "LicenseRef-Hubstry-GuruDev"` (licença própria; vale o texto de `LICENSE`) e `license-files = ["LICENSE"]`, com `setuptools>=77.0.3`. O arquivo `LICENSE` não mudou e entra no wheel e no pacote de código-fonte. O aviso de formato antigo do setuptools deixa de aparecer.
+- A licença é declarada no formato novo: `license = "LicenseRef-Hubstry-GuruDev"` (licença própria; vale o texto de `LICENSE`) e `license-files = ["LICENSE", "LICENSE_EN"]`, com `setuptools>=77.0.3`. Os dois arquivos entram no wheel e no pacote de código-fonte. O aviso de formato antigo do setuptools deixa de aparecer.
 
 ### Documentação
 
@@ -38,7 +43,7 @@ A GVM v0.1 e o formato GuruByte (`.gurub`) continuam com numeração própria.
 - `#sem:` está descrito como é: só anotação, sem verificação e sem garantia de pureza.
 - A referência, o guia, o README e o documento da GVM dizem que o interpretador é o runtime completo e que a GVM executa um subconjunto, com a lista do que o compilador recusa.
 - Os documentos deixam de chamar a versão de candidata.
-- `README.md`, `README_EN.md` e os dois READMEs da Alexandria separam o que a versão faz do que é objetivo do projeto, com os números conferidos no repositório. A licença passa a ser identificada como própria da Hubstry, sem mudança no arquivo `LICENSE`.
+- `README.md`, `README_EN.md` e os dois READMEs da Alexandria separam o que a versão faz do que é objetivo do projeto, com os números conferidos no repositório. A licença passa a ser identificada como própria da Hubstry.
 - `README.md` e `README_EN.md` ganharam a seção sobre a origem da GuruDev e a tradição brasileira de linguagens de programação, com fontes oficiais.
 - A referência precisa quatro limites: o tamanho em `ler_arquivo()` é verificado antes da abertura; o de algarismos é do Python e configurável; há também 500000 instruções por bloco na GVM; e o limite por linha do `.gurub` é em caracteres.
 
