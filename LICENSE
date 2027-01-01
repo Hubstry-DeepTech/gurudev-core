@@ -21,11 +21,19 @@ ensino, pesquisa acadêmica e projeto pessoal sem finalidade comercial.
 
 Esta permissão vale em todo o mundo e durante todo o prazo legal de proteção da
 GuruDev, enquanto estes termos forem cumpridos. Ela não é exclusiva.
+Ressalvam-se o prazo específico de avaliação empresarial e as hipóteses de
+término previstas nesta licença.
 
 Empresa privada pode avaliar a GuruDev por até 60 dias corridos, em ambiente de
 teste, sem uso em produção e sem atender clientes. A avaliação depende de
 confirmação escrita do titular, que pode ser dada por e-mail, em resposta a
-pedido que identifique a empresa. O prazo começa na data dessa confirmação.
+pedido que identifique a pessoa jurídica e o seu representante. O prazo começa
+na data dessa confirmação.
+
+A avaliação é concedida uma única vez por pessoa jurídica, salvo autorização
+expressa e escrita do titular, e não se renova automaticamente. Encerrado o
+prazo, o uso empresarial deve cessar, salvo contratação ou nova autorização
+escrita.
 
 3. USO COMERCIAL
 
@@ -63,16 +71,20 @@ c) a indicação clara do que foi modificado e por quem.
 
 Quem recebe a cópia recebe os direitos desta licença, e não outros.
 
-Quem modifica a GuruDev conserva os direitos sobre o que escreveu, e isso não
-lhe dá direitos sobre o código original. Ao distribuir a versão modificada, o
-autor da modificação licencia a sua parte nestes mesmos termos. Como contém
-código da GuruDev, a versão modificada só pode ser usada e distribuída conforme
-esta licença, e o seu uso comercial depende de contrato escrito com o titular.
+Os direitos sobre uma modificação pertencem a quem a fez, ressalvada a
+titularidade que decorra da lei ou de contrato, como a do empregador ou do
+contratante. Eles não dão direitos sobre o código original. Quem distribui a
+versão modificada licencia a modificação nestes mesmos termos e deve ter poderes
+para isso. Como contém código da GuruDev, a versão modificada só pode ser usada
+e distribuída conforme esta licença, e o seu uso comercial depende de contrato
+escrito com o titular.
 
-Contribuição de terceiro só entra no repositório oficial com autorização escrita
-do seu autor, que permita ao titular usá-la, modificá-la, distribuí-la e
-licenciá-la, inclusive comercialmente, em todo o mundo e durante todo o prazo
-legal de proteção.
+A incorporação de contribuição de terceiros ao repositório oficial depende de
+autorização escrita de quem detenha os respectivos direitos patrimoniais, ou de
+representante com poderes suficientes. A autorização deve permitir ao titular da
+GuruDev utilizar, reproduzir, modificar, distribuir, sublicenciar e relicenciar
+a contribuição, inclusive comercialmente, em todo o mundo e durante todo o prazo
+legal de proteção, observados os direitos de que a lei não permite dispor.
 
 7. PROGRAMAS ESCRITOS EM GURUDEV
 
@@ -113,8 +125,9 @@ O término não afasta os direitos do titular por fatos anteriores.
 
 11. VERSÕES E LICENÇAS ANTERIORES
 
-Esta licença vale para a versão 1.2.0 e para as posteriores que a tragam. Ela
-não prevê conversão automática para outra licença.
+Esta licença aplica-se às cópias e versões da GuruDev expressamente
+disponibilizadas pelo titular sob seus termos. Não prevê conversão automática
+para outra licença.
 
 As versões publicadas antes seguem as licenças que as acompanharam, e os
 direitos já concedidos por elas permanecem. O mesmo vale para o material

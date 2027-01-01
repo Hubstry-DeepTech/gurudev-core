@@ -28,7 +28,7 @@ A GVM v0.1 e o formato GuruByte (`.gurub`) continuam com numeração própria.
 
 ### Licença
 
-- A partir da 1.2.0, vale a **Licença GuruDev 1.0** (`LICENSE`, com tradução informativa em `LICENSE_EN`). O uso não comercial continua permitido, e o comercial depende de contrato escrito. Não há conversão automática para outra licença.
+- Esta versão é disponibilizada sob a **Licença GuruDev 1.0** (`LICENSE`, com tradução informativa em `LICENSE_EN`), que se aplica às cópias e versões oferecidas sob seus termos. O uso não comercial continua permitido, e o comercial depende de contrato escrito. Não há conversão automática para outra licença.
 - As versões anteriores, e o material publicado no repositório antes da nova licença, seguem as licenças com que foram publicados. Nenhum direito já concedido é revogado.
 
 ### Pacote
