@@ -26,6 +26,31 @@ Essas iniciativas mostram a diversidade das contribuições brasileiras à compu
 
 Sua proposta investiga a incorporação de dimensões ontológicas, hermenêuticas e semânticas à representação e à classificação do código, tendo a GuruMatrix como elemento central de sua arquitetura. Na versão atual, a GuruMatrix classifica os blocos de código por rótulos declarados em cinco eixos e não altera o resultado do programa.
 
+## Programação Comparada: proposta de um campo de conhecimento
+
+A GuruDev integra um programa de estudo, pesquisa, ensino e criação chamado **Programação Comparada (ProCP)**, proposto por Guilherme Gonçalves Machado em 2025, no âmbito da Hubstry Deep Tech. A proposta foi [publicada em julho de 2025](https://www.dio.me/articles/programacao-comparada-um-novo-campo-de-estudos-29bd84ac711b) e sistematizada em [artigo de maio de 2026](https://doi.org/10.5281/zenodo.20028887).
+
+A Programação Comparada reivindica autonomia como ciência de interface. Seu objeto são as linguagens de programação em toda a sua complexidade: técnica, semiótica, histórica, econômica, cognitiva e cultural. Ela complementa a Ciência da Computação e a teoria das linguagens de programação, sem substituí-las.
+
+O método dialoga com três tradições comparatistas:
+
+- **Literatura Comparada:** na definição de Henry Remak, estuda a literatura além das fronteiras de um país e as suas relações com outras áreas do conhecimento. Daí vem a leitura do código em seu contexto e em diálogo com outros textos.
+- **Gramática e Linguística Comparadas:** oferecem a comparação sistemática de estruturas e a genealogia como explicação histórica.
+- **Direito Comparado:** oferece a noção de famílias e a pergunta sobre como sistemas diferentes resolvem os mesmos problemas.
+
+O campo se organiza em quatro dimensões:
+
+| Dimensão | Finalidade |
+|---|---|
+| Estudo | Descrever e comparar linguagens, paradigmas e genealogias |
+| Pesquisa | Produzir conhecimento comparativo novo |
+| Ensino | Formar programadores a partir desse conhecimento |
+| Criação | Conceber linguagens e instrumentos informados pela comparação |
+
+Seus instrumentos são a Teoria da Analogia como Operador Trans-Sistêmico (TATS), a Gramática das Interfaces de Linguagens de Programação (GILP) e o corpus Alexandria, em desenvolvimento. A GuruDev é uma realização experimental da dimensão de criação.
+
+A comparação entre linguagens de programação tem antecedentes, como o ensaio [Comparative Programming Linguistics](https://cseweb.ucsd.edu/~goguen/papers/compl.html), de Joseph Goguen. A contribuição proposta aqui está na articulação entre a TATS, a GILP, o corpus e a criação de linguagens. A autonomia científica do campo é uma proposição do autor, aberta à crítica, à validação empírica e ao desenvolvimento pela comunidade científica.
+
 ## Por que agora
 
 Sistemas de IA e agentes estão passando a operar com maior autonomia em fluxos que exigem justificativa, controle e rastreabilidade. Em contextos regulados, a resposta de um modelo não basta: é preciso indicar qual regra foi aplicada, sobre quais fatos e com que resultado. O objetivo da GuruDev é produzir esse registro de forma determinística, com a IA atuando como observadora do veredito, e não como sua autoridade.
@@ -134,9 +159,11 @@ GuruDev não é "Python em português". É uma linguagem com identidade própria
 
 ### 1. Programação Comparada — Fundamentos Teóricos
 
-A linguagem se baseia na análise estrutural de 15+ linguagens de programação, extraindo padrões semânticos universais para criar uma gramática que é simultaneamente acessível e expressiva.
+A concepção da GuruDev é informada pela análise estrutural comparativa de linguagens de programação, investigando regularidades, correspondências e diferenças semânticas entre elas.
 
 — **doi:** [10.5281/zenodo.20028887](https://doi.org/10.5281/zenodo.20028887)
+
+O campo está apresentado em [Programação Comparada: proposta de um campo de conhecimento](#programação-comparada-proposta-de-um-campo-de-conhecimento).
 
 ### 2. IMIP — Interface de Múltiplas Interpretações Paramétricas
 
