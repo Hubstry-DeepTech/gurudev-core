@@ -2,9 +2,8 @@
 
 > 🌐 **Language / Idioma**: **Português** | [English](ALEXANDRIA_README_EN.md) | [Índice Bilíngue](BILINGUAL_INDEX.md)
 
-[![PyPI version](https://badge.fury.io/py/alexandria-lang.svg)](https://badge.fury.io/py/alexandria-lang)
-[![License: BSL 1.1](https://img.shields.io/badge/License-BSL%201.1-blue.svg)](LICENSE)
-[![Python 3.8+](https://img.shields.io/badge/python-3.8+-blue.svg)](https://www.python.org/downloads/)
+[![Licença: Hubstry](https://img.shields.io/badge/Licen%C3%A7a-Hubstry-blue.svg)](LICENSE)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
 
 ## 🏛️ Sobre o Projeto
 
@@ -13,9 +12,9 @@
 ### 🎯 Objetivos
 
 - **Análise Comparativa**: Comparação sistemática entre linguagens de programação
-- **Tradução Automática**: Conversão de código entre diferentes linguagens
-- **Mapeamento de Tipos**: Mapeamento inteligente de tipos entre linguagens
-- **Ponte Linguística**: Criação de bridges para interoperabilidade
+- **Tradução Automática**: Conversão de código entre diferentes linguagens (hoje, experimental)
+- **Mapeamento de Tipos**: Mapeamento de tipos entre linguagens
+- **Ponte Linguística**: Criação de bridges para interoperabilidade (hoje, um protótipo com conexão simulada)
 - **Educação**: Ferramentas para ensino de programação comparada
 
 ## 👨‍💻 Autoria e Desenvolvimento
@@ -26,13 +25,17 @@
 
 **Desenvolvimento:**
 - Criado com auxílio de Inteligência Artificial (Claude AI)
-- Implementação em Python 3.8+
+- Implementação em Python 3.10+
 - Arquitetura modular e extensível
 
 ## 🚀 Instalação
 
+A Alexandria faz parte do repositório da GuruDev e não está publicada no PyPI.
+
 ```bash
-pip install alexandria-lang
+git clone https://github.com/Hubstry-DeepTech/gurudev-core.git
+cd gurudev-core
+pip install -e ".[alexandria]"
 ```
 
 ## 📖 Uso Básico
@@ -63,30 +66,29 @@ mappings = mapper.map_types("python", "rust")
 - Análise de famílias linguísticas
 
 ### 2. Tradução Automática
-- Conversão entre 15+ linguagens
-- Preservação de semântica
-- Detecção de padrões
-- Sugestões de otimização
+- Experimental: substitui padrões de texto, e o resultado pode não ser código válido
+- Python para JavaScript, JavaScript para Python e Python para Rust
+- Índice de confiança e notas de revisão
 
 ### 3. Mapeamento de Tipos
-- Mapeamento inteligente
-- Detecção automática
-- Sugestões contextuais
-- Compatibilidade cross-language
+- Python para JavaScript, Python para Rust e JavaScript para Python
+- Tipo equivalente, alternativas e notas
 
-### 4. CLI Interativo
+### 4. Linha de comando
 ```bash
-alexandria compare python rust
-alexandria translate --from python --to javascript code.py
-alexandria map-types python rust
+python -m alexandria.cli compare -s Python -t Rust
+python -m alexandria.cli translate -s python -t javascript -f code.py
+python -m alexandria.cli map-types -s python -t rust
 ```
 
-## 📊 Linguagens Suportadas
+## 📊 Linguagens na Análise Comparativa
+
+São 23 linguagens descritas em `alexandria/data/programming_languages.json`:
 
 - **Imperativas**: C, C++, C#, Java, Go, Rust
-- **Funcionais**: Haskell, Lisp, Clojure
+- **Funcionais**: Haskell, Lisp
 - **Scripting**: Python, JavaScript, Ruby, Perl, Lua
-- **Históricas**: COBOL, Fortran, Pascal, Assembly
+- **Históricas**: COBOL, Fortran, Pascal, Delphi, Clipper, Assembly
 - **Emergentes**: Zig, Jai, Carbon, Bend
 
 ## 🎓 Programação Comparada
@@ -140,8 +142,6 @@ make format
 
 ## 📚 Documentação
 
-- [Guia de Uso](docs/usage.md)
-- [API Reference](docs/api.md)
 - [Programação Comparada](research/programacao_comparada.md)
 - [Exemplos](examples/)
 
@@ -159,7 +159,7 @@ Contribuições são bem-vindas! Por favor, leia o [CONTRIBUTING.md](CONTRIBUTIN
 
 ## 📄 Licença
 
-Este projeto está licenciado sob a Business Source License 1.1 (BSL 1.1); o uso comercial exige autorização prévia. Veja o arquivo [LICENSE](LICENSE) para detalhes.
+Licença própria da Hubstry. Uso não comercial permitido nas condições estabelecidas no arquivo [LICENSE](LICENSE). Uso comercial sujeito a acordo escrito com o titular.
 
 ## 🙏 Agradecimentos
 

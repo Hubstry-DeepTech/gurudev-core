@@ -2,9 +2,8 @@
 
 > 🌐 **Language / Idioma**: [Português](ALEXANDRIA_README.md) | **English** | [Bilingual Index](BILINGUAL_INDEX.md)
 
-[![PyPI version](https://badge.fury.io/py/alexandria-lang.svg)](https://badge.fury.io/py/alexandria-lang)
-[![License: BSL 1.1](https://img.shields.io/badge/License-BSL%201.1-blue.svg)](LICENSE)
-[![Python 3.8+](https://img.shields.io/badge/python-3.8+-blue.svg)](https://www.python.org/downloads/)
+[![License: Hubstry](https://img.shields.io/badge/License-Hubstry-blue.svg)](LICENSE)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
 
 ## 🏛️ About the Project
 
@@ -13,9 +12,9 @@
 ### 🎯 Objectives
 
 - **Comparative Analysis**: Systematic comparison between programming languages
-- **Automatic Translation**: Code conversion between different languages
-- **Type Mapping**: Intelligent type mapping between languages
-- **Linguistic Bridge**: Creating bridges for interoperability
+- **Automatic Translation**: Code conversion between different languages (today, experimental)
+- **Type Mapping**: Type mapping between languages
+- **Linguistic Bridge**: Creating bridges for interoperability (today, a prototype with a simulated connection)
 - **Education**: Tools for teaching comparative programming
 
 ## 👨‍💻 Authorship and Development
@@ -26,13 +25,17 @@
 
 **Development:**
 - Created with the assistance of Artificial Intelligence (Claude AI)
-- Implementation in Python 3.8+
+- Implementation in Python 3.10+
 - Modular and extensible architecture
 
 ## 🚀 Installation
 
+Alexandria is part of the GuruDev repository and is not published on PyPI.
+
 ```bash
-pip install alexandria-lang
+git clone https://github.com/Hubstry-DeepTech/gurudev-core.git
+cd gurudev-core
+pip install -e ".[alexandria]"
 ```
 
 ## 📖 Basic Usage
@@ -63,30 +66,29 @@ mappings = mapper.map_types("python", "rust")
 - Linguistic family analysis
 
 ### 2. Automatic Translation
-- Conversion between 15+ languages
-- Semantic preservation
-- Pattern detection
-- Optimization suggestions
+- Experimental: it replaces text patterns, and the result may not be valid code
+- Python to JavaScript, JavaScript to Python and Python to Rust
+- Confidence score and review notes
 
 ### 3. Type Mapping
-- Intelligent mapping
-- Automatic detection
-- Contextual suggestions
-- Cross-language compatibility
+- Python to JavaScript, Python to Rust and JavaScript to Python
+- Equivalent type, alternatives and notes
 
-### 4. Interactive CLI
+### 4. Command line
 ```bash
-alexandria compare python rust
-alexandria translate --from python --to javascript code.py
-alexandria map-types python rust
+python -m alexandria.cli compare -s Python -t Rust
+python -m alexandria.cli translate -s python -t javascript -f code.py
+python -m alexandria.cli map-types -s python -t rust
 ```
 
-## 📊 Supported Languages
+## 📊 Languages in the Comparative Analysis
+
+There are 23 languages described in `alexandria/data/programming_languages.json`:
 
 - **Imperative**: C, C++, C#, Java, Go, Rust
-- **Functional**: Haskell, Lisp, Clojure
+- **Functional**: Haskell, Lisp
 - **Scripting**: Python, JavaScript, Ruby, Perl, Lua
-- **Historical**: COBOL, Fortran, Pascal, Assembly
+- **Historical**: COBOL, Fortran, Pascal, Delphi, Clipper, Assembly
 - **Emerging**: Zig, Jai, Carbon, Bend
 
 ## 🎓 Comparative Programming
@@ -140,8 +142,6 @@ make format
 
 ## 📚 Documentation
 
-- [Usage Guide](docs/usage.md)
-- [API Reference](docs/api.md)
 - [Comparative Programming](research/programacao_comparada.md)
 - [Examples](examples/)
 
@@ -159,7 +159,7 @@ Contributions are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) before
 
 ## 📄 License
 
-This project is licensed under the Business Source License 1.1 (BSL 1.1); commercial use requires prior authorization. See the [LICENSE](LICENSE) file for details.
+Hubstry's own license. Non-commercial use is permitted under the conditions set out in the [LICENSE](LICENSE) file. Commercial use is subject to a written agreement with the rights holder.
 
 ## 🙏 Acknowledgments
 

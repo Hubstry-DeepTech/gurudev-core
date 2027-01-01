@@ -46,7 +46,7 @@ Literais, variáveis e `constante`, operadores, atribuição composta (`+=`, `-=
 
 As recusas da tabela citam `linha N`. Nenhuma construção recusada é traduzida para algo de resultado diferente.
 
-- Programa grande demais para o formato é recusado sem a linha, com `programa compilado invalido: ...`, `programa aninhado demais para o compilador` ou `compilar: ...`: mais de 20000 blocos, mais de 100000 constantes, mais de 2000000 de instruções, mais de 256 para-cada aninhados, expressão aninhada demais, ou `.gurub` acima de 16 MiB.
+- Programa grande demais para o formato é recusado sem a linha, com `programa compilado invalido: ...`, `programa aninhado demais para o compilador` ou `compilar: ...`: mais de 20000 blocos, mais de 100000 constantes, mais de 2000000 de instruções no programa ou de 500000 num bloco, mais de 256 para-cada aninhados, expressão aninhada demais, ou `.gurub` acima de 16 MiB.
 - `gurudev/compilador.py` também tem recusa para bloco plástico e para modulação. A gramática desta versão não tem sintaxe para eles, e nenhum programa chega a essa recusa.
 
 ## Arquivo `.gurub`

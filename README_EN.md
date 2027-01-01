@@ -2,22 +2,24 @@
 
 > Ontological and holistic programming language
 
-**GuruDev** is a holistic and ontological programming language, developed by the deep tech company **Hubstry-DeepTech**.
+**GuruDev** is a holistic and ontological programming language, created entirely by **Guilherme Gonçalves Machado**, from its theoretical conception to its full architecture, including the **GuruMatrix**. It is developed under the deep tech company **Hubstry-DeepTech**.
 This repository contains the language core, including its grammar, interpreter, and conceptual architecture.
 
 ---
 
 ## In one sentence
 
-**GuruDev is a language for representing rules, entities and signs, and for verifying, with traceable evidence, whether the outputs of AI systems comply with them.** The language core works today; the semantic validator is the next milestone.
+**GuruDev is a programming language in Portuguese, ontological in conception, created by Guilherme Gonçalves Machado. It has an interpreter, a compiler, a virtual machine and its own system for the semantic classification of code, the GuruMatrix.**
 
 ## Why now
 
-AI systems and agents are starting to operate with greater autonomy in workflows that require justification, control and traceability. In regulated contexts, a model's answer is not enough: it must be possible to state which rule was applied, to which facts, and with what result. GuruDev is being developed to produce that record deterministically, with AI acting as an observer of the verdict rather than its authority.
+AI systems and agents are starting to operate with greater autonomy in workflows that require justification, control and traceability. In regulated contexts, a model's answer is not enough: it must be possible to state which rule was applied, to which facts, and with what result. The goal of GuruDev is to produce that record deterministically, with AI acting as an observer of the verdict rather than its authority.
 
 ## Who it is for
 
-| Audience | What they get | How to engage |
+The table describes the goal of the project. What already exists is under [Stage and maturity](#stage-and-maturity).
+
+| Audience | What the project aims to offer | How to engage |
 |---|---|---|
 | Investors | An infrastructure thesis for semantic verification of AI, with maturity stated per layer and verifiable milestones | Pre-seed investment conversation |
 | Executives (C-level) | Auditability of AI answers against business rules and applicable regulation | Pilot or deployment in a bounded domain |
@@ -43,14 +45,14 @@ Maturity is measured in TRL (Technology Readiness Level, a 1–9 scale) **per la
 
 ## Business model
 
-- **License:** BSL (Business Source License); free non-commercial use, commercial use subject to authorization.
-- **Rule packages per domain**, maintained and updated by subscription.
-- **Validator as a service** (API) and installation in the client's environment.
+- **License:** Hubstry's own license. Non-commercial use is permitted under the conditions set out in the [LICENSE](LICENSE) file. Commercial use is subject to a written agreement with the rights holder.
+- **Rule packages per domain** (planned), maintained and updated by subscription.
+- **Validator as a service** (planned), through an API, and installation in the client's environment.
 - **Deployment and consulting** in regulated domains.
 
 ## Positioning
 
-GuruDev sits at the intersection of four categories: formal verification of AI outputs, rules as code, semantic representation layers, and agent governance and validation. The differentiator under development is the combination of rules and evidence on Brazilian regulation, in Portuguese, with an explicit indeterminate status and a sign model not limited to text.
+GuruDev aims at the intersection of four categories: formal verification of AI outputs, rules as code, semantic representation layers, and agent governance and validation. The differentiator under development is the combination of rules and evidence on Brazilian regulation, in Portuguese, with an explicit indeterminate status and a sign model not limited to text.
 
 ## Operating principles
 
@@ -66,9 +68,26 @@ Hubstry Deep Tech is a pre-seed startup based in Rio de Janeiro, Brazil.
 
 ---
 
-## Vision
+## Vision and future goals
 
-GuruDev integrates linguistics, artificial intelligence, epistemology, and software engineering to create a multimodal and semantic paradigm, aligned with the demands of the next generation of computational systems.
+This section describes where the project is heading. What the current version does is under [Features](#features-v120).
+
+GuruDev integrates linguistics, artificial intelligence, epistemology, and software engineering with the goal of creating a multimodal and semantic paradigm, aligned with the demands of the next generation of computational systems. Ontological blocks, grammatical cases and semantic annotations are already part of the syntax; multimodal types and interoperability with languages other than Python are goals.
+
+The central idea is to make meaning explicit in the code itself. Today, the language classifies code through the GuruMatrix. The goal is for entities, rules and interpretation context to be represented and verified by it as well, instead of remaining implicit to the machine.
+
+### Verification of rules and AI outputs
+
+The goal is to represent rules, entities and signs and to verify, with traceable evidence, whether the outputs of AI systems comply with them. The semantic validator is the next milestone.
+
+The repository already includes a demonstration in this direction, the [Evidence Gate](evidence_gate/README.md) (in Portuguese): the AI model answers by quoting the source, Python checks whether each quotation exists in the text, and a policy written in GuruDev decides the verdict. It checks where the text comes from, not whether the information is true.
+
+### Intended applications
+
+- **Cybersecurity**: use ontological blocks and constitutional containment to restrict, at the semantic level, unauthorized interpretations of code. Not implemented yet.
+- **Games**: build dynamic, adaptable rule systems for game engines, with multimodal types and rules declared in blocks. Not implemented yet.
+- **Interoperability between languages**: subscripts can run Python inside ontological blocks, with an explicit option (`--allow-python-subescrita`). Other languages are planned, with no implementation yet.
+- **Verifiable AI**: use rules and entities declared in the language as a reference for verifying model outputs. The Evidence Gate is the existing demonstration.
 
 ---
 
@@ -113,7 +132,7 @@ This is version `1.2.0` of the language. GVM v0.1 and the GuruByte format are ve
 
 ### Language
 - **Types**: Int, Float, String, Bool, Void, Array, Object, Funcao, and user classes. Multimodal types (Formula, Temporal, Imagem, Audio, Video, Tabela, Grafo) are documented but not implemented
-- **Grammatical cases**: NOM, VOC, ACU, DAT, GEN, INS, LOC, ABL
+- **Grammatical cases**: NOM, VOC, ACU, DAT, GEN, INS, LOC, ABL. `VOC`, `DAT`, `ABL`, `INS` and `ACU` have an effect at run time; `NOM`, `GEN` and `LOC` are accepted with no effect
 - **Bilingual aliases**: `se`/`if`, `senao`/`else`, `enquanto`/`while`, `para`/`for`, `retorna`/`return`
 - **1.2.0 library**: `div_inteira()` (exact integer division, `Int` only), `formatar_numero()` (fixed decimal places; not for accounting), `eh_numero()` (numeric text test), `escrever_erro()` (writes to standard error) and `ler_entrada_toda()` (reads standard input to the end)
 - **Compound assignment**: `+=`, `-=`, `*=` and `/=` on variables, list items, object keys and attributes; the target is evaluated once
@@ -131,7 +150,7 @@ This is version `1.2.0` of the language. GVM v0.1 and the GuruByte format are ve
 - Return type with arrow: `-> Int`, `-> String`, etc.
 - Return: `return` / `retorna`
 - Semantic annotation (Buhler): `#sem: puro`, `#sem: efeito`, `#sem: expressao`. It is an annotation only: it is not checked and does not guarantee purity
-- Built-in functions: `escrever()`, `tipo_de()`, `tamanho()`, `hash_guru()`, `converter_int()`, etc.
+- Built-in functions: `escrever()`, `tipo_de()`, `tamanho()`, `hash()`, `converter_int()`, etc.
 
 ### Classes and Objects
 - Class definition with inheritance (`extends`) and interfaces (`implements`)
@@ -139,14 +158,14 @@ This is version `1.2.0` of the language. GVM v0.1 and the GuruByte format are ve
 - Instantiation and method calls
 
 ### Ontological Triple Block
-- Overscript with level, root, key, ontology
+- Overscript with level, root, key, ontology: it declares the classification of the block and does not change the result
 - Native GuruDev code (`¡codigo!` ... `!/codigo!`)
 - Python subscripts, only with `--allow-python-subescrita`; other languages are planned
-- Error compensation: error handling and performance blocks
+- Error compensation: alternative code that runs when the code of the block fails
 
 ### General Theory of Function (Linguistic Foundation)
 - **Tesniere (Valence)**: Required parameters (actants) and optional with default (circumstants)
-- **Buhler (Organon)**: Semantic function classification via `#sem:` (pure/effect/expression)
+- **Buhler (Organon)**: Semantic annotation of functions with `#sem:` (pure/effect/expression); annotation only, not checked
 - **Wilmet (Instituted relation)**: Grammatical case on definition = nature of the relation
 
 ---
@@ -210,17 +229,17 @@ gurudev-core/
     quantum_result.py        - Probabilistic QuantumResult (counts, collapse)
     cli.py, repl.py          - Command line and interactive mode
   alexandria/
-    __init__.py              - v0.3.0, 8 exported classes
+    __init__.py              - v0.3.0, 18 exported names, 9 of them classes
     cli.py                   - Alexandria CLI (compare, translate, etc.)
     core/
-      analyzer.py            - LanguageAnalyzer (25 languages)
-      translator.py          - CodeTranslator
+      analyzer.py            - LanguageAnalyzer (23 languages)
+      translator.py          - CodeTranslator (experimental)
       type_mapper.py         - TypeMapper
-      bridge.py              - LanguageBridge / BridgeManager
+      bridge.py              - LanguageBridge / BridgeManager (prototype, simulated connection)
       quantum_comparator.py  - QuantumComparator + ConsistencyChecker (ρ₁-ρ₆)
       quantum_interface.py   - Delegation classifier (TipoDelegacao, AUSENTES_QUANTICO)
     data/
-      programming_languages.json  - 25 classical languages
+      programming_languages.json  - 23 classical languages
       quantum_languages.json      - 8 quantum languages (ρ₁-ρ₆)
       quantum_algorithms.json     - 4 algorithms (Shor, Grover, VQE, QAOA)
       classical_quantum_pairs.json - 10 classical-quantum pairs
@@ -236,12 +255,14 @@ gurudev-core/
   fuzz/                      - Mass testing
   docs/                      - Guide, reference, grammar and whitepapers
   pyproject.toml             - Package configuration
-  LICENSE                    - BSL 1.1
+  LICENSE                    - Hubstry's own license
 ```
 
 ---
 
 ## Quantum — Quantum Computing Vertical
+
+The quantum functionality uses computer simulation. The current version does not compile for quantum hardware and does not run on quantum processors.
 
 GuruDev Core integrates a quantum computing research vertical, based on Machado (2026b) — [DOI: 10.5281/zenodo.18776462](https://doi.org/10.5281/zenodo.18776462):
 
@@ -259,7 +280,7 @@ GuruDev Core integrates a quantum computing research vertical, based on Machado 
 | 3 | Quantum Dispatch | `fa07956` | +50 | dispatch_quantico(), QuantumResult, R⁶ hexarelational in interpreter |
 | 4 | PiRoot VQE | `f968903` | +88 | Academic experiment, barren plateau detection via ρ₅ |
 
-**GuruDev is the semantic protocol of the classical-quantum interface** — like TCP/IP for networks. It does not execute real quantum computation; it governs semantic delegation.
+**The proposal is for GuruDev to be the semantic protocol of the classical-quantum interface**, like TCP/IP for networks: to govern semantic delegation, not to execute quantum computation.
 
 > No variant of quantum mysticism is tolerated. All connections are mathematical, with declared limits.
 
@@ -271,16 +292,16 @@ Full documentation: [`docs/VERTICAL_QUANTICA.md`](docs/VERTICAL_QUANTICA.md) | [
 
 ## Alexandria — Interoperability and Comparative Programming Library
 
-**Alexandria** (v0.3.0) is GuruDev Core's integrated comparative programming, semantic analysis, and multilingual interoperability library. It provides weighted comparisons between languages, type mapping, code translation, and, as of Phase 1, **hexarelational quantum profiles** based on the ρ₁-ρ₆ algebra from Machado (2026b).
+**Alexandria** (v0.3.0) is GuruDev Core's integrated comparative programming, semantic analysis, and language interoperability research library. It provides weighted comparisons between languages, type mapping, experimental code translation, and, as of Phase 1, **hexarelational quantum profiles** based on the ρ₁-ρ₆ algebra from Machado (2026b).
 
 ### Modules
 
 | Module | Class | Function |
 |---|---|---|
-| `core.analyzer` | `LanguageAnalyzer` | Weighted comparative analysis (25 classical languages) |
-| `core.translator` | `CodeTranslator` | Cross-language code translation |
-| `core.type_mapper` | `TypeMapper` | Cross-language type mapping |
-| `core.bridge` | `LanguageBridge` | Async interoperability bridges |
+| `core.analyzer` | `LanguageAnalyzer` | Weighted comparative analysis (23 classical languages) |
+| `core.translator` | `CodeTranslator` | Experimental translation by pattern replacement (Python→JavaScript, JavaScript→Python and Python→Rust); the result may not be valid code |
+| `core.type_mapper` | `TypeMapper` | Type mapping (Python→JavaScript, Python→Rust and JavaScript→Python) |
+| `core.bridge` | `LanguageBridge` | Prototype of a bridge between languages; connection and responses are simulated |
 | `core.quantum_comparator` | `QuantumComparator` | Comparison via ρ₁-ρ₆ hexarelational profiles |
 | `core.quantum_comparator` | `ConsistencyChecker` | Chain validation ρ₆⇒ρ₅⇒...⇒ρ₁ |
 
@@ -345,7 +366,9 @@ print(pair['rho_dominante'])  # rho6
 
 ## License
 
-This project is licensed under the **Business Source License 1.1 (BSL 1.1)**.
+Hubstry's own license. Non-commercial use is permitted under the conditions set out in the [LICENSE](LICENSE) file. Commercial use is subject to a written agreement with the rights holder.
+
+Academic research, education, personal projects, evaluation and testing are examples of non-commercial use. Selling, licensing, offering as a service (SaaS) and integration into commercial products are examples of commercial use.
 
 ---
 
