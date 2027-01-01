@@ -1,7 +1,7 @@
 """Guia de inicio e referencia da linguagem: todo trecho e executado aqui.
 
-Convencoes dos dois documentos (docs/GUIA_INICIO.md e
-docs/REFERENCIA_LINGUAGEM.md):
+Convencoes dos documentos conferidos (docs/GUIA_INICIO.md,
+docs/REFERENCIA_LINGUAGEM.md, docs/SINTAXE.md e docs/SINTAXE_EN.md):
 
     ```guru                    programa; roda no interpretador
     ```saida                   logo depois: a saida exata do programa
@@ -38,6 +38,9 @@ from gurudev.parser import parse_com_erros
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DOCUMENTOS = ("GUIA_INICIO.md", "REFERENCIA_LINGUAGEM.md")
+# Resumo de sintaxe, em portugues e em ingles: mesmas convencoes e minimos.
+DOCUMENTOS_CURTOS = ("SINTAXE.md", "SINTAXE_EN.md")
+TODOS = DOCUMENTOS + DOCUMENTOS_CURTOS
 TIPOS = {"guru", "saida", "erro", "texto", "console", "python"}
 _CERCA = re.compile(r"^```(.*)$")
 _CODIGO = re.compile(r"^\[codigo de saida: (\d+)\]$")
@@ -99,9 +102,9 @@ def ler_trechos(documento):
     return trechos
 
 
-TRECHOS = {documento: ler_trechos(documento) for documento in DOCUMENTOS}
+TRECHOS = {documento: ler_trechos(documento) for documento in TODOS}
 PROGRAMAS = [
-    t for doc in DOCUMENTOS for t in TRECHOS[doc] if t.tipo == "guru" and not t.arquivo
+    t for doc in TODOS for t in TRECHOS[doc] if t.tipo == "guru" and not t.arquivo
 ]
 
 
@@ -145,7 +148,7 @@ def esperado_de(trecho):
 # ---------------------------------------------------------------- estrutura
 
 
-@pytest.mark.parametrize("documento", DOCUMENTOS)
+@pytest.mark.parametrize("documento", TODOS)
 def test_todo_trecho_tem_tipo_executavel_e_resultado(documento):
     trechos = TRECHOS[documento]
     assert len(trechos) >= 20
@@ -255,7 +258,7 @@ def _executar_comando(comando, pasta):
     return r.stdout, r.returncode
 
 
-@pytest.mark.parametrize("documento", DOCUMENTOS)
+@pytest.mark.parametrize("documento", TODOS)
 def test_arquivos_e_comandos_do_documento(documento, tmp_path):
     pasta = str(tmp_path)
     arquivos, executados, citados = {}, 0, ""
@@ -292,6 +295,14 @@ def test_arquivos_e_comandos_do_documento(documento, tmp_path):
     conteudo = citados + " ".join(t.texto for t in arquivos.values())
     for nome in arquivos:
         assert nome in conteudo, f"{documento}: o arquivo {nome} nao e usado"
+
+
+def test_sintaxe_em_ingles_tem_os_mesmos_programas_e_comandos():
+    """A traducao muda o texto; os trechos executados sao os do original."""
+    original, traducao = TRECHOS["SINTAXE.md"], TRECHOS["SINTAXE_EN.md"]
+    assert [(t.tipo, t.arquivo, t.texto) for t in traducao] == [
+        (t.tipo, t.arquivo, t.texto) for t in original
+    ]
 
 
 # ---------------------------------------------------------------- cobertura

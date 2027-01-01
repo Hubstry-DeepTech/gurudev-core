@@ -2,17 +2,16 @@
 
 Itens anotados e **não iniciados**. Nada daqui começa sem decisão do autor. Os códigos remetem ao [plano de trabalho](docs/planejamento/PLANO_DE_TRABALHO.md).
 
-## Rumo à versão 1.0
+## Depois da 1.2.0
 
-Feitos na 1.0 candidata (ver [lista de mudanças](CHANGELOG.md)): programas em vários arquivos (LING-07); arquivos, argumentos e código de saída (STD-03); guia de início e referência da linguagem conferidos pelos testes (DOC-01); GuruMatrix em módulo próprio; compilador, `.gurub` e GVM v0.1; teste diferencial; suíte em Linux, macOS e Windows; versão `1.2.0rc1`; README atualizado.
+Feitos até a 1.2.0 (ver [lista de mudanças](CHANGELOG.md)): programas em vários arquivos (LING-07); arquivos, argumentos e código de saída (STD-03); guia de início e referência da linguagem conferidos pelos testes (DOC-01); GuruMatrix em módulo próprio; compilador, `.gurub` e GVM v0.1; teste diferencial; suíte em Linux, macOS e Windows; campo `license` no formato novo; limites de segurança reunidos na referência (DOC-03); `docs/SINTAXE.md` conferido por teste; versão `1.2.0`; README atualizado.
 
-O que falta para a 1.0 final:
+O que fica para depois:
 
-1. Trocar o formato do campo `license` em `pyproject.toml` (prazo em "Com prazo"). Esforço: 1 h.
-2. Limites de segurança documentados num só lugar (DOC-03) e revisão dos demais documentos antigos (DOC-02): `docs/SINTAXE.md`, gramáticas e roadmap. Esforço: 10 h.
-3. Isolamento no nível do sistema operacional para o Assistente (contêiner sem rede, usuário sem privilégio ou equivalente). Até lá, o serviço público não executa código. Esforço: a estimar.
-4. Arquivos de governança (GOV-02) e publicação no PyPI (REL-02).
-5. Defeitos conhecidos, abaixo, que o autor julgar impeditivos. Os que mais pesavam no uso real entraram na 1.2.0: tratamento de erro no programa (`tentar`/`capturar`), atribuição composta (`+=`, `-=`, `*=`, `/=`), divisão inteira (`div_inteira`), saída de erro (`escrever_erro`), leitura da entrada até o fim (`ler_entrada_toda`), número com casas fixas (`formatar_numero`) e teste de texto numérico (`eh_numero`).
+1. Revisão dos demais documentos antigos (DOC-02): gramáticas, `docs/BIBLIOTECA_PADRAO.md`, `docs/EXEMPLOS_VALIDACAO.md`, `docs/ARQUITETURA_NAMESPACES.md` e roadmap. Esforço: a reestimar; as 10 h anteriores incluíam o que foi feito na 1.2.0.
+2. Isolamento no nível do sistema operacional para o Assistente (contêiner sem rede, usuário sem privilégio ou equivalente). Até lá, o serviço público não executa código. Esforço: a estimar.
+3. Arquivos de governança (GOV-02) e publicação no PyPI (REL-02).
+4. Defeitos conhecidos, abaixo, que o autor julgar impeditivos. Os que mais pesavam no uso real entraram na 1.2.0: tratamento de erro no programa (`tentar`/`capturar`), atribuição composta (`+=`, `-=`, `*=`, `/=`), divisão inteira (`div_inteira`), saída de erro (`escrever_erro`), leitura da entrada até o fim (`ler_entrada_toda`), número com casas fixas (`formatar_numero`) e teste de texto numérico (`eh_numero`).
 
 ## Conceitos do WHITEPAPER fora desta versão
 
@@ -63,18 +62,27 @@ As propostas estão no mesmo documento. As horas são estimativas sem medição 
 
 - Valor de módulo alcançado por outro nome (`Array l = m.lista; l.adicionar(1);`) ainda é alterado: a proteção é do nome do módulo, como em `constante`.
 - `importar` dentro de função que nunca é chamada só é acusado por `gurudev check`; em `gurudev run`, o erro aparece quando a linha é executada.
-- GVM v0.1 não executa classes, `super`, `importar`, `tentar`/`capturar`, compensação, `paralelo`, subescritas, `em`, bloco plástico nem modulação: o compilador recusa. O projeto em vários arquivos de `examples/uso_geral/estoque/` só roda no interpretador.
+- GVM v0.1 não executa classes, `super`, `importar`, `tentar`/`capturar`, compensação, `paralelo`, subescritas nem `em`: o compilador recusa. O projeto em vários arquivos de `examples/uso_geral/estoque/` só roda no interpretador.
+- Bloco plástico e modulação existem na árvore (`ast_nodes.py`), no interpretador e na recusa do compilador, mas a gramática não tem sintaxe para eles: é código que nenhum programa alcança.
+- O compilador recusa sem a linha o programa grande demais para o formato: mais de 20000 blocos, mais de 100000 constantes, mais de 2000000 de instruções, mais de 256 para-cada aninhados, expressão aninhada demais ou `.gurub` acima de 16 MiB. As demais recusas trazem a linha.
+- Número inteiro com mais de cerca de 4300 algarismos escrito no código do programa derruba `gurudev run`, `gurudev check` e `gurudev compilar` com rastro do Python (`ValueError` no analisador léxico), em vez de erro da linguagem.
+- `em python { ... }` executa o corpo como código GuruDev, e não como Python; `em` com outra linguagem é erro.
+- Subescrita Python sem `--allow-python-subescrita` é ignorada sem erro e sem aviso; o programa segue e pode falhar adiante, por variável que a subescrita criaria.
+- `gurudev run` não tem limite de tempo, de memória nem de passos; só `gurudev executar` tem `--max-passos`. `--sem-arquivos` não impede `importar`, e `--raiz-arquivos` confere a pasta antes de abrir o arquivo, em dois passos separados.
 - `gurudev executar` não calcula o vetor de significância nem o registro hermenêutico (`gurudev run --significancia`).
 - No Windows, dois testes continuam pulados por serem próprios de POSIX: permissão de pasta e comparação com o executor de fork. As regressões de fuzzing rodam lá por `fuzz/executor_portatil.py`. O fuzzing em massa ainda exige Linux ou macOS.
 - O `SHA-256` do `.gurub` não é assinatura: não há chave nem verificação de autoria.
 - O gerador de programas do fuzzing (`fuzz/gramatica.py`) não gera `tentar`/`capturar` nem atribuição composta.
-- Os documentos antigos de gramática e sintaxe (`docs/SINTAXE.md`, `docs/GRAMMAR_V1_0_0_ALPHA.md`, `docs/GRAMATICA_EBNF_GURUDEV.md`) não descrevem `tentar`/`capturar` nem a atribuição composta. A fonte conferida por teste é `docs/REFERENCIA_LINGUAGEM.md`.
+- Os documentos antigos de gramática (`docs/GRAMMAR_V1_0_0_ALPHA.md`, `docs/GRAMATICA_EBNF_GURUDEV.md`) não descrevem `tentar`/`capturar` nem a atribuição composta. As fontes conferidas por teste são `docs/REFERENCIA_LINGUAGEM.md`, `docs/GUIA_INICIO.md` e `docs/SINTAXE.md`.
+- `docs/BIBLIOTECA_PADRAO.md`, `docs/EXEMPLOS_VALIDACAO.md` e `docs/ARQUITETURA_NAMESPACES.md` (e as versões em inglês) ainda mostram `VOC.ler()`, `NOM.versao()`, `Math` e `Texto`, que não existem, e dizem que nomes como `escrever` são reservados. `docs/BIBLIOTECA_PADRAO.md` traz ainda comandos de shell colados por engano, com uma cópia do texto antigo de `docs/SINTAXE.md`. Os três entram na base do Assistente.
+- `README.md` e `README_EN.md` têm frases no presente sem código correspondente, entre elas as contagens de linguagens e de testes da Alexandria, a função `hash_guru()`, a seção "Em reimplementação" e as descrições das verticais. A revisão é do autor.
+- O texto do arquivo `LICENSE` tem cláusulas próprias e não é o texto padrão da Business Source License 1.1. Por isso os metadados do pacote declaram `LicenseRef-Hubstry-GuruDev`, e não `BUSL-1.1`, que designa o texto padrão. Falta decidir entre mudar o nome da licença em `LICENSE` e nos README ou adotar o texto padrão: decisão do autor, com apoio jurídico.
 - O pacote de código-fonte (sdist) não leva `examples/` nem `docs/`.
 - A AST ainda preenche `gm_tempo="compilacao"` e `gm_paradigma="imperativo"` quando a sobrescrita não os declara (testes antigos fixam isso). A GuruMatrix ignora esses padrões e lê só o que foi declarado.
 
 ## Com prazo
 
-- **Até 18/02/2027:** trocar o formato do campo `license` em `pyproject.toml`. O setuptools avisa que deixará de aceitar o formato atual, e a geração do pacote falharia.
+Nenhum item com prazo no momento.
 
 ## Sem prioridade
 

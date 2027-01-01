@@ -1,6 +1,6 @@
 # Referência da linguagem GuruDev
 
-Versão descrita: 1.0 candidata. Todos os programas e comandos desta referência são executados por `tests/test_documentos.py`, e a saída mostrada é a saída real. O mesmo teste confere que a referência cita todas as funções e métodos nativos, todos os valores dos eixos da GuruMatrix e todas as opções da linha de comando.
+Versão descrita: 1.2.0. Todos os programas e comandos desta referência são executados por `tests/test_documentos.py`, e a saída mostrada é a saída real. O mesmo teste confere que a referência cita todas as funções e métodos nativos, todos os valores dos eixos da GuruMatrix e todas as opções da linha de comando.
 
 Para começar pelo básico, leia antes o [guia de início](GUIA_INICIO.md).
 
@@ -455,6 +455,36 @@ sem_fim(0);
 profundidade maxima de recursao excedida
 linha 1
 ```
+
+### Anotação `#sem:`
+
+`#sem: palavra`, escrita numa linha antes de uma função, é só uma anotação para quem lê o código. O analisador a aceita e a guarda na árvore do programa, e nada mais a usa:
+
+- não é ligada à função que vem depois;
+- não é verificada: qualquer palavra é aceita, e não há conferência de que a função faz o que a anotação diz;
+- não garante pureza: uma função anotada com `#sem: puro` pode alterar variáveis de fora, escrever na saída e gravar arquivos, sem erro e sem aviso;
+- não muda o resultado do programa, nem no interpretador nem na máquina virtual.
+
+```guru
+Int chamadas = 0;
+
+#sem: puro
+funcao dobro(Int n) -> Int {
+    chamadas += 1;
+    escrever("escrevendo dentro de uma funcao anotada como pura");
+    retorna n * 2;
+}
+
+#sem: qualquer_palavra
+escrever(dobro(21), chamadas);
+```
+
+```saida
+escrevendo dentro de uma funcao anotada como pura
+42 1
+```
+
+A verificação de pureza não existe nesta versão.
 
 ## Textos
 
@@ -1588,7 +1618,8 @@ O vetor de significância mostrado por `gurudev run --significancia` é calculad
 - `serie { ... }` executa as instruções em ordem, no mesmo escopo.
 - `paralelo { ... }` hoje executa em série, na ordem escrita. Não há paralelismo.
 - Um bloco pode ter compensação: se o código falha, o bloco de erro é executado. `sair()` não é capturado. O convívio com `tentar` está em [Erros](#erros).
-- Subescritas em outra linguagem só executam Python, e só com `--allow-python-subescrita`.
+- Subescritas em outra linguagem só executam Python, e só com `--allow-python-subescrita`. O que isso permite está em [Limites de segurança](#limites-de-segurança).
+- `em python { ... }` executa o corpo como código GuruDev, na ordem escrita, e não como Python. `em` com outro nome de linguagem é erro.
 
 ```guru
 serie {
@@ -1685,7 +1716,7 @@ As opcoes do gurudev vem antes do arquivo; veja 'gurudev help'.
 
 ## Máquina virtual (GVM v0.1)
 
-`gurudev compilar` traduz o programa para um arquivo `.gurub`, e `gurudev executar` o roda. O interpretador é o gabarito: a máquina virtual dá a mesma saída, o mesmo erro e o mesmo código de saída. O formato do arquivo e o conjunto de instruções estão em [GVM_IMPLEMENTACAO_v0.1.md](GVM_IMPLEMENTACAO_v0.1.md).
+O interpretador (`gurudev run`) é o runtime completo, isto é, a parte que executa o programa: ele roda toda a linguagem descrita nesta referência. A máquina virtual (GVM) executa um subconjunto. `gurudev compilar` traduz o programa para um arquivo `.gurub`, e `gurudev executar` o roda. O interpretador é o gabarito: no que a máquina virtual executa, ela dá a mesma saída, o mesmo erro e o mesmo código de saída. O formato do arquivo e o conjunto de instruções estão em [GVM_IMPLEMENTACAO_v0.1.md](GVM_IMPLEMENTACAO_v0.1.md).
 
 | Suportado | Recusado na compilação |
 |---|---|
@@ -1694,8 +1725,16 @@ As opcoes do gurudev vem antes do arquivo; veja 'gurudev help'.
 | `se`, `enquanto`, `para`, para-cada, `break`, `continue` | `importar` |
 | Funções, `retorna`, funções como valor | Compensação (`COMPENSATE` reservado) |
 | Listas, objetos, textos e seus métodos | `paralelo` (`PARALLELIZE` reservado) |
-| Funções nativas, arquivos, `args()`, `sair()` | Subescritas, `em`, bloco plástico, modulação |
-| `[bloco]` com coordenada, `serie` | Coordenada fora dos eixos |
+| Funções nativas, arquivos, `args()`, `sair()` | Subescritas em outra linguagem e `em linguagem { ... }` |
+| `[bloco]` com coordenada, `serie`, casos gramaticais, `#sem:` | Coordenada fora dos eixos |
+
+O que a máquina virtual não executa, o compilador recusa. Nenhuma construção recusada é traduzida para algo de resultado diferente. A lista acima foi conferida em `gurudev/compilador.py`:
+
+- As recusas da tabela informam a linha do programa.
+- O compilador também recusa, com a linha, chamada com mais de 255 argumentos, função com mais de 255 parâmetros, lista literal com mais de 65535 itens e texto literal com mais de 1000000 de caracteres.
+- Programa grande demais para o formato é recusado sem a linha: mais de 20000 blocos (cada função é um bloco), mais de 100000 constantes, mais de 2000000 de instruções, mais de 256 para-cada aninhados, expressão aninhada demais, ou arquivo `.gurub` acima de 16 MiB.
+- O compilador tem recusa prevista para bloco plástico e para modulação, mas a gramática desta versão não tem sintaxe para eles: nenhum programa chega a essa recusa.
+- `gurudev executar` não calcula o vetor de significância (`gurudev run --significancia`).
 
 ```guru arquivo=soma.guru
 funcao soma(Array numeros) -> Int {
@@ -1768,6 +1807,112 @@ ler_arquivo(): '../fora.txt' fica fora da pasta permitida
 42
 ```
 
+## Limites de segurança
+
+Esta seção reúne o que a versão 1.2.0 faz e não faz para conter um programa. Cada item foi conferido no código (`gurudev/sistema.py`, `gurudev/cli.py`, `gurudev/interpreter.py`, `gurudev/nativas.py`, `gurudev/ir.py` e `gurudev/gurub.py`).
+
+**O interpretador não isola o programa do computador.** O programa roda dentro do processo do Python, com o usuário e as permissões de quem chamou `gurudev`. As opções abaixo reduzem o que o programa alcança; não são barreira contra código hostil. Programa de origem desconhecida deve rodar com isolamento do sistema operacional: contêiner ou máquina virtual, usuário sem privilégio e sem rede.
+
+### Acesso a arquivos
+
+| Como o programa é executado | Leitura e gravação | `importar` |
+|---|---|---|
+| `gurudev run`, `gurudev executar` e `gurudev repl` | Qualquer caminho que o usuário possa ler ou gravar, inclusive caminho absoluto e com `..` | Qualquer arquivo `.guru`, no interpretador; a máquina virtual não tem `importar` |
+| Com `--raiz-arquivos=PASTA` | Só dentro da pasta, depois de resolvidos `..` e links | Só dentro da pasta |
+| Com `--sem-arquivos` | Nenhuma | Continua permitido |
+| Uso embutido (`Interpreter()` e `GVM()`) sem `Permissoes` | Nenhuma | Nenhum |
+
+- As funções são `ler_arquivo`, `escrever_arquivo`, `anexar_arquivo` e `arquivo_existe`. `escrever_arquivo` substitui o arquivo sem perguntar. Não há função para apagar arquivo, criar pasta ou listar pasta.
+- `--raiz-arquivos` não vale para o arquivo passado na linha de comando, que é lido pelo próprio `gurudev`.
+- A pasta permitida é conferida antes de o arquivo ser aberto. Se outro processo trocar o caminho por um link entre a conferência e a abertura, a conferência não protege.
+- A linguagem não tem função de rede, de variável de ambiente, de criação de processo nem de execução de comando. A subescrita Python tem tudo isso, como descrito abaixo.
+
+```guru arquivo=limites.guru
+escrever(arquivo_existe("limites.guru"));
+tentar {
+    ler_arquivo("../fora.txt");
+} capturar (erro) {
+    escrever(erro.mensagem);
+}
+```
+
+```console
+$ gurudev run --raiz-arquivos=. limites.guru
+verdadeiro
+ler_arquivo(): '../fora.txt' fica fora da pasta permitida
+$ gurudev run --sem-arquivos limites.guru
+gurudev: erro em runtime — GuruDevError: arquivo_existe(): acesso a arquivos nao permitido. Quem executa o programa precisa conceder permissao de leitura
+  em limites.guru, linha 1
+[codigo de saida: 1]
+```
+
+### Interoperabilidade com Python
+
+Um bloco pode trazer uma subescrita, que é um trecho em outra linguagem entre `¿python?` e `?/python?`.
+
+- Sem `--allow-python-subescrita`, o trecho não é executado, e não há erro nem aviso.
+- Com `gurudev run --allow-python-subescrita` (ou `Interpreter(allow_foreign_exec=True)`), o trecho é entregue ao `exec()` do Python com todas as funções embutidas. Ele pode importar qualquer módulo, ler e gravar qualquer arquivo, usar a rede e executar comandos do sistema.
+- `--sem-arquivos` e `--raiz-arquivos` não valem para o trecho Python.
+- As variáveis que o trecho cria passam a existir no programa GuruDev.
+- Subescritas em outras linguagens são guardadas e não são executadas.
+- Fora da subescrita, o programa não alcança objetos do Python: nomes iniciados por `_` são recusados e, por padrão, nenhum atributo do Python é consultado.
+- A máquina virtual não executa subescritas: o compilador recusa. O Assistente recusa programa que contenha subescrita.
+
+Só use `--allow-python-subescrita` com programa em que você confia como confiaria num programa Python.
+
+```guru arquivo=subescrita.guru
+[bloco]
+¡codigo!
+escrever("codigo GuruDev");
+!/codigo!
+[subescritas]
+¿python?
+with open("nota.txt", "w", encoding="utf-8") as f:
+    f.write("gravado pelo Python")
+conteudo = open("nota.txt", encoding="utf-8").read()
+?/python?
+[/subescritas]
+[/bloco]
+escrever(conteudo);
+```
+
+```console
+$ gurudev run --sem-arquivos subescrita.guru
+codigo GuruDev
+gurudev: erro em runtime — GuruDevError: variavel 'conteudo' nao definida
+  em subescrita.guru, linha 13
+[codigo de saida: 1]
+$ gurudev run --allow-python-subescrita --sem-arquivos subescrita.guru
+codigo GuruDev
+gravado pelo Python
+$ gurudev compilar subescrita.guru
+gurudev compilar: erro: subescrita.guru: subescrita em outra linguagem nao e suportado pela maquina virtual v0.1: python (linha 6)
+gurudev compilar: nada foi gravado.
+[codigo de saida: 1]
+```
+
+No primeiro comando, a subescrita não rodou, e por isso a variável `conteudo` não existe. No segundo, o Python gravou e leu um arquivo mesmo com `--sem-arquivos`.
+
+### Limites de tamanho
+
+| O que | Limite |
+|---|---|
+| Chamadas aninhadas | 1000 em `gurudev run` e `gurudev executar`; `--max-recursao=N` aceita de 1 a 100000. No uso embutido, 100 |
+| `ler_arquivo()` | 64 MiB por arquivo |
+| `ler_entrada_toda()` | 64 MiB |
+| `repetir()` | Resultado de até 1000000 de caracteres |
+| Inteiro escrito na saída | Cerca de 4300 algarismos, limite do próprio Python; acima disso, erro da linguagem |
+| Inteiro escrito no código do programa | Cerca de 4300 algarismos; acima disso, o `gurudev` termina com erro interno do Python (defeito registrado no [BACKLOG](../BACKLOG.md)) |
+| Passos da máquina virtual | Sem limite por padrão; `gurudev executar --max-passos=N` limita saltos e chamadas |
+| Arquivo `.gurub` | 16 MiB, com linhas de até 4 MiB e inteiros de até 4000 algarismos |
+
+Não há limite para o tempo de execução, a memória, o tamanho de textos montados por `+`, o tamanho de listas e objetos, o tamanho de inteiros nas contas, o tamanho da saída nem o tamanho do que `escrever_arquivo` grava. Um laço sem fim roda até ser interrompido, e `gurudev run` não tem opção equivalente a `--max-passos`.
+
+### Arquivo `.gurub` e Assistente
+
+- O carregador trata o `.gurub` como entrada não confiável: confere o formato inteiro antes de executar e não usa `pickle`, `eval` nem `exec`. O `SHA-256` do rodapé confere integridade, não autoria. Os detalhes estão em [GVM_IMPLEMENTACAO_v0.1.md](GVM_IMPLEMENTACAO_v0.1.md).
+- O servidor do Assistente não executa código por padrão. Quando a execução é ligada, o que só é aceito em endereço local, o programa roda sem arquivos e sem entrada padrão, com 5 segundos de tempo, saída de até 40000 bytes e limites de memória, CPU e tamanho de arquivo pedidos ao sistema operacional. Esses limites não equivalem a isolamento do sistema operacional. As regras estão em [POLITICA_ASSISTENTE.md](POLITICA_ASSISTENTE.md).
+
 ## Limites conhecidos
 
 - Não há operador de divisão inteira: use `div_inteira`. `formatar_numero` não serve para cálculo contábil, e `eh_numero` não aceita espaços, vírgula decimal nem expoente.
@@ -1776,6 +1921,8 @@ ler_arquivo(): '../fora.txt' fica fora da pasta permitida
 - Tipos compostos não são conferidos, e os tipos multimodais não estão implementados.
 - `constante` e a proteção de módulo valem para o nome, não para o valor alcançado por outro nome.
 - `paralelo` executa em série.
-- A GVM v0.1 não executa classes, `importar`, `tentar`, compensação, `paralelo` nem subescritas.
+- A GVM v0.1 não executa classes, `super`, `importar`, `tentar`, compensação, `paralelo`, subescritas nem `em`. O interpretador é o runtime completo.
+- `#sem:` é só anotação: não é verificada e não garante pureza.
+- O interpretador não isola o programa do computador: veja [Limites de segurança](#limites-de-segurança).
 - O modo interativo não aceita `senao` nem `capturar` em linha separada, comentário de várias linhas nem blocos. Nele, `ler_entrada_toda()` consome as linhas seguintes da sessão.
 - A lista completa e atualizada está em [BACKLOG.md](../BACKLOG.md).
