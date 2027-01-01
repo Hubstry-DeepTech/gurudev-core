@@ -148,6 +148,6 @@ VQE é o único algoritmo com cadeia consistente (sem anomalias detectáveis).
 
 ## Licença
 
-Business Source License 1.1 (BSL 1.1) — ver [LICENSE](../../LICENSE). Uso comercial exige autorização prévia.
+Licença própria da Hubstry. Uso não comercial permitido nas condições estabelecidas no arquivo [LICENSE](../../LICENSE). Uso comercial sujeito a acordo escrito com o titular.
 
 Guilherme Gonçalves Machado (Hubstry-DeepTech)

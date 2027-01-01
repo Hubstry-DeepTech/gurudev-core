@@ -8,15 +8,33 @@
 
 ## Em uma frase
 
-**GuruDev é uma linguagem para representar regras, entidades e signos e verificar, com evidência rastreável, se saídas de sistemas de IA as respeitam.** O núcleo da linguagem funciona hoje; o validador semântico é o próximo marco.
+**GuruDev é uma linguagem de programação em português, de concepção ontológica, criada por Guilherme Gonçalves Machado. Possui interpretador, compilador, máquina virtual e um sistema próprio de classificação semântica do código, a GuruMatrix.**
+
+## Origem e tradição brasileira
+
+O Brasil tem uma tradição de contribuição ao desenvolvimento de linguagens de programação de alcance internacional. Três exemplos:
+
+| Linguagem | Início | Autoria | Onde nasceu | Contribuição |
+|---|---|---|---|---|
+| [Lua](https://www.lua.org/about.html) | 1993 | [Roberto Ierusalimschy, Luiz Henrique de Figueiredo e Waldemar Celes](https://www.lua.org/authors.html) | Brasil, no Tecgraf da PUC-Rio | Linguagem extensível, feita para ser embutida em aplicações |
+| [Elixir](https://elixir-lang.org/) | [2011](https://elixir-lang.org/blog/2012/05/25/elixir-v0-5-0-released/) | José Valim | Brasil, como projeto de pesquisa e desenvolvimento da [Plataformatec](https://elixir-lang.org/development/) | Programação funcional, concorrência e sistemas distribuídos |
+| [Lean](https://lean-lang.org/) | [2013](https://lean-lang.org/doc/reference/latest/Introduction/) | Leonardo de Moura | Microsoft Research, instituição internacional; o autor é brasileiro | Verificação formal e demonstração de teoremas |
+
+Essas iniciativas mostram a diversidade das contribuições brasileiras à computação, das linguagens extensíveis e dos sistemas distribuídos à formalização matemática.
+
+É nesse contexto histórico que se insere a GuruDev, concebida por Guilherme Gonçalves Machado, fundador da Hubstry Deep Tech, como uma iniciativa independente de pesquisa e desenvolvimento em linguagens de programação, sem vínculo com os projetos citados nem com seus autores.
+
+Sua proposta investiga a incorporação de dimensões ontológicas, hermenêuticas e semânticas à representação e à classificação do código, tendo a GuruMatrix como elemento central de sua arquitetura. Na versão atual, a GuruMatrix classifica os blocos de código por rótulos declarados em cinco eixos e não altera o resultado do programa.
 
 ## Por que agora
 
-Sistemas de IA e agentes estão passando a operar com maior autonomia em fluxos que exigem justificativa, controle e rastreabilidade. Em contextos regulados, a resposta de um modelo não basta: é preciso indicar qual regra foi aplicada, sobre quais fatos e com que resultado. A GuruDev é desenvolvida para produzir esse registro de forma determinística, com a IA atuando como observadora do veredito, e não como sua autoridade.
+Sistemas de IA e agentes estão passando a operar com maior autonomia em fluxos que exigem justificativa, controle e rastreabilidade. Em contextos regulados, a resposta de um modelo não basta: é preciso indicar qual regra foi aplicada, sobre quais fatos e com que resultado. O objetivo da GuruDev é produzir esse registro de forma determinística, com a IA atuando como observadora do veredito, e não como sua autoridade.
 
 ## Para quem
 
-| Público | O que ganha | Como se envolver |
+A tabela descreve o objetivo do projeto. O que já existe está em [Estágio e maturidade](#estágio-e-maturidade).
+
+| Público | O que o projeto busca oferecer | Como se envolver |
 |---|---|---|
 | Investidores | Tese de infraestrutura de verificação semântica para IA, com maturidade declarada por camada e marcos verificáveis | Conversa sobre investimento pré-seed |
 | Executivos (C-level) | Auditabilidade de respostas de IA sobre regras do negócio e da regulação aplicável | Piloto ou implantação em um domínio delimitado |
@@ -42,14 +60,14 @@ Maturidade medida em TRL (Technology Readiness Level, escala de 1 a 9) **por cam
 
 ## Modelo de negócio
 
-- **Licença:** BSL (Business Source License); uso não comercial livre, uso comercial mediante autorização.
-- **Pacotes de regras por domínio**, mantidos e atualizados por assinatura.
-- **Validador como serviço** (API) e instalação no ambiente do cliente.
+- **Licença:** licença própria da Hubstry. Uso não comercial permitido nas condições estabelecidas no arquivo [LICENSE](LICENSE). Uso comercial sujeito a acordo escrito com o titular.
+- **Pacotes de regras por domínio** (previsto), mantidos e atualizados por assinatura.
+- **Validador como serviço** (previsto), por API, e instalação no ambiente do cliente.
 - **Implantação e consultoria** em domínios regulados.
 
 ## Posicionamento
 
-A GuruDev atua na interseção de quatro categorias: verificação formal de saídas de IA, regras como código, camadas de representação semântica e governança e validação de agentes. O diferencial em desenvolvimento é a combinação de regras e evidência sobre regulação brasileira, em português, com status explícito de indeterminação e um modelo de signo que não se limita a texto.
+A GuruDev mira a interseção de quatro categorias: verificação formal de saídas de IA, regras como código, camadas de representação semântica e governança e validação de agentes. O diferencial em desenvolvimento é a combinação de regras e evidência sobre regulação brasileira, em português, com status explícito de indeterminação e um modelo de signo que não se limita a texto.
 
 ## Princípios de operação
 
@@ -65,23 +83,31 @@ A Hubstry Deep Tech é uma startup pré-seed sediada no Rio de Janeiro.
 
 ---
 
-## Visão
+## Visão e objetivos futuros
 
-GuruDev integra linguística, inteligência artificial, epistemologia e engenharia de software para criar um paradigma de programação **multimodal e semântico**, alinhado às demandas da próxima geração de sistemas computacionais. Sua sintaxe única de blocos ontológicos, anotações semânticas e interoperabilidade multilíngue a diferencia de qualquer outra linguagem de programação existente.
+Esta seção descreve para onde o projeto vai. O que a versão atual faz está em [Estado Atual do Projeto](#estado-atual-do-projeto-versão-120-dezembro-de-2026).
 
-A ideia central é tornar o significado explícito no próprio código: entidades, regras e contexto de interpretação passam a ser representados e verificados pela linguagem, em vez de ficarem implícitos para a máquina.
+GuruDev integra linguística, inteligência artificial, epistemologia e engenharia de software com o objetivo de criar um paradigma de programação **multimodal e semântico**, alinhado às demandas da próxima geração de sistemas computacionais. Os blocos ontológicos, os casos gramaticais e as anotações semânticas já fazem parte da sintaxe; os tipos multimodais e a interoperabilidade com linguagens além do Python são objetivos.
+
+A ideia central é tornar o significado explícito no próprio código. Hoje, a linguagem classifica o código pela GuruMatrix. O objetivo é que entidades, regras e contexto de interpretação também sejam representados e verificados por ela, em vez de ficarem implícitos para a máquina.
+
+### Verificação de regras e de saídas de IA
+
+O objetivo é representar regras, entidades e signos e verificar, com evidência rastreável, se saídas de sistemas de IA as respeitam. O validador semântico é o próximo marco.
+
+O repositório já traz uma demonstração nessa direção, o [Evidence Gate](evidence_gate/README.md): o modelo de IA responde citando a fonte, o Python confere se cada citação existe no texto, e uma política escrita em GuruDev decide o veredito. Ela verifica a procedência do texto, não se a informação é verdadeira.
 
 ### Uma Plataforma Semiótica para a Era Cyborg
 
-GuruDev não é apenas uma linguagem de programação. É uma **plataforma semântico-ontológica** projetada para a convergência entre humano, máquina e IA. O primeiro módulo dessa plataforma é a própria linguagem de programação, mas a arquitetura ontológica subjacente foi concebida para **interoperar entre qualquer sistema semiótico** — desde linguagens de programação até língua natural, música, grafos, matemática, física e química.
+GuruDev foi concebida para ir além de uma linguagem de programação: uma **plataforma semântico-ontológica** projetada para a convergência entre humano, máquina e IA. O primeiro módulo dessa plataforma é a própria linguagem de programação, mas a arquitetura ontológica subjacente tem como meta **interoperar entre qualquer sistema semiótico** — desde linguagens de programação até língua natural, música, grafos, matemática, física e química.
 
 Essa ambição se traduz em três focos estratégicos:
 
-- **IA verificável** — representar, de forma determinística, as regras e entidades sobre as quais sistemas de IA operam, registrando sob qual nível de interpretação cada leitura é feita
-- **Interoperabilidade entre semioses** — cada semiose (Python, língua natural, notação musical, equações, reações químicas...) mapeia seus padrões para uma ontologia universal
-- **Segurança e Games** — marcadores semânticos nativos (casos gramaticais) permitem marcar dados sensíveis, intenções de jogadores e políticas de acesso diretamente no código
+- **IA verificável** — representar, de forma determinística, as regras e entidades sobre as quais sistemas de IA operam, e registrar sob qual nível de interpretação cada leitura é feita
+- **Interoperabilidade entre semioses** — mapear os padrões de cada semiose (Python, língua natural, notação musical, equações, reações químicas...) para uma ontologia universal
+- **Segurança e Games** — usar marcadores semânticos nativos, como os casos gramaticais, para indicar dados sensíveis, intenções de jogadores e políticas de acesso diretamente no código
 
-Os **casos gramaticais** (NOM, VOC, ACU, DAT, GEN, INS, LOC, ABL) não são complexidade por complexidade — são **marcadores semânticos universais** que permitem expressar intenção no código. Cada caso codifica uma relação ontológica fundamental (substância, quantidade, qualidade, relação, lugar, tempo, ação...), com base nas categorias aristotélicas que orientam a fundamentação teórica da GuruDev; o mapeamento formal entre casos gramaticais e categorias está em desenho.
+Os **casos gramaticais** (NOM, VOC, ACU, DAT, GEN, INS, LOC, ABL) não são complexidade por complexidade — são **marcadores semânticos** para expressar intenção no código. Na concepção da linguagem, cada caso corresponde a uma relação ontológica fundamental (substância, quantidade, qualidade, relação, lugar, tempo, ação...), com base nas categorias aristotélicas que orientam a fundamentação teórica da GuruDev; o mapeamento formal entre casos e categorias está em desenho. Hoje, `VOC`, `DAT`, `ABL`, `INS` e `ACU` têm efeito na execução; `NOM`, `GEN` e `LOC` são aceitos sem efeito ([referência](docs/REFERENCIA_LINGUAGEM.md#casos-gramaticais)).
 
 ---
 
@@ -114,7 +140,7 @@ A linguagem se baseia na análise estrutural de 15+ linguagens de programação,
 
 ### 2. IMIP — Interface de Múltiplas Interpretações Paramétricas
 
-O **DISPATCH_ON_HERMENEUTICS** (§4.3 do IMIP) define 7 níveis de interpretação para texto computacional, permitindo que a mesma expressão seja compreendida em múltiplas camadas semânticas. A **Contenção Constitucional** (§5.5) restringe tokens por instância, garantindo segurança ontológica.
+O **DISPATCH_ON_HERMENEUTICS** (§4.3 do IMIP) define 7 níveis de interpretação para texto computacional, para que a mesma expressão possa ser compreendida em múltiplas camadas semânticas. A **Contenção Constitucional** (§5.5) propõe restringir tokens por instância. Na versão atual, o nível hermenêutico declarado num bloco é registrado e classificado pela GuruMatrix, sem mudar o resultado do programa, e a contenção está implementada só na simulação quântica, que recusa quatro operações.
 
 — **doi:** [10.5281/zenodo.19772798](https://doi.org/10.5281/zenodo.19772798)
 
@@ -132,22 +158,22 @@ A **GuruMatrix** é um tensor de 5 dimensões que rastreia operações por categ
 | Construto | Sintaxe | Descrição |
 |---|---|---|
 | Bloco | `[$$bloco$$]` ... `[$$/bloco$$]` | Unidade ontológica principal |
-| Sobrescrita | `$$sobrescrita$$` ... `$$/sobrescrita$$` | Redefine comportamento de operações |
+| Sobrescrita | `$$sobrescrita$$` ... `$$/sobrescrita$$` | Declara a classificação do bloco (nível, raiz, clave, ontologia); não muda o resultado |
 | Código GuruDev | `¡codigo!` ... `!/codigo!` | Código nativo dentro do bloco |
-| Subescrita Python | `¿python?` ... `?/python?` | Interoperabilidade com Python (exec()) |
-| Compensação | `$$compensacao$$` ... `$$/compensacao$$]` | Fallback automático em caso de erro |
-| Tratamento de erro | `$$erro]` | Captura falhas com AST executável |
+| Subescrita Python | `¿python?` ... `?/python?` | Interoperabilidade com Python (`exec()`), só com `--allow-python-subescrita` |
+| Compensação | `$$compensacao$$` ... `$$/compensacao$$` | Alternativa executada quando o código do bloco falha |
+| Tratamento de erro | `$$erro]` ... `$$/erro$$` | Código da alternativa, dentro da compensação |
 
 ---
 
 ## Verticais de Negócio
 
-GuruDev foi projetada com foco em quatro verticais estratégicas:
+GuruDev foi projetada com foco em quatro verticais estratégicas. São aplicações pretendidas; o que já existe de cada uma está indicado:
 
-- **Segurança Cibernética** — Blocos ontológicos com contenção constitucional proporcionam segurança em nível semântico, impedindo interpretações não autorizadas de código.
-- **Games** — A multimodalidade da linguagem e a capacidade de redefinir comportamentos via sobrescrita permitem criar sistemas de regras dinâmicos e adaptáveis para engines de jogos.
+- **Segurança Cibernética** — O objetivo é usar blocos ontológicos e contenção constitucional para restringir, em nível semântico, interpretações não autorizadas de código. Ainda sem implementação.
+- **Games** — O objetivo é criar sistemas de regras dinâmicos e adaptáveis para engines de jogos, com tipos multimodais e regras declaradas em blocos. Ainda sem implementação.
 - **Interoperabilidade entre Linguagens** — Subescritas permitem executar Python dentro de blocos ontológicos, com opção explícita (`--allow-python-subescrita`) e classificação pela GuruMatrix. Outras linguagens estão no projeto, ainda sem implementação.
-- **IA verificável** — Regras e entidades declaradas na linguagem servem de referência para verificar, com evidência rastreável, saídas de modelos de IA; o DISPATCH_ON_HERMENEUTICS registra sob qual nível de interpretação cada bloco é executado.
+- **IA verificável** — O objetivo é que regras e entidades declaradas na linguagem sirvam de referência para verificar, com evidência rastreável, saídas de modelos de IA. Já existe a demonstração [Evidence Gate](evidence_gate/README.md), e o DISPATCH_ON_HERMENEUTICS registra o nível de interpretação declarado em cada bloco.
 
 ---
 
@@ -185,7 +211,7 @@ Esta é a versão `1.2.0` da linguagem. A GVM v0.1 e o formato GuruByte têm num
 
 ### Em reimplementação
 
-Recursos presentes em versões anteriores e ainda não reincorporados ao parser/interpretador atual (os exemplos que dependem deles estão marcados como pendentes em `tests/test_examples.py`):
+Recursos presentes em versões anteriores e ainda não reincorporados ao parser/interpretador atual:
 
 - **Listas de tipo de usuário** — atributo cujo tipo é outra classe é verificado; lista de uma classe (`Pessoa[]`) ainda não é
 
@@ -193,7 +219,7 @@ Recursos presentes em versões anteriores e ainda não reincorporados ao parser/
 
 - **Controle de Fluxo** — `se`/`senao_se`/`senao`, `enquanto`, `para`, `quebra`/`continua`
 - **Funções** — definição, chamada, retorno, recursão, parâmetros opcionais
-- **Teoria Geral da Função** — Tesnière (valência), Bühler (classificação semântica), Wilmet (relação instituída)
+- **Teoria Geral da Função** — Tesnière (valência), Bühler (`#sem:`, só anotação), Wilmet (caso gramatical na definição da função)
 - **Motor Ontológico** — blocos, subescritas, compensação ativos
 
 ### Controle de Fluxo
@@ -290,17 +316,17 @@ gurudev-core/
     quantum_result.py        - QuantumResult probabilístico (counts, collapse)
     cli.py, repl.py          - Linha de comando e modo interativo
   alexandria/
-    __init__.py              - v0.3.0, 8 classes exportadas
+    __init__.py              - v0.3.0, 18 nomes exportados, 9 deles classes
     cli.py                   - CLI Alexandria (compare, translate, etc.)
     core/
-      analyzer.py            - LanguageAnalyzer (25 linguagens)
-      translator.py          - CodeTranslator
+      analyzer.py            - LanguageAnalyzer (23 linguagens)
+      translator.py          - CodeTranslator (experimental)
       type_mapper.py         - TypeMapper
-      bridge.py              - LanguageBridge / BridgeManager
+      bridge.py              - LanguageBridge / BridgeManager (protótipo, conexão simulada)
       quantum_comparator.py  - QuantumComparator + ConsistencyChecker (ρ₁-ρ₆)
       quantum_interface.py   - Classificador de delegação (TipoDelegacao, AUSENTES_QUANTICO)
     data/
-      programming_languages.json  - 25 linguagens clássicas
+      programming_languages.json  - 23 linguagens clássicas
       quantum_languages.json      - 8 linguagens quânticas (ρ₁-ρ₆)
       quantum_algorithms.json     - 4 algoritmos (Shor, Grover, VQE, QAOA)
       classical_quantum_pairs.json - 10 pares clássico-quânticos
@@ -322,7 +348,7 @@ gurudev-core/
     test_quantum_comparator.py   - 31 testes QuantumComparator + ConsistencyChecker
     test_quantum_interface.py    - 59 testes classificador de delegação quântica
     test_quantum_dispatch.py     - 50 testes dispatch quântico + QuantumResult + R⁶
-    test_alexandria_integration.py - 99 testes integração interpreter + Alexandria
+    test_alexandria_integration.py - 31 testes integração interpreter + Alexandria
     test_piroot_vqe.py           - 88 testes experimento PiRoot-VQE
     test_interpreter.py          - Interpretador
     test_gurumatrix.py           - GuruMatrix
@@ -333,20 +359,27 @@ gurudev-core/
   pyproject.toml             - Configuração do pacote
   README.md                  - Este arquivo (PT-BR)
   README_EN.md               - Versão em inglês
-  LICENSE                    - Business Source License 1.1
+  LICENSE                    - Licença própria da Hubstry
 ```
 
 ---
 
-## Pipeline de Compilação Quântica
+## Fluxo da Simulação Quântica
+
+A funcionalidade quântica utiliza simulação computacional. A versão atual não realiza compilação para hardware quântico nem execução em processadores quânticos.
+
+O fluxo abaixo vale para `gurudev run --significancia`:
 
 ```
-Código GuruDev (clássico)
+Bloco GuruDev com nivel="ontologico", executado de forma clássica
     |
     v
-Interpreter → _is_quantum_paradigm()?  ──não──>  Execução clássica
+_is_quantum_paradigm()?  ──não──>  só R⁵ (Significance Vector)
     |
    sim
+    v
+R⁵ (Significance Vector) + R⁶ (Hexarrelacional)
+    |
     v
 dispatch_quantico(operacao)
     |
@@ -359,10 +392,7 @@ dispatch_quantico(operacao)
     |   → TipoDelegacao (EMERGENCIA/ANOMALIA/EQUILIBRIO/CONSERVACAO)
     v
 3. QuantumResult.simulate(n_qubits, perfil_rho, shots)
-    |   → Distribuição probabilística (counts)
-    v
-R⁵ (Significance Vector) + R⁶ (Hexarrelacional)
-    |
+    |   → Distribuição probabilística simulada (counts)
     v
 Resumo semântico completo da delegação
 ```
@@ -387,7 +417,7 @@ A GuruDev Core integra uma vertical de pesquisa em computação quântica, basea
 | 3 | Quantum Dispatch | `fa07956` | +50 | dispatch_quantico(), QuantumResult, R⁶ hexarrelacional no interpretador |
 | 4 | PiRoot VQE | `f968903` | +88 | Experimento acadêmico, detecção de barren plateaus via ρ₅ |
 
-**GuruDev é o protocolo semântico da interface clássico-quântica** — como TCP/IP para redes. Não executa computação quântica real; governa a delegação semântica.
+**A proposta é que a GuruDev seja o protocolo semântico da interface clássico-quântica**, como o TCP/IP para redes: governar a delegação semântica, não executar computação quântica. A funcionalidade quântica utiliza simulação computacional. A versão atual não realiza compilação para hardware quântico nem execução em processadores quânticos.
 
 > Nenhuma variante de misticismo quântico é tolerada. Todas as conexões são matemáticas, com limites declarados.
 
@@ -399,16 +429,16 @@ Documentação completa: [`docs/VERTICAL_QUANTICA.md`](docs/VERTICAL_QUANTICA.md
 
 ## Alexandria — Biblioteca de Interoperabilidade e Programação Comparada
 
-A **Alexandria** (v0.3.0) é a biblioteca integrada de programação comparada, análise semântica e interoperabilidade multilíngue do GuruDev Core. Ela fornece comparações ponderadas entre linguagens, mapeamento de tipos, tradução de código e, a partir da Fase 1, **perfis hexarrelacionais quânticos** baseados na álgebra ρ₁-ρ₆ de Machado (2026b).
+A **Alexandria** (v0.3.0) é a biblioteca integrada de programação comparada, análise semântica e pesquisa em interoperabilidade entre linguagens do GuruDev Core. Ela fornece comparações ponderadas entre linguagens, mapeamento de tipos, tradução experimental de código e, a partir da Fase 1, **perfis hexarrelacionais quânticos** baseados na álgebra ρ₁-ρ₆ de Machado (2026b).
 
 ### Módulos
 
 | Módulo | Classe | Função |
 |---|---|---|
-| `core.analyzer` | `LanguageAnalyzer` | Análise comparativa ponderada (25 linguagens clássicas) |
-| `core.translator` | `CodeTranslator` | Tradução de código entre linguagens |
-| `core.type_mapper` | `TypeMapper` | Mapeamento de tipos cross-language |
-| `core.bridge` | `LanguageBridge` | Bridges assíncronos de interoperabilidade |
+| `core.analyzer` | `LanguageAnalyzer` | Análise comparativa ponderada (23 linguagens clássicas) |
+| `core.translator` | `CodeTranslator` | Tradução experimental, por substituição de padrões (Python→JavaScript, JavaScript→Python e Python→Rust); o resultado pode não ser código válido |
+| `core.type_mapper` | `TypeMapper` | Mapeamento de tipos (Python→JavaScript, Python→Rust e JavaScript→Python) |
+| `core.bridge` | `LanguageBridge` | Protótipo de ponte entre linguagens; conexão e respostas são simuladas |
 | `core.quantum_comparator` | `QuantumComparator` | Comparação via perfis ρ₁-ρ₆ hexarrelacionais |
 | `core.quantum_comparator` | `ConsistencyChecker` | Validação da cadeia ρ₆⇒ρ₅⇒...⇒ρ₁ |
 
@@ -482,7 +512,7 @@ Este projeto é mantido sob a infraestrutura GitHub Enterprise da Hubstry-DeepTe
 
 - GitHub Advanced Security (Code Scanning, Secret Scanning)
 - Dependabot para gerenciamento de dependências
-- GitHub Actions para integração contínua e deploy automatizado
+- GitHub Actions para integração contínua
 
 ---
 
@@ -494,10 +524,8 @@ Este projeto é mantido sob a infraestrutura GitHub Enterprise da Hubstry-DeepTe
 
 ## Licença
 
-Este projeto está licenciado sob a **Business Source License 1.1 (BSL 1.1)**.
+Licença própria da Hubstry. Uso não comercial permitido nas condições estabelecidas no arquivo [LICENSE](LICENSE). Uso comercial sujeito a acordo escrito com o titular.
 
-O uso **não comercial** (pesquisa acadêmica, educação, projetos pessoais) é livre e encorajado. O uso comercial (venda, licenciamento, SaaS, integração em produtos comerciais) requer autorização expressa do criador.
-
-Consulte o arquivo [LICENSE](LICENSE) para os termos completos.
+Pesquisa acadêmica, educação, projetos pessoais, avaliação e testes são exemplos de uso não comercial. Venda, licenciamento, oferta como serviço (SaaS) e integração em produtos comerciais são exemplos de uso comercial.
 
 © 2024-2026 Guilherme Gonçalves Machado · Hubstry-DeepTech. Todos os direitos reservados.

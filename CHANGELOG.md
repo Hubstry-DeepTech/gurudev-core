@@ -38,6 +38,9 @@ A GVM v0.1 e o formato GuruByte (`.gurub`) continuam com numeração própria.
 - `#sem:` está descrito como é: só anotação, sem verificação e sem garantia de pureza.
 - A referência, o guia, o README e o documento da GVM dizem que o interpretador é o runtime completo e que a GVM executa um subconjunto, com a lista do que o compilador recusa.
 - Os documentos deixam de chamar a versão de candidata.
+- `README.md`, `README_EN.md` e os dois READMEs da Alexandria separam o que a versão faz do que é objetivo do projeto, com os números conferidos no repositório. A licença passa a ser identificada como própria da Hubstry, sem mudança no arquivo `LICENSE`.
+- `README.md` e `README_EN.md` ganharam a seção sobre a origem da GuruDev e a tradição brasileira de linguagens de programação, com fontes oficiais.
+- A referência precisa quatro limites: o tamanho em `ler_arquivo()` é verificado antes da abertura; o de algarismos é do Python e configurável; há também 500000 instruções por bloco na GVM; e o limite por linha do `.gurub` é em caracteres.
 
 ### Exemplos
 

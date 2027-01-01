@@ -1732,7 +1732,7 @@ O que a máquina virtual não executa, o compilador recusa. Nenhuma construção
 
 - As recusas da tabela informam a linha do programa.
 - O compilador também recusa, com a linha, chamada com mais de 255 argumentos, função com mais de 255 parâmetros, lista literal com mais de 65535 itens e texto literal com mais de 1000000 de caracteres.
-- Programa grande demais para o formato é recusado sem a linha: mais de 20000 blocos (cada função é um bloco), mais de 100000 constantes, mais de 2000000 de instruções, mais de 256 para-cada aninhados, expressão aninhada demais, ou arquivo `.gurub` acima de 16 MiB.
+- Programa grande demais para o formato é recusado sem a linha: mais de 20000 blocos (cada função é um bloco), mais de 100000 constantes, mais de 2000000 de instruções no programa ou de 500000 num bloco, mais de 256 para-cada aninhados, expressão aninhada demais, ou arquivo `.gurub` acima de 16 MiB.
 - O compilador tem recusa prevista para bloco plástico e para modulação, mas a gramática desta versão não tem sintaxe para eles: nenhum programa chega a essa recusa.
 - `gurudev executar` não calcula o vetor de significância (`gurudev run --significancia`).
 
@@ -1898,13 +1898,13 @@ No primeiro comando, a subescrita não rodou, e por isso a variável `conteudo` 
 | O que | Limite |
 |---|---|
 | Chamadas aninhadas | 1000 em `gurudev run` e `gurudev executar`; `--max-recursao=N` aceita de 1 a 100000. No uso embutido, 100 |
-| `ler_arquivo()` | 64 MiB por arquivo |
+| `ler_arquivo()` | 64 MiB por arquivo, verificados antes da abertura. Se o arquivo crescer depois da verificação, a leitura pode ultrapassar esse limite |
 | `ler_entrada_toda()` | 64 MiB |
 | `repetir()` | Resultado de até 1000000 de caracteres |
-| Inteiro escrito na saída | Cerca de 4300 algarismos, limite do próprio Python; acima disso, erro da linguagem |
-| Inteiro escrito no código do programa | Cerca de 4300 algarismos; acima disso, o `gurudev` termina com erro interno do Python (defeito registrado no [BACKLOG](../BACKLOG.md)) |
+| Inteiro escrito na saída | 4300 algarismos na configuração padrão do Python; acima disso, erro da linguagem. O limite é do Python: depende da versão e pode ser mudado na configuração dele (`PYTHONINTMAXSTRDIGITS`) |
+| Inteiro escrito no código do programa | O mesmo limite do Python, da linha acima; quando ele é ultrapassado, o `gurudev` termina com erro interno do Python (defeito registrado no [BACKLOG](../BACKLOG.md)) |
 | Passos da máquina virtual | Sem limite por padrão; `gurudev executar --max-passos=N` limita saltos e chamadas |
-| Arquivo `.gurub` | 16 MiB, com linhas de até 4 MiB e inteiros de até 4000 algarismos |
+| Arquivo `.gurub` | Até 16 MiB, com linhas de até 4194304 caracteres e inteiros de até 4000 algarismos |
 
 Não há limite para o tempo de execução, a memória, o tamanho de textos montados por `+`, o tamanho de listas e objetos, o tamanho de inteiros nas contas, o tamanho da saída nem o tamanho do que `escrever_arquivo` grava. Um laço sem fim roda até ser interrompido, e `gurudev run` não tem opção equivalente a `--max-passos`.
 
